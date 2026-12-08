@@ -1,13 +1,28 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { ConfigService } from '@fsiaonma/elpis/nest';
 import { messagesFor } from '../../analyzers/messages';
-import { runStaticAnalysis } from '../../analyzers/static';
+import { runStaticAnalysis, StaticAnalysis } from '../../analyzers/static';
 import { createReport } from '../../evidence/report';
-import type { Report, ReportLanguage, ReportRepo } from '../../evidence/types';
+import { buildSnippets } from '../../evidence/snippets';
+import type {
+  AgentRunInfo,
+  ArchitectureData,
+  Report,
+  ReportLanguage,
+  ReportRepo,
+  ReportSection,
+} from '../../evidence/types';
+import type { EvidenceLimits } from '../../evidence/validator';
+import { assembleArchitecture } from '../../inference/architecture';
+import { buildStaticFacts } from '../../inference/facts';
+import type { ReadingLimits } from '../../inference/reading';
+import { closeSession, openSession, runContextFor } from '../../inference/session';
+import type { SubmissionLimits } from '../../inference/submissions';
 import { RepoError } from '../../repo/errors';
 import { createSnapshot, SnapshotLimits, SnapshotManifest } from '../../repo/snapshot';
-import { openSnapshot } from '../../repo/snapshot-reader';
+import { openSnapshot, SnapshotReader } from '../../repo/snapshot-reader';
 import { assertLocalPathAllowed, parseRepoInput, RepoSource } from '../../repo/source';
+import { AgentRunner } from './agent-runner';
 import { AnalysisMeta, AnalysisStore } from './analysis.store';
 
 /** Used when the configuration has no value; config/config.default.js is the documented source. */
@@ -17,6 +32,28 @@ const FALLBACK_LIMITS: SnapshotLimits = {
   maxTotalBytes: 100 * 1024 * 1024,
 };
 const FALLBACK_CLONE_TIMEOUT_MS = 5 * 60 * 1000;
+const FALLBACK_AGENT_TIMEOUT_MS = 15 * 60 * 1000;
+
+const ARCHITECT = 'architect';
+
+/** `repomap.agents` in the configuration. */
+interface AgentSettings {
+  timeoutMs?: unknown;
+  reading?: Partial<ReadingLimits>;
+  evidence?: Partial<EvidenceLimits>;
+  submissions?: Partial<SubmissionLimits>;
+}
+
+/** Keep the entries that are positive numbers; the rest fall back to the defaults. */
+function positiveNumbers<T extends object>(value: Partial<T> | undefined): Partial<T> {
+  const result: Record<string, number> = {};
+  for (const [key, entry] of Object.entries(value ?? {})) {
+    if (typeof entry === 'number' && Number.isFinite(entry) && entry > 0) {
+      result[key] = entry;
+    }
+  }
+  return result as Partial<T>;
+}
 
 function positiveNumber(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
@@ -40,8 +77,11 @@ function reportRepo(manifest: SnapshotManifest): ReportRepo {
 
 /**
  * Creates analyses and runs their pipeline: take a snapshot of the repository
- * (`fetch`), then produce the parts of the report that need no model
- * (`static`).
+ * (`fetch`), produce the parts of the report that need no model (`static`),
+ * then let a model write the parts that need one (`agents`).
+ *
+ * The order of the stages is fixed in code. A model works inside one stage;
+ * it does not decide what runs.
  */
 @Injectable()
 export class AnalysisService implements OnModuleInit {
@@ -50,6 +90,8 @@ export class AnalysisService implements OnModuleInit {
   constructor(
     private readonly configService: ConfigService,
     private readonly store: AnalysisStore,
+    /** Absent in tests that only exercise the static part. */
+    @Optional() private readonly agentRunner?: AgentRunner,
   ) {}
 
   /**
@@ -127,7 +169,8 @@ export class AnalysisService implements OnModuleInit {
       });
       await update({ commit: manifest.commit, dirty: manifest.dirty, stage: 'static' });
 
-      const analysis = await runStaticAnalysis(await openSnapshot(snapshotDir), meta.language);
+      const snapshot = await openSnapshot(snapshotDir);
+      const analysis = await runStaticAnalysis(snapshot, meta.language);
       const report: Report = createReport({
         id: meta.id,
         createdAt: meta.createdAt,
@@ -135,8 +178,15 @@ export class AnalysisService implements OnModuleInit {
         repo: reportRepo(manifest),
       });
       Object.assign(report.sections, analysis.sections);
-      // The stages that need a model or a sandbox do not exist yet. Saying so
-      // is better than leaving them "pending" in a finished report.
+      report.claims = analysis.claims;
+      report.rejected = analysis.rejected;
+      report.graphs = analysis.graphs;
+      report.snippets = analysis.snippets;
+
+      await this.runArchitect(report, snapshot, analysis, () => update({ stage: 'agents' }));
+
+      // The remaining parts do not exist yet. Saying so is better than
+      // leaving them "pending" in a finished report.
       const notImplemented = messagesFor(meta.language).notImplemented();
       for (const section of Object.values(report.sections)) {
         if (section.status === 'pending') {
@@ -144,10 +194,6 @@ export class AnalysisService implements OnModuleInit {
           section.reason = notImplemented;
         }
       }
-      report.claims = analysis.claims;
-      report.rejected = analysis.rejected;
-      report.graphs = analysis.graphs;
-      report.snippets = analysis.snippets;
       for (const claim of report.claims) {
         report.stats.claims[claim.source] += 1;
       }
@@ -173,6 +219,109 @@ export class AnalysisService implements OnModuleInit {
         .catch((saveError) => {
           this.logger.error(`Could not record the failure of analysis ${meta.id}`, String(saveError));
         });
+    }
+  }
+
+  /**
+   * Let the architect agent read the snapshot and fill in the architecture
+   * part of the report. Never throws: whatever goes wrong with the model ends
+   * up as the stated reason of that part, and the rest of the report stands.
+   */
+  private async runArchitect(
+    report: Report,
+    snapshot: SnapshotReader,
+    analysis: StaticAnalysis,
+    onStart: () => Promise<void>,
+  ): Promise<void> {
+    const messages = messagesFor(report.language);
+    const section: ReportSection<ArchitectureData> = report.sections.architecture;
+    const model = this.agentRunner?.model();
+    if (!this.agentRunner || !model?.ready) {
+      section.status = 'unavailable';
+      section.reason = messages.noModel();
+      return;
+    }
+
+    await onStart();
+    const settings = (this.configService.get('repomap.agents') ?? {}) as AgentSettings;
+    const session = openSession({
+      analysisId: report.id,
+      snapshot,
+      language: report.language,
+      facts: buildStaticFacts(analysis, snapshot),
+      reading: positiveNumbers(settings.reading),
+      evidence: positiveNumbers(settings.evidence),
+      submissions: positiveNumbers(settings.submissions),
+    });
+    try {
+      const outcome = await this.agentRunner.run({
+        agent: ARCHITECT,
+        input: messages.architectTask(),
+        context: runContextFor(report.id),
+        timeoutMs: positiveNumber(settings.timeoutMs, FALLBACK_AGENT_TIMEOUT_MS),
+      });
+      const submissions = session.submissionsOf(ARCHITECT);
+      const draft = assembleArchitecture(submissions);
+
+      const run: AgentRunInfo = {
+        agent: ARCHITECT,
+        ended: outcome.ended,
+        durationMs: outcome.durationMs,
+        modelCalls: outcome.modelCalls,
+        skillCalls: outcome.skillCalls,
+      };
+      // A run that was cut short has no result to take the id from; the skills saw it.
+      const runId = outcome.runId ?? submissions?.runId;
+      if (runId !== undefined) {
+        run.runId = runId;
+        if (outcome.record) {
+          // Not fatal: the report stands without the replay.
+          await this.store.saveRun(report.id, { runId, ...outcome.record }).catch((error) => {
+            this.logger.error(`Could not keep run ${runId} of analysis ${report.id}`, String(error));
+          });
+        }
+      }
+      if (model.model !== undefined) {
+        run.model = model.model;
+      }
+      if (model.endpoint !== undefined) {
+        run.endpoint = model.endpoint;
+      }
+      if (outcome.error !== undefined) {
+        run.error = outcome.error;
+      }
+      if (outcome.usage) {
+        run.usage = outcome.usage;
+        report.stats.usage = { ...outcome.usage };
+      }
+
+      report.rejected.push(...draft.rejected);
+      section.data = {
+        graphId: draft.graph.id,
+        components: draft.components,
+        relations: draft.relations,
+        run,
+        submissions: draft.stats,
+      };
+      if (draft.components === 0) {
+        // Nothing that may be shown. What was accepted before a failure is kept; nothing was.
+        section.status = 'failed';
+        section.reason = messages.agentProducedNothing(outcome.ended, draft.rejected.length, outcome.error);
+        return;
+      }
+
+      report.claims.push(...draft.claims);
+      report.graphs.push(draft.graph);
+      report.snippets = await buildSnippets(report.claims, snapshot);
+      section.status = 'ready';
+      section.claimIds = draft.claims.map((claim) => claim.id);
+      section.graphIds = [draft.graph.id];
+    } catch (error) {
+      this.logger.error(`Architect failed for analysis ${report.id}`, error instanceof Error ? error.stack : String(error));
+      section.status = 'failed';
+      section.reason = messages.agentProducedNothing('error', 0);
+    } finally {
+      closeSession(report.id);
     }
   }
 

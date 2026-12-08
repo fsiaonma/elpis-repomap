@@ -32,6 +32,17 @@
     />
 
     <template v-if="report">
+      <p class="legend">
+        <span class="source-tag" data-source="static">static</span>
+        {{ report.stats.claims.static }} read from the code by a program
+        <span class="source-tag" data-source="inferred">inferred</span>
+        {{ report.stats.claims.inferred }} concluded by a model, each citing code that a program checked
+        <span class="source-tag" data-source="verified">verified</span>
+        {{ report.stats.claims.verified }} confirmed by running
+        <span v-if="report.stats.rejected > 0" class="legend-rejected">
+          · {{ report.stats.rejected }} rejected, not shown as fact
+        </span>
+      </p>
       <div class="body">
         <main class="sections">
           <section class="section">
@@ -48,6 +59,14 @@
               {{ report.sections.structure.reason || report.sections.structure.status }}
             </p>
             <structure-section v-else :data="report.sections.structure.data" />
+          </section>
+
+          <section class="section">
+            <h2>
+              System architecture
+              <span v-if="report.sections.architecture.status === 'ready'" class="source-tag" data-source="inferred">inferred</span>
+            </h2>
+            <architecture-section ref="architectureRef" :report="report" @select="onSelect" />
           </section>
 
           <section class="section">
@@ -95,6 +114,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import $curl from '$elpisCommon/curl.js';
+import ArchitectureSection from './architecture-section.vue';
 import DepGraph from './dep-graph.vue';
 import EvidencePanel from './evidence-panel.vue';
 import StackSection from './stack-section.vue';
@@ -109,9 +129,12 @@ const report = ref(null);
 const selection = ref(null);
 let timer = null;
 
-const laterSections = ['architecture', 'flows', 'setup'];
+const architectureRef = ref(null);
+// Used by verification scripts to select a node or an edge without a mouse.
+defineExpose({ architectureRef });
+
+const laterSections = ['flows', 'setup'];
 const sectionTitles = {
-  architecture: 'System architecture',
   flows: 'Core business flows',
   setup: 'Setup guide',
 };
@@ -234,6 +257,49 @@ h1 {
   margin-bottom: 16px;
 }
 
+.legend {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend .source-tag:not(:first-child) {
+  margin-left: 12px;
+}
+
+.legend-rejected {
+  color: #b91c1c;
+}
+
+.source-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.source-tag[data-source='static'] {
+  color: #067a46;
+  background: rgba(6, 122, 70, 0.12);
+}
+
+.source-tag[data-source='inferred'] {
+  color: #8a5b00;
+  background: rgba(180, 120, 0, 0.14);
+}
+
+.source-tag[data-source='verified'] {
+  color: #1d4ed8;
+  background: rgba(29, 78, 216, 0.12);
+}
+
 .body {
   display: flex;
   align-items: stretch;
@@ -241,7 +307,7 @@ h1 {
   min-height: 60vh;
   border: 1px solid var(--el-border-color);
   border-radius: 12px;
-  overflow: hidden;
+  /* Not clipped: the evidence panel stays in view while the sections scroll. */
   background: var(--el-bg-color);
 }
 
@@ -249,7 +315,6 @@ h1 {
   flex: 1;
   min-width: 0;
   padding: 20px 22px 32px;
-  overflow: auto;
 }
 
 .section {

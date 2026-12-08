@@ -4,7 +4,11 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { after, afterEach, before, test } from 'node:test';
 import type { ConfigService } from '@fsiaonma/elpis/nest';
+import type { ArchitectureData } from '../../evidence/types';
 import { RepoError } from '../../repo/errors';
+import readFile from '../../skills/read-file.skill';
+import submitClaims from '../../skills/submit-claims.skill';
+import { AgentRunner, AgentRunOutcome, AgentRunRequest } from './agent-runner';
 import { AnalysisService } from './analysis.service';
 import { AnalysisMeta, AnalysisStore } from './analysis.store';
 
@@ -34,7 +38,7 @@ after(async () => {
 });
 
 /** A service with its own data directory and the given `repomap` settings. */
-function setup(repomap: Record<string, unknown> = {}) {
+function setup(repomap: Record<string, unknown> = {}, runner?: AgentRunner) {
   counter += 1;
   const dataDir = path.join(tmp, `data${counter}`);
   const values: Record<string, unknown> = { 'repomap.dataDir': dataDir };
@@ -43,7 +47,7 @@ function setup(repomap: Record<string, unknown> = {}) {
   }
   const config = { get: (key: string) => values[key] } as unknown as ConfigService;
   const store = new AnalysisStore(config);
-  return { dataDir, store, service: new AnalysisService(config, store) };
+  return { dataDir, store, service: new AnalysisService(config, store, runner) };
 }
 
 async function waitUntilSettled(store: AnalysisStore, id: string): Promise<AnalysisMeta> {
@@ -198,4 +202,265 @@ test('ids that are not analysis ids never reach the file system', async () => {
   const { store } = setup();
   assert.equal(await store.get('../../etc'), null);
   assert.throws(() => store.snapshotDir('../../etc'));
+});
+
+// ---- the part of the pipeline that a model writes ----
+
+/**
+ * Stands in for the model: runs a script that calls the real skills the way
+ * elpis does, with the run context the pipeline passed.
+ */
+class ScriptedRunner extends AgentRunner {
+  readonly requests: AgentRunRequest[] = [];
+
+  constructor(
+    private readonly script: (call: (skill: typeof readFile, input: unknown) => Promise<unknown>) => Promise<Partial<AgentRunOutcome>>,
+    private readonly ready = true,
+  ) {
+    super();
+  }
+
+  model() {
+    return { ready: this.ready, model: 'scripted-1', endpoint: 'models.example.com' };
+  }
+
+  async run(request: AgentRunRequest): Promise<AgentRunOutcome> {
+    this.requests.push(request);
+    const ctx = { runId: 'run-42', agentName: request.agent, context: request.context };
+    const result = await this.script((skill, input) => skill.execute(input, ctx));
+    return { ended: 'completed', durationMs: 5, modelCalls: 3, skillCalls: 4, ...result };
+  }
+}
+
+const componentA = {
+  kind: 'component',
+  id: 'a',
+  label: 'Module A',
+  text: 'Exports a, built from b.',
+  evidence: [{ file: 'a.ts', startLine: 2, endLine: 2, quote: 'export const a = b;' }],
+};
+const componentB = {
+  kind: 'component',
+  id: 'b',
+  label: 'Module B',
+  text: 'Exports b.',
+  evidence: [{ file: 'b.ts', startLine: 1, endLine: 1, quote: 'export const b = 1;' }],
+};
+const aImportsB = {
+  kind: 'relation',
+  id: 'a-b',
+  from: 'a',
+  to: 'b',
+  label: 'imports',
+  text: 'A imports b from B.',
+  evidence: [{ file: 'a.ts', startLine: 1, endLine: 1, quote: "import { b } from './b';" }],
+};
+const fabricated = {
+  kind: 'component',
+  id: 'cache',
+  label: 'Cache',
+  text: 'Caches results in Redis.',
+  evidence: [{ file: 'a.ts', startLine: 1, endLine: 2, quote: 'const cache = new Redis();' }],
+};
+
+test('with a model, the report gets an architecture graph in which every node and edge has checked evidence', async () => {
+  process.env.IP = '127.0.0.1';
+  const runner = new ScriptedRunner(async (call) => {
+    await call(readFile, { path: 'a.ts' });
+    await call(submitClaims, { claims: [componentA, componentB, aImportsB, fabricated] });
+    return {
+      runId: 'run-42',
+      usage: { inputTokens: 900, outputTokens: 100, totalTokens: 1000 },
+      record: { agentName: 'architect', input: 'task', steps: [{ type: 'plan' }], output: 'done' },
+    };
+  });
+  const { store, service } = setup({}, runner);
+
+  const created = await service.create(project);
+  const settled = await waitUntilSettled(store, created.id);
+  assert.equal(settled.status, 'done');
+  assert.equal(settled.stage, 'agents');
+  assert.deepEqual(settled.claims, { static: 1, inferred: 3, verified: 0, rejected: 1 });
+
+  // The model is told what to do, and nothing about the repository: it has to read it.
+  assert.equal(runner.requests.length, 1);
+  assert.equal(runner.requests[0]?.agent, 'architect');
+  assert.deepEqual(runner.requests[0]?.context, { analysisId: created.id });
+  assert.ok(!runner.requests[0]?.input.includes(project));
+
+  const report = await store.getReport(created.id);
+  assert.ok(report);
+  const section = report.sections.architecture;
+  assert.equal(section.status, 'ready');
+  assert.deepEqual(section.graphIds, ['architecture']);
+  assert.deepEqual(section.claimIds, ['arch:a', 'arch:b', 'arch:a-b']);
+
+  const data = section.data as ArchitectureData;
+  assert.equal(data.components, 2);
+  assert.equal(data.relations, 1);
+  assert.deepEqual(data.submissions, { submitted: 4, accepted: 3, rejected: 1, corrected: 0 });
+  assert.deepEqual(data.run, {
+    agent: 'architect',
+    ended: 'completed',
+    durationMs: 5,
+    modelCalls: 3,
+    skillCalls: 4,
+    runId: 'run-42',
+    model: 'scripted-1',
+    endpoint: 'models.example.com',
+    usage: { inputTokens: 900, outputTokens: 100, totalTokens: 1000 },
+  });
+  assert.deepEqual(report.stats.usage, { inputTokens: 900, outputTokens: 100, totalTokens: 1000 });
+
+  // What the run did is kept with the analysis, so the claims can be traced back without any other record.
+  assert.deepEqual(await store.getRun(created.id, 'run-42'), {
+    runId: 'run-42',
+    agentName: 'architect',
+    input: 'task',
+    steps: [{ type: 'plan' }],
+    output: 'done',
+  });
+  assert.equal(await store.getRun(created.id, '../meta'), null);
+  assert.equal(await store.getRun(created.id, 'run-43'), null);
+  assert.deepEqual(report.stats.claims, { static: 1, inferred: 3, verified: 0 });
+  assert.equal(report.stats.rejected, 1);
+
+  const graph = report.graphs.find((candidate) => candidate.id === 'architecture');
+  assert.ok(graph);
+  assert.deepEqual(graph.nodes.map((node) => node.label), ['Module A', 'Module B']);
+  assert.deepEqual(graph.edges.map((edge) => [edge.from, edge.to, edge.label]), [['c:a', 'c:b', 'imports']]);
+
+  // Every node and every edge: an inferred claim with a trace, lines that exist, and the code embedded in the report.
+  const claims = new Map(report.claims.map((claim) => [claim.id, claim]));
+  for (const claimId of [...graph.nodes.map((node) => node.claimId), ...graph.edges.map((edge) => edge.claimId)]) {
+    const claim = claims.get(claimId ?? '');
+    assert.ok(claim, `claim ${claimId} is in the report`);
+    assert.equal(claim.source, 'inferred');
+    assert.equal(claim.runId, 'run-42');
+    assert.ok(claim.evidence.length > 0);
+    for (const evidence of claim.evidence) {
+      const snippet = report.snippets.find(
+        (candidate) =>
+          candidate.file === evidence.file &&
+          candidate.startLine <= (evidence.startLine ?? 0) &&
+          candidate.endLine >= (evidence.endLine ?? 0),
+      );
+      assert.ok(snippet, `the report embeds ${evidence.file}:${evidence.startLine}`);
+      const cited = snippet.lines
+        .slice((evidence.startLine ?? 0) - snippet.startLine, (evidence.endLine ?? 0) - snippet.startLine + 1)
+        .join('\n');
+      assert.ok(cited.includes(evidence.quote ?? '\0'), 'the quote is in the embedded lines');
+    }
+  }
+
+  // The fabricated component is counted and listed as rejected, and is nowhere else.
+  assert.deepEqual(report.rejected.map((entry) => [entry.id, entry.section, entry.reasons[0]?.code]), [
+    ['arch:cache', 'architecture', 'QUOTE_MISMATCH'],
+  ]);
+  assert.ok(!claims.has('arch:cache'));
+  assert.ok(!JSON.stringify({ graphs: report.graphs, claims: report.claims, sections: report.sections }).includes('Redis'));
+
+  // The session ends with the analysis: the skills no longer answer for it.
+  await assert.rejects(readFile.execute({ path: 'a.ts' }, { context: { analysisId: created.id } }), /only works during an analysis/);
+});
+
+test('without a model key the parts that need a model say so, and no model is called', async () => {
+  process.env.IP = '127.0.0.1';
+  const runner = new ScriptedRunner(async () => {
+    throw new Error('must not be called');
+  }, false);
+  const { store, service } = setup({}, runner);
+
+  const created = await service.create(project);
+  const settled = await waitUntilSettled(store, created.id);
+  assert.equal(settled.status, 'done');
+  assert.equal(settled.stage, 'static');
+  assert.equal(runner.requests.length, 0);
+
+  const report = await store.getReport(created.id);
+  assert.equal(report?.sections.architecture.status, 'unavailable');
+  assert.match(report?.sections.architecture.reason ?? '', /no model is configured/i);
+  assert.equal(report?.sections.dependencies.status, 'ready');
+  assert.equal(report?.stats.usage, undefined);
+});
+
+test('a model run that fails leaves the reason in its part and the rest of the report intact', async () => {
+  process.env.IP = '127.0.0.1';
+  for (const runner of [
+    new ScriptedRunner(async () => ({ ended: 'error', error: '401 Incorrect API key provided' })),
+    new ScriptedRunner(async () => {
+      throw new Error('unexpected');
+    }),
+  ]) {
+    const { store, service } = setup({}, runner);
+    const created = await service.create(project, 'zh');
+    const settled = await waitUntilSettled(store, created.id);
+    assert.equal(settled.status, 'done');
+
+    const report = await store.getReport(created.id);
+    assert.ok(report);
+    assert.equal(report.sections.architecture.status, 'failed');
+    assert.match(report.sections.architecture.reason ?? '', /模型运行失败/);
+    assert.deepEqual(report.sections.architecture.graphIds, []);
+    assert.equal(report.graphs.length, 1, 'only the dependency graph');
+    assert.equal(report.sections.stack.status, 'ready');
+    assert.equal(report.sections.dependencies.status, 'ready');
+    assert.deepEqual(report.stats.claims, { static: 1, inferred: 0, verified: 0 });
+  }
+});
+
+test('a model that submits nothing valid gets no graph, and the report says how many claims were rejected', async () => {
+  process.env.IP = '127.0.0.1';
+  const runner = new ScriptedRunner(async (call) => {
+    await call(submitClaims, { claims: [fabricated] });
+    return { runId: 'run-42' };
+  });
+  const { store, service } = setup({}, runner);
+  const created = await service.create(project);
+  await waitUntilSettled(store, created.id);
+
+  const report = await store.getReport(created.id);
+  assert.ok(report);
+  assert.equal(report.sections.architecture.status, 'failed');
+  assert.match(report.sections.architecture.reason ?? '', /1 submitted claim was rejected/);
+  assert.equal(report.stats.rejected, 1);
+  assert.equal(report.stats.claims.inferred, 0);
+  assert.ok(!report.graphs.some((graph) => graph.id === 'architecture'));
+});
+
+test('what was accepted before a run was cut short is kept', async () => {
+  process.env.IP = '127.0.0.1';
+  const runner = new ScriptedRunner(async (call) => {
+    await call(submitClaims, { claims: [componentA] });
+    // A run stopped at the time limit has no result, so no run id of its own.
+    return { ended: 'timeout', runId: undefined };
+  });
+  const { store, service } = setup({}, runner);
+  const created = await service.create(project);
+  await waitUntilSettled(store, created.id);
+
+  const report = await store.getReport(created.id);
+  assert.ok(report);
+  const section = report.sections.architecture;
+  assert.equal(section.status, 'ready');
+  const data = section.data as ArchitectureData;
+  assert.equal(data.run.ended, 'timeout');
+  assert.equal(data.run.runId, 'run-42', 'taken from the run the claims were submitted in');
+  assert.equal(data.components, 1);
+});
+
+test('limits from the configuration reach the skills', async () => {
+  process.env.IP = '127.0.0.1';
+  const seen: unknown[] = [];
+  const runner = new ScriptedRunner(async (call) => {
+    seen.push(await call(readFile, { path: 'a.ts' }));
+    seen.push(await call(submitClaims, { claims: [aImportsB, { ...componentA, evidence: [{ file: 'a.ts', startLine: 1, endLine: 2, quote: 'export const a = b;' }] }] }));
+    return {};
+  });
+  const { store, service } = setup({ agents: { reading: { maxLines: 1 }, evidence: { maxLines: 1 } } }, runner);
+  const created = await service.create(project);
+  await waitUntilSettled(store, created.id);
+
+  assert.equal((seen[0] as { endLine: number }).endLine, 1);
+  assert.match(JSON.stringify(seen[1]), /cites 2 lines; the limit is 1/);
 });

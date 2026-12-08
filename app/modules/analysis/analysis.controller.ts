@@ -78,6 +78,14 @@ export class AnalysisController extends BaseController {
     }
   }
 
+  /** What one agent run of an analysis did, step by step; `data` is null when no copy was kept. Used by the trace page. */
+  @Get(':id/run/:runId')
+  async getRun(@Param('id') id: string, @Param('runId') runId: string) {
+    const run = await this.analysisStore.getRun(id, runId);
+    // Null, not a failure: the page then looks for the elpis trace of an older run.
+    return this.success(run);
+  }
+
   /** Start an analysis. Returns at once; progress is read from the list. */
   @Post()
   async create(@Body() body: { input?: unknown; language?: unknown } | undefined) {

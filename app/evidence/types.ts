@@ -62,7 +62,13 @@ export type RejectionCode =
   | 'TOO_MANY_LINES'
   | 'QUOTE_REQUIRED'
   | 'QUOTE_TOO_SHORT'
-  | 'QUOTE_MISMATCH';
+  | 'QUOTE_MISMATCH'
+  /** A relation names a component that has not been accepted. */
+  | 'ENDPOINT_NOT_FOUND'
+  /** The same claim was submitted and rejected too many times. */
+  | 'TOO_MANY_ATTEMPTS'
+  /** More claims of this kind than one report takes. */
+  | 'LIMIT_REACHED';
 
 export interface Rejection {
   code: RejectionCode;
@@ -80,6 +86,8 @@ export interface RejectedClaim {
   id?: string;
   text?: string;
   source?: string;
+  /** The part of the report the claim was submitted for. */
+  section?: SectionKey;
   reasons: Rejection[];
 }
 
@@ -265,10 +273,68 @@ export interface DependenciesData {
   unresolved: { file: string; line: number; specifier: string }[];
 }
 
+/** Tokens used by model calls. */
+export interface ModelUsage {
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+}
+
+/**
+ * How an agent run ended:
+ * - `completed`: the agent said it was done;
+ * - `max-iterations`: it used up its steps;
+ * - `timeout`: it was stopped after the time limit;
+ * - `error`: the run failed (the model service refused, the network dropped).
+ *
+ * Claims accepted before the run ended are kept in every case.
+ */
+export type AgentRunEnd = 'completed' | 'max-iterations' | 'timeout' | 'error';
+
+/** One run of an agent, as recorded in the report. */
+export interface AgentRunInfo {
+  agent: string;
+  /** The elpis trace of the run. Missing when the run failed before it started. */
+  runId?: string;
+  /** The model that read the code, as configured. */
+  model?: string;
+  /** Host the code was sent to. */
+  endpoint?: string;
+  ended: AgentRunEnd;
+  /** Set when `ended` is `error`. */
+  error?: string;
+  durationMs: number;
+  /** Model calls made. */
+  modelCalls: number;
+  /** Skill calls made. */
+  skillCalls: number;
+  /** Missing when the model service does not report usage. */
+  usage?: ModelUsage;
+}
+
+/** What happened to the claims an agent submitted. */
+export interface SubmissionStats {
+  /** Distinct claims submitted. */
+  submitted: number;
+  accepted: number;
+  /** Never accepted. These are listed in `rejected` of the report. */
+  rejected: number;
+  /** Rejections that the agent then corrected. */
+  corrected: number;
+}
+
+export interface ArchitectureData {
+  graphId: string;
+  components: number;
+  relations: number;
+  run: AgentRunInfo;
+  submissions: SubmissionStats;
+}
+
 export interface ReportSections {
   stack: ReportSection<StackData>;
   structure: ReportSection<StructureData>;
-  architecture: ReportSection;
+  architecture: ReportSection<ArchitectureData>;
   dependencies: ReportSection<DependenciesData>;
   flows: ReportSection;
   setup: ReportSection;
@@ -293,6 +359,8 @@ export interface ReportStats {
   claims: Record<ClaimSource, number>;
   rejected: number;
   durationMs?: number;
+  /** Total of all agent runs. Missing when no model was used or it reported no usage. */
+  usage?: ModelUsage;
 }
 
 export type ReportLanguage = 'en' | 'zh';

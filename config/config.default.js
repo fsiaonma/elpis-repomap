@@ -50,6 +50,28 @@ module.exports = {
       maxFileBytes: 1024 * 1024,
       maxTotalBytes: 100 * 1024 * 1024,
     },
+
+    // The parts of a report that a model writes.
+    agents: {
+      // Stop a model run after this long. What it had submitted by then is kept.
+      timeoutMs: 15 * 60 * 1000,
+
+      // What the model may read in one call.
+      reading: {
+        maxLines: 200, // lines per read-file call
+        maxMatches: 40, // matches per search-code call
+      },
+
+      // What a citation must look like to be accepted.
+      evidence: {
+        maxLines: 40, // lines one citation may cover
+        minQuoteChars: 8, // non-blank characters a quote needs
+      },
+
+      submissions: {
+        maxAttempts: 3, // times a rejected claim may be submitted, the first included
+      },
+    },
   },
 
   ai: {
@@ -68,6 +90,12 @@ module.exports = {
           apiKey: '',
         },
       },
+    },
+
+    runtime: {
+      // Model calls one agent run may make. The elpis default is 5, which is
+      // for chat; reading a repository takes dozens of steps.
+      maxIterations: 60,
     },
 
     // elpis keeps traces, memory and vectors under ./.elpis by default.

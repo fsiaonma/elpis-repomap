@@ -11,9 +11,10 @@ export type AnalysisStatus = 'running' | 'done' | 'failed';
 /**
  * Pipeline stages (sdd/part1-mvp/plan.md), in the order they run:
  * - `fetch`: take a snapshot of the repository;
- * - `static`: technology stack, directory tree and dependency graph, without a model.
+ * - `static`: technology stack, directory tree and dependency graph, without a model;
+ * - `agents`: the parts a model writes. Skipped when no model is configured.
  */
-export type AnalysisStage = 'fetch' | 'static';
+export type AnalysisStage = 'fetch' | 'static' | 'agents';
 
 const META_FILE = 'meta.json';
 const REPORT_FILE = 'report.json';
@@ -41,6 +42,17 @@ export interface AnalysisMeta {
   updatedAt: string;
 }
 
+/** One agent run, as replayed by the trace page. Stored at <dataDir>/analyses/<id>/runs/<runId>.json. */
+export interface StoredRun {
+  runId: string;
+  agentName: string;
+  input: string;
+  steps: unknown[];
+  output?: string;
+}
+
+const RUNS_DIR = 'runs';
+const RUN_ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/;
 const ID_PATTERN = /^\d{8}-\d{6}-[0-9a-f]{6}$/;
 
 /**
@@ -121,12 +133,30 @@ export class AnalysisStore {
     return raw === null ? null : parseReport(JSON.parse(raw));
   }
 
+  /**
+   * Keep what an agent run did next to the report that cites it, so the
+   * replay does not depend on any other record of the run.
+   */
+  async saveRun(id: string, run: StoredRun): Promise<void> {
+    if (!RUN_ID_PATTERN.test(run.runId)) {
+      throw new Error(`Invalid run id: ${run.runId}`);
+    }
+    await this.write(id, path.join(RUNS_DIR, `${run.runId}.json`), JSON.stringify(run));
+  }
+
+  async getRun(id: string, runId: string): Promise<StoredRun | null> {
+    if (!ID_PATTERN.test(id) || !RUN_ID_PATTERN.test(runId)) {
+      return null;
+    }
+    const raw = await this.read(id, path.join(RUNS_DIR, `${runId}.json`));
+    return raw === null ? null : (JSON.parse(raw) as StoredRun);
+  }
+
   /** Write through a temporary file so a reader never sees a half-written file. */
   private async write(id: string, name: string, content: string): Promise<void> {
     this.assertId(id);
-    const dir = path.join(this.analysesDir, id);
-    await fs.mkdir(dir, { recursive: true });
-    const file = path.join(dir, name);
+    const file = path.join(this.analysesDir, id, name);
+    await fs.mkdir(path.dirname(file), { recursive: true });
     const temporary = `${file}.${randomBytes(4).toString('hex')}.tmp`;
     await fs.writeFile(temporary, content);
     await fs.rename(temporary, file);

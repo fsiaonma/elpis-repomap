@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
+import { AgentRunner, ElpisAgentRunner } from './agent-runner';
 import { AnalysisController } from './analysis.controller';
 import { AnalysisService } from './analysis.service';
 import { AnalysisStore } from './analysis.store';
 
 @Module({
   controllers: [AnalysisController],
-  providers: [AnalysisStore, AnalysisService],
+  providers: [AnalysisStore, AnalysisService, { provide: AgentRunner, useClass: ElpisAgentRunner }],
 })
 export class AnalysisModule {}

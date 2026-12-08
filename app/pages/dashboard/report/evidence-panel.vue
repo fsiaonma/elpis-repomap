@@ -14,6 +14,12 @@
     </p>
     <p v-else class="empty">No claim is attached to this selection.</p>
 
+    <p v-if="claim?.source === 'inferred'" class="how">
+      A model concluded this. The lines below are the ones it cited; a program checked that they
+      exist and contain what it quoted.
+      <router-link v-if="claim.runId" class="trace-link" :to="traceLink">See how the model got here</router-link>
+    </p>
+
     <div v-for="(block, index) in blocks" :key="index" class="snippet-block">
       <div class="snippet-meta">
         <code>{{ block.file }}{{ rangeLabel(block) }}</code>
@@ -43,6 +49,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { useRoute } from 'vue-router';
 import { sourceUrl } from './source-link.js';
 
 const props = defineProps({
@@ -52,11 +59,26 @@ const props = defineProps({
 
 defineEmits(['close']);
 
+const route = useRoute();
+
+/** Lines shown before and after the cited ones. */
+const CONTEXT_LINES = 3;
+
 const claim = computed(() => {
   const id = props.selection?.claimId;
   if (!id) return null;
   return props.report.claims?.find((item) => item.id === id) ?? null;
 });
+
+const traceLink = computed(() => ({
+  path: '/view/dashboard/trace',
+  query: {
+    proj_key: route.query.proj_key,
+    runId: claim.value?.runId,
+    claim: claim.value?.id,
+    analysis: props.report.id,
+  },
+}));
 
 function rangeLabel(block) {
   if (block.citeStart === undefined) return '';
@@ -84,14 +106,18 @@ const blocks = computed(() => {
     .map((item) => {
       const snippet = findSnippet(item.file, item.startLine, item.endLine);
       const start = snippet?.startLine ?? item.startLine;
-      const lines = (snippet?.lines ?? []).map((text, offset) => {
-        const number = start + offset;
-        return {
-          number,
-          text,
-          cited: number >= item.startLine && number <= item.endLine,
-        };
-      });
+      // A snippet may cover several citations of the same file. Show the cited
+      // lines with a little around them, not the whole snippet each time.
+      const lines = (snippet?.lines ?? [])
+        .map((text, offset) => {
+          const number = start + offset;
+          return {
+            number,
+            text,
+            cited: number >= item.startLine && number <= item.endLine,
+          };
+        })
+        .filter((line) => line.number >= item.startLine - CONTEXT_LINES && line.number <= item.endLine + CONTEXT_LINES);
       return {
         file: item.file,
         citeStart: item.startLine,
@@ -118,6 +144,13 @@ const fileOnlyUrl = computed(() => {
   background: var(--el-bg-color);
   padding: 16px 18px 24px;
   overflow: auto;
+  /* Stays in view next to whatever was clicked, however far down the page that is. */
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  max-height: calc(100vh - 90px);
+  box-sizing: border-box;
+  border-radius: 0 12px 12px 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -176,7 +209,22 @@ h3 {
   background: rgba(29, 78, 216, 0.12);
 }
 
+.how {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--el-text-color-secondary);
+}
+
+.trace-link {
+  display: block;
+  margin-top: 4px;
+  color: var(--el-color-primary);
+  text-decoration: none;
+}
+
 .snippet-block {
+  flex-shrink: 0;
   border: 1px solid var(--el-border-color);
   border-radius: 8px;
   overflow: hidden;

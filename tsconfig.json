@@ -28,6 +28,7 @@
     "app/repo/**/*.ts",
     "app/analyzers/**/*.ts",
     "app/evidence/**/*.ts",
+    "app/inference/**/*.ts",
     "app/sandbox/**/*.ts",
     "app/skills/**/*.ts",
     "app/agents/**/*.ts",
