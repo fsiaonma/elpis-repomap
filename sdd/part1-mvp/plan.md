@@ -1,0 +1,298 @@
+# Part1 plan · 可验证的项目上手报告（MVP）
+
+> 回答「准备怎么做」：改哪、不改哪、关键机制、风险。
+> 做成什么样见 [spec.md](./spec.md)，顺序见 [tasks.md](./tasks.md)。
+
+---
+
+## 现状核实
+
+以下是动手前已经核实的事实，方案建立在它们之上。
+
+| 事实 | 依据 |
+|------|------|
+| elpis 可在空目录、无数据库、无业务配置下启动 | 实测：空目录调用 `serverStart()`，111 ms 启动成功；`/api/ai/agent/list`、`/api/ai/tool/list`、`/api/project/list` 带签名访问均正常返回 |
+| 数据库是可选的 | `elpis/app/extend/database.provider.ts`：没有 `db` 配置时直接返回 |
+| 工具返回值会被截断到不可用于读代码 | `elpis/app/ai/runtime/langgraph/compact-tool-result.ts:1-2`：字符串上限 60 字符，整体上限 2400 字符；`agent.graph.ts:378-380` 对所有 Skill 和 Tool 的结果都走这条路径 |
+| Skill 拿不到运行上下文 | `elpis/app/ai/tool/executor.service.ts:70`：`skill.execute(args ?? {}, {})` |
+| 业务代码调用 Orchestrator 要绕路 | `elpis/docs/ai/api.md:161` 与 `elpis-demo/app/modules/resume/elpis-ai-bridge.ts`：用 `createRequire` 加载 `dist/` 内部路径 |
+| 页面模板缺失会重定向死循环 | 实测：未构建前端时访问 `/view/dashboard`，请求因重定向过多失败；原因在 `elpis/app/common/filters/all-exceptions.filter.ts:59`，`homePage` 未配置时重定向到字符串 `undefined` |
+| elpis-demo 的启动方式不能照搬 | `elpis-demo/tsconfig.json:19-22` 的 `paths` 指向同级 `../elpis/node_modules`；README 要求 `npm link`、双终端 |
+| 本机环境 | Node 22.22.0、npm 10.9.4、Docker 27.3.1 |
+
+---
+
+## 改哪 / 不改哪
+
+| 改 | 不改 |
+|----|------|
+| 本仓库：按 elpis 业务仓的形态从零搭建 | elpis 的 `serverStart()` / `frontendBuild()` 签名 |
+| elpis：spec §8 的 E1–E8，在 `feature/roadmap` 分支 | elpis 的 API 路径、返回格式、鉴权默认行为 |
+| | elpis 的 `moduleType` 枚举 |
+| | elpis-demo（只用来做回归：改完 elpis 后它仍能启动） |
+
+---
+
+## 目录轮廓
+
+```
+elpis-repomap/
+  server.js                    启动入口：serverStart()
+  build.js                     前端构建入口：frontendBuild()
+  config/
+    config.default.js          ai.llm / ai.runtime / 分析上限 / 沙箱配置
+    config.local.js            用户本地：模型 key、GitHub token（不进 git）
+  model/repomap/               dashboard 模型：分析列表（schema）+ 报告页（custom）
+  app/
+    modules/analysis/          Nest Module：流水线、任务状态、进度流、列表接口
+    repo/                      输入解析、本地路径许可、敏感文件判定、仓库快照（不依赖 Nest）
+    analyzers/                 纯代码分析器，无模型调用
+      stack/                   技术栈识别
+      tree/                    目录树
+      deps/                    依赖图，按语言分适配器
+    evidence/                  claim 类型、证据校验器、片段抽取
+    sandbox/                   Docker 执行器
+    skills/                    Agent 可调用的能力（见下）
+    agents/                    architect · flow-tracer · setup-guide
+    prompts/
+    eval/                      评测用例
+    pages/dashboard/report/    报告页与证据面板
+  fixtures/                    评测与测试用的小型样例仓库
+  scripts/                     eval、静态导出、快照规模实测
+  data/                        运行时数据，不进 git
+    analyses/<id>/meta.json    任务状态
+    analyses/<id>/report.json
+    repos/<id>/                仓库快照，可清理
+      snapshot.json            文件清单、commit、统计
+      files/                   通过过滤的文本文件副本
+    trace/
+  docs/gallery/                导出的静态报告
+  sdd/
+```
+
+---
+
+## 分析流水线
+
+由 `app/modules/analysis` 里的一个 Nest Service 用代码编排，不交给模型编排。原因：阶段顺序是确定的，交给模型只会增加不确定性和成本。
+
+```
+1 fetch      克隆或解析本地路径 → 快照（文件清单、敏感文件过滤、规模检查），记录 commit SHA
+2 index      语言统计
+3 static     技术栈 · 目录树 · 依赖图（并行，纯代码）
+4 agents     architect · flow-tracer · setup-guide（并行，经 Orchestrator）
+5 validate   校验器检查全部 claim，拒绝不合格的
+6 verify     沙箱执行启动步骤，按结果写状态
+7 assemble   抽取被引用的代码片段，写出 report.json
+```
+
+- 敏感文件过滤和规模检查从第 2 阶段提前到了第 1 阶段（T2 调整）：快照是一份过滤后的副本，敏感文件根本不落盘，后面的阶段和 Skill 想读也读不到。
+- 第 4、6 阶段可以缺席：没配模型跳过 4，没装 Docker 或用户关闭则跳过 6，对应内容按 spec 决策 ③ ④ 标注。
+- 任一 Agent 失败不影响其余板块产出，失败原因写进报告对应板块。
+- 每个阶段开始和结束都推送进度事件。
+
+---
+
+## 证据模型与校验器
+
+`report.json` 的骨架（字段名属于稳定面）：
+
+```
+schemaVersion · id · createdAt · language
+repo        source · url | path · commit · name · dirty · contentDigest
+sections    stack · structure · architecture · dependencies · flows · setup
+            每个板块：status（pending · ready · unavailable · failed）· reason? · claimIds · graphIds
+claims      每条：id · text · source · evidence[] · runId?      只含通过校验的
+            evidence 每条：file · startLine · endLine · quote?
+rejected    被拒绝的结论：id? · text? · source? · reasons[]     不作为事实展示
+graphs      节点和边都引用 claim id
+snippets    被引用的代码片段，按 文件+行范围 索引
+stats       三类结论数量 · 被拒绝数量 · 模型用量 · 耗时
+```
+
+校验规则（纯代码，全部有单元测试）：
+
+1. 文件存在于本次快照。
+2. 行范围在文件行数内，且起始不大于结束。
+3. 单条证据的行数不超过上限，防止「引用整个文件」。
+4. `inferred` 结论附带的原文引用，在忽略空白差异后，必须出现在所引行范围内。
+5. 文件不属于敏感文件。
+
+T3 实现时补充的规则见下方「T3 结论」。
+
+被拒绝的结论会带着拒绝原因返回给 Agent 一次，允许它修正后重新提交；重试次数有上限。最终仍不合格的计入被拒绝数量。
+
+---
+
+## Agent 与 Skill
+
+三个 Agent 都是 elpis 的纯声明，执行全部走 Orchestrator。
+
+| Agent | 产出 | 起点 |
+|-------|------|------|
+| `architect` | 架构图的组件与关系 | 静态事实摘要：技术栈、顶层目录、依赖图的聚类 |
+| `flow-tracer` | 一到数条核心业务流程，每步是一条 claim | 入口：路由定义、命令行入口、主函数 |
+| `setup-guide` | 启动步骤草稿，并在沙箱中逐步执行、遇错调整 | README、依赖清单、脚本、Dockerfile、CI 配置 |
+
+Skill 清单：
+
+| Skill | 作用 | 备注 |
+|-------|------|------|
+| `list-dir` | 列目录 | 路径限制在快照内 |
+| `read-file` | 按行范围读文件，返回带行号的内容 | 单次行数有上限；拒绝敏感文件；依赖 elpis E1 |
+| `search-code` | 在快照内搜索文本或符号 | 返回文件、行号、命中行 |
+| `static-facts` | 取静态分析结果摘要 | 让模型建立在事实上，而不是重新猜 |
+| `submit-claims` | 结构化提交结论 | 入参 schema 即输出结构；内部调用校验器，返回被拒绝项及原因 |
+| `sandbox-exec` | 在容器内执行一条命令 | 仅 `setup-guide` 可用；返回退出码和日志末尾 |
+
+结构化输出的做法：不解析模型的自由文本，而是让模型调用 `submit-claims`，由 Skill 的入参 schema 约束结构。这是 elpis 现有机制能直接支持的方式。
+
+每次分析对应哪个仓库快照，通过 elpis E2 的运行上下文传给 Skill，不让模型在参数里转述。
+
+---
+
+## 依赖图与语言适配
+
+- 以文件为最小单位解析 import，再按目录聚合成模块。页面默认显示目录层级，可下钻到文件。
+- 每条聚合后的边保留它背后的全部 import 语句位置，这就是这条边的证据。
+- 适配器接口按语言划分。Part1 交付 JS/TS/Vue 与 Python。
+- 未适配语言的仓库：依赖图板块说明「该语言暂不支持」，其余五项照常。
+
+解析器方案见下方「待验证」。
+
+---
+
+## 沙箱验证
+
+- 用 `docker run --rm` 启动一次性容器，只挂载仓库副本。
+- 这份副本不能直接用 T2 的快照：快照不含二进制文件和超过单文件上限的文件（例如很大的 lock 文件），安装和启动可能需要它们。T9 要为沙箱另备一份更完整的副本，仍然排除敏感文件。
+- 基础镜像按识别出的技术栈选择。
+- 限制 CPU、内存、单步时长和总时长；不挂宿主机目录，不挂 Docker socket，不开特权。
+- 安装依赖需要联网，默认允许容器出网，可在配置中关闭。
+- 步骤状态只看执行结果：退出码；启动类命令看进程是否存活或端口是否可连。
+- 需要密钥、外部数据库等无法在沙箱满足的步骤，标为 `not-run` 并写明原因。
+- 没有 Docker 时整个阶段跳过，所有步骤为 `not-run`，原因写「未检测到 Docker」。
+
+---
+
+## 前端
+
+- 一个 dashboard 模型 `repomap`：分析列表用 `schema`，新建用 schema 表单，报告页用 `custom`。
+- 图的数据源是 `report.json` 里的节点和边，不是 Mermaid 文本。渲染用图库，要求：边可点击、自动布局、可导出 SVG。候选 AntV G6、Vue Flow 加 elkjs，在 T5 开头用样例数据选定一个。
+- Mermaid 只作为导出格式，方便用户贴进自己的 README。
+- 报告页有两种数据来源：从接口取，或读内嵌的 JSON。后者用于静态导出。
+
+---
+
+## 画廊导出
+
+- `npm run export -- <analysisId>`：产出一个自包含目录（页面、资源、`report.json`），相对路径引用，可直接放到 GitHub Pages。
+- `docs/gallery/` 存放首发的预生成报告和一个索引页。
+- 画廊里的报告必须由产品实际生成，不手工修改（spec 禁止项 10）。
+
+---
+
+## 模型配置
+
+- 走 elpis 现有的 `ai.llm`，`openai-compatible` 一种接入方式覆盖多数厂商和本地模型。
+- `ai.runtime.maxIterations` 需要调高：框架默认 5，读代码的 Agent 远远不够。
+- 用户在 `config/config.local.js` 填 key。不填则只跑静态部分。
+
+---
+
+## elpis 改动
+
+在 `../elpis` 的 `feature/roadmap` 分支（当前与 `main` 指向同一提交）。原则：不带业务语义；不传新参数时行为与现在完全一致；每条有测试；改完后 elpis 自身测试通过、elpis-demo 仍可启动。
+
+| # | 现状 | 改法 | 兼容性 |
+|---|------|------|--------|
+| E1 | `compact-tool-result.ts:1-2` 把字符串截到 60 字符 | Skill / Tool 定义增加可选的结果处理配置：可放宽上限或原样返回 | 不配置时沿用现有规则 |
+| E2 | `executor.service.ts:70` 给 Skill 传空对象 | `SkillContext` 填入 `runId`、Agent 名、调用方上下文；`run` / `streamRun` 增加可选的 options 参数承载上下文 | 原有的第三个参数 `threadId` 字符串写法继续有效 |
+| E3 | Orchestrator、Tool 注册表未公开导出 | 在 `app/nest-public.ts` 导出；更新 `docs/ai/api.md`，去掉 `createRequire` 写法 | 纯新增 |
+| E4 | `all-exceptions.filter.ts:59` 模板缺失时重定向到 `undefined` | `homePage` 未配置，或缺失的正是 `homePage` 自己时，返回明确的错误页，提示先构建前端 | 已配置 `homePage` 且模板存在时行为不变 |
+| E5 | 步骤和结果里没有模型用量；运行不可取消 | 步骤记录用量并在结果中汇总；`run` 的 options 接受取消信号 | 纯新增字段 |
+| E6 | `model/index.js:63-64,79` 用含 `/` 的正则匹配绝对路径：Windows 分隔符下匹配不到；克隆路径里更早出现 `/model/` 时取错 | 改为基于相对 model 根目录的路径分段来取 model 与 project 的 key，不依赖分隔符 | 现有目录结构下取到的 key 不变 |
+| E7 | `app/pages/dashboard/dashboard.vue:2,14` 写死中文语言包；`table-panel.vue` 等写死中文提示 | 语言由配置决定，内置中文与英文两套文案；Element Plus 语言包随之切换 | 不配置时仍为中文 |
+| E8 | `app/vite/libs/blank.js` 写的是 `module.exports = {}`。业务仓没有提供五个扩展配置文件中的任意一个时，`vite.base.js:32-49` 把对应别名指到它；开发模式下浏览器直接加载该文件，拿不到 `default` 导出，页面白屏。生产构建会转换 CommonJS，所以不受影响 | 改为 `export default {}`。**已完成**（未提交）：开发模式页面恢复，生产构建在临时目录重新构建并打开页面确认正常。自动化测试留到 T6 补 | 五处使用方都是默认导入，拿到的仍是空对象 |
+
+**只记录、本 Part 不改：**
+
+| 发现 | 位置 | 说明 |
+|------|------|------|
+| 框架里有简历业务的专用规则 | `compact-tool-result.ts`（`jobId`、`requirementId`、`L1`–`L5` 等） | 违反「框架不含业务语义」，清理需要同时动 elpis-demo，范围超出本 Part |
+| 签名密钥硬编码在源码里 | `api-sign.guard.ts:12` | 对本产品的影响通过「默认只监听本机」规避 |
+| 默认监听所有网卡 | `main.ts:25` | 本仓库在启动脚本里设 `IP=127.0.0.1`，不改框架默认值 |
+| 兜底错误响应字段拼写为 `succes` | `all-exceptions.filter.ts:64` | 改名可能影响已有调用方，需所有者决定 |
+| 没有一条命令启动的方式 | 业务仓需自己拼脚本 | 可以做成 elpis 的命令行入口，留给后续 Part |
+| Agent 没有输出 schema 原语 | — | 本 Part 用 `submit-claims` Skill 解决，够用后再考虑上升为框架能力 |
+| `frontendBuild` 不返回 Promise，构建出错只打印、进程仍以 0 退出 | `app/vite/prod.js:5-16` | T1 发现。本仓库在 `build.js` 里检查产物并自行置退出码 |
+| Vite 开发服务器监听所有网卡 | `app/vite/config/vite.dev.js:5` | T1 发现。只影响开发模式，最终用户用不到 |
+| 前端只在错误码为 50000 时显示后端给的原因，其余一律显示写死的中文提示 | `app/pages/common/curl.js:52-61` | T2 发现。本仓库的业务错误统一用 50000；写死的中文提示在 T6 做 E7 时一并处理 |
+| elpis 自身的 `npm test` 目前 4 条通过、3 条失败 | `test/controller/project.test.js:94,169,195`，都是项目列表接口的断言 | 改 E8 时发现。测试不加载任何前端文件，与 E8 无关；原因未查，T6 要求测试通过，届时先处理 |
+| `npm link` 模式下，业务仓的测试进程找不到 `@nestjs/common` | `app/elpis.module.ts:15-24` 只在服务启动时补查找路径 | T2 发现。本仓库用 `scripts/test-setup.js` 在测试前做同样的事 |
+
+---
+
+## 待验证
+
+以下是方案里还没有实测的点，各自安排在对应任务的开头验证，不成立时用备选方案。
+
+| 待验证 | 所在任务 | 不成立时的备选 |
+|--------|----------|----------------|
+| ~~从 npm 安装 elpis 后，业务仓不需要 `paths` 指向同级源码也能通过 TS 编译~~ | T1 | **已验证成立。** 见下方「T1 结论」 |
+| ~~生产构建与启动能串成单进程的一条命令~~ | T1 | **单进程不成立，已用备选。** 见下方「T1 结论」 |
+| ~~elpis 的 schema 列表可以对接文件存储的数据接口~~ | T5 | **已在 T1 提前验证成立。** 列表读 `data/analyses/*/meta.json` 并正常显示 |
+| 用 WebAssembly 版 tree-sitter 统一解析多语言，安装时无需本地编译 | T4 | JS/TS 用 TypeScript 编译器接口，Python 用其自带的语法树模块或正则 |
+| 沙箱各技术栈基础镜像的拉取与执行耗时可接受 | T9 | 首次使用时提示预拉取；缩小 Part1 支持验证的技术栈范围 |
+| 大型仓库上 Agent 的耗时和费用可接受 | T7 | 限制可分析的仓库规模，并按依赖图的中心度优先阅读关键文件 |
+
+规模上限、证据行数上限、重试次数等具体数值不在这里预设，在对应任务里用样例仓库实测后写进配置默认值。
+
+### T1 结论
+
+- **TS 编译不需要同级源码。** elpis 依赖的 Nest 12 是 ESM 包，`tsconfig.json` 用 `"module": "node20"` 才能编译通过（`node16` 会报 TS1479）。`paths` 写两个候选位置：从 npm 安装时命中本仓库 `node_modules`，`npm link` 时命中 elpis 自己的 `node_modules`。两种模式都实测通过。
+- **Node 版本下限是 22.12。** elpis 的 CommonJS 产物要 `require` ESM 的 Nest，需要这个版本起默认开启的能力。已写入 `package.json` 的 `engines`。
+- **一条命令是两个进程顺序执行。** `npm start` = 编译业务 TS → 前端生产构建 → 启动服务。`frontendBuild` 不返回 Promise，无法在同一进程里等它结束。
+- **生产模式下 elpis 不读 `config.local.js`。** 它按 `_ENV` 选配置文件，生产模式读 `config.prod.js`。本仓库的 `config/config.prod.js` 只做一件事：转交 `config.local.js`，这样用户只维护一份本地配置。
+- **不用内联环境变量。** `server.js` 和 `build.js` 自己设置 `_ENV`，开发模式用 `--dev` 参数，避免 `_ENV=x node ...` 这种在 Windows 命令行下不可用的写法。
+
+### T2 结论
+
+- **快照是过滤后的副本，不是原仓库。** `data/repos/<id>/files/` 只放通过过滤的文本文件，`snapshot.json` 记录文件清单、commit、分支、是否有未提交改动、内容摘要。GitHub 仓库克隆到临时目录，拷完即删。
+- **文件清单由 git 生成。** 已跟踪文件加上未被 `.gitignore` 忽略的未跟踪文件。不是 git 仓库的目录同样遵守其中的 `.gitignore`，此时 commit 为空。
+- **不进快照的内容：** 敏感文件（不拷贝、不列名，只计数）；符号链接（不跟随）；`node_modules`、`.venv`、`venv`、`__pycache__`（即使被提交也排除）；二进制文件和超过单文件上限的文件（列名和大小，不拷贝内容）。
+- **敏感文件按文件名和路径判定，不扫描内容。** 写在普通源码文件里的密钥识别不出来。规则偏保守：`.npmrc` 一律排除（可能含令牌），代价是读不到其中的包管理器设置；测试用的 `.env`、`.pem` 也会被排除（vite 16 个、nest 2 个、react 2 个），无法和真实密钥区分。
+- **本地仓库自带的 git 配置不会让命令在宿主机执行。** 每次调用 git 都关闭 `core.fsmonitor`；仓库自己的配置里定义了过滤器程序时，跳过「是否有未提交改动」的检查，结果记为未知。有测试。
+- **本地路径许可：** 配置了 `repomap.localRoots` 时，路径必须在其中某个目录内；未配置时，仅在监听本机地址时允许。
+- **GitHub token 经环境变量交给 git，** 不出现在命令行参数、快照和错误信息里。用假 token 实测请求头确实发出；**没有用真实私有仓库测过。**
+- **规模上限默认值：** 文件数 20,000、单文件 1 MB、文本总量 100 MB、克隆超时 5 分钟。实测数据写在 `config/config.default.js` 的注释里，可用 `scripts/measure-snapshot.js` 重跑。这组默认值放行到 react、django 这一级（约 7,300 个文件、36 MB），拒绝 vscode（22,372 个文件、278 MB）和 next.js（34,875 个文件、104 MB）。快照本身处理 next.js 只要 30 秒，上限卡在这里是因为后面的依赖图和 Agent 阶段还没有在这个规模上测过；T4、T7 实测后再决定是否放宽。
+- **分析任务在服务进程内后台执行。** 服务重启时仍处于进行中的任务标记为失败，原因是被中断。
+- **测试用 Node 自带的测试运行器，** 不引入新依赖。GitHub 克隆路径用本地裸仓库充当远程，测试不需要联网。
+
+### T3 结论
+
+- **类型定义在 `app/evidence/types.ts`，** `report.json` 的 `schemaVersion` 为 1。读取报告时版本不符直接拒绝，不按当前版本硬渲染。
+- **校验器只认快照的文件清单。** 证据里的路径先查清单，查不到就拒绝，不会拿提交方给的路径去访问文件系统，所以 `../`、绝对路径天然无效。有测试确认这类路径一次文件读取都没发生。
+- **输入按不可信数据处理。** 先做结构检查；通过的结论只按已知字段重建，多余字段进不了报告。
+- **一条结论里任何一条证据不合格，整条拒绝；所有问题一次报全，** 方便提交方一次改完。
+- **原文比对的口径：** 空白可以变形（缩进、换行、连续空格），不能增删。`foo(a,b)` 和 `foo(a, b)` 算不匹配。这是偏严的选择，T7 看真实模型的拒绝率再决定是否放宽。
+- **在 plan 的五条规则之外补了这些：**
+  - 引用原文至少 8 个非空白字符。否则 `}` 这种引用在任何范围内都能匹配，规则 4 形同虚设。
+  - 二进制文件和超过单文件上限的文件不能被引用（快照里没有它们的内容）。
+  - `inferred` 必须带原文引用和 `runId`；`static` 与 `inferred` 必须至少有一条证据。
+  - 提交方可以被限定只能用某些来源。T7 接 `submit-claims` 时限定模型只能提交 `inferred`，它不能自称结论是 `static` 或 `verified`（禁止项 2）。
+  - 结论 id 不能重复。
+- **图的裁剪：** 结论被拒绝的节点和边不保留，失去端点的边一并去掉；父节点被去掉的节点保留在顶层。
+- **两个上限是临时值，没有实测依据：** 单条证据最多 40 行、引用至少 8 个非空白字符。它们取决于模型实际怎么引用代码，要到 T7 用真实运行来调。目前写在代码常量里，没有进配置文件，等 T4 流水线接入校验器时再加配置项。
+- **留给后续任务的问题：**
+  - `verified` 结论目前不要求证据，它和执行记录怎么关联在 T9 定。
+  - 依赖图里「文件」「目录」节点的证据是什么，在 T4 定。现在证据必须是行范围，空文件（0 行）无法被引用。
+- **测试有效性检查过。** 把校验器的每条规则逐一改坏（27 种改法），确认测试都会失败。第一轮有 2 种没被发现（引用范围的末行边界、空白是折叠还是删除），已补用例。
+- **顺带修了 T2 的一条不稳定测试。** 「仓库自带的过滤器不会被执行」这条在整套测试并行跑时约二十次失败一次，失败的是用来确认测试前提的那条断言，不是安全断言。原因是 git 只在需要比对文件内容时才调用过滤器，文件大小变了就直接判定为已修改。改为同样大小、不同修改时间后，连跑 40 次全过。
+
+---
+
+## 发布依赖
+
+- 本仓库的发布版本依赖 npm 上的 `@fsiaonma/elpis` 新版本（含 E1–E8）。开发期间用本地链接。
+- elpis 的合并与发版由仓库所有者执行。
