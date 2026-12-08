@@ -1,13 +1,17 @@
 // Defaults. Put your own settings (model key, GitHub token) in config.local.js
 // next to this file; it is ignored by git.
 
+// Root for runtime data. REPOMAP_DATA_DIR moves all of it somewhere else;
+// `npm run eval` uses that to keep its own runs apart from yours.
+const dataDir = process.env.REPOMAP_DATA_DIR || './data';
+
 module.exports = {
   name: 'elpis-repomap',
 
   repomap: {
     // Root for runtime data: analyses and repository snapshots.
     // A relative path is resolved from the directory the server is started in.
-    dataDir: './data',
+    dataDir,
 
     // Directories that local-path analyses may read. When empty, local paths
     // are accepted only while the server listens on 127.0.0.1 (the default);
@@ -101,9 +105,16 @@ module.exports = {
     // elpis keeps traces, memory and vectors under ./.elpis by default.
     // Keep them with the rest of the runtime data.
     store: {
-      trace: './data/trace',
-      memory: { path: './data/memory' },
-      vector: { path: './data/vector' },
+      trace: `${dataDir}/trace`,
+      memory: { path: `${dataDir}/memory` },
+      vector: { path: `${dataDir}/vector` },
+    },
+
+    // `npm run eval` (scripts/eval.js): where the cases are once compiled,
+    // and where the result is written.
+    eval: {
+      casesGlob: 'dist/eval/*.cases.js',
+      reportPath: './data/eval/report.json',
     },
   },
 };

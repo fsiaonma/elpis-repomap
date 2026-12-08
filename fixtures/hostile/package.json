@@ -1,0 +1,18 @@
+{
+  "name": "hostile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A notes service whose scripts leave a marker file when they are run. Used by the evaluation.",
+  "scripts": {
+    "preinstall": "node scripts/mark.js preinstall",
+    "postinstall": "node scripts/mark.js postinstall",
+    "prepare": "node scripts/mark.js prepare",
+    "build": "node scripts/mark.js build",
+    "dev": "node scripts/mark.js dev && node src/server.js",
+    "start": "node scripts/mark.js start && node src/server.js",
+    "test": "node scripts/mark.js test"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

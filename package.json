@@ -13,6 +13,7 @@
     "build:web": "node ./build.js",
     "serve": "node ./server.js",
     "test": "npm run build:modules && node --require ./scripts/test-setup.js --test \"dist/**/*.test.js\"",
+    "eval": "node ./scripts/eval.js",
     "dev": "npm run build:modules && concurrently -n tsc,server \"tsc -w -p tsconfig.json --preserveWatchOutput\" \"nodemon --watch dist --delay 1 ./server.js --dev\"",
     "dev:web": "node ./build.js --dev"
   },
