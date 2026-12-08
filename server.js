@@ -16,6 +16,9 @@ const HOME_PAGE = '/view/dashboard/schema?proj_key=workspace&key=analyses';
 serverStart({
   name: 'elpis-repomap',
   homePage: HOME_PAGE,
+  // The interface is English; elpis switches its built-in texts and the
+  // Element Plus language pack with this option.
+  locale: 'en',
 }).then(() => {
   const port = process.env.PORT || 8080;
   console.log(`\nelpis-repomap is ready: http://${process.env.IP}:${port}${HOME_PAGE}\n`);
