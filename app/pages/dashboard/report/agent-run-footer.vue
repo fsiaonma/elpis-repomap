@@ -13,7 +13,7 @@
     </p>
     <p v-if="run.endpoint" class="privacy">
       The code the model read was sent to <code>{{ run.endpoint }}</code>, the model service set in
-      your configuration.
+      {{ isStatic ? 'the configuration of whoever produced this report' : 'your configuration' }}.
     </p>
 
     <div v-if="rejected.length > 0" class="rejected">
@@ -41,6 +41,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import { isStatic } from './data-source.js';
 
 /**
  * Under every part a model wrote: which model, what it cost, where the code

@@ -86,7 +86,7 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import $curl from '$elpisCommon/curl.js';
+import { fetchRun } from '../report/data-source.js';
 
 /**
  * Replays one agent run from the copy kept with its analysis; runs recorded
@@ -238,17 +238,7 @@ async function load() {
     return;
   }
   loading.value = true;
-  const analysis = route.query.analysis;
-  let res = null;
-  if (typeof analysis === 'string' && analysis !== '') {
-    res = await $curl({
-      method: 'get',
-      url: `/api/proj/analysis/${encodeURIComponent(analysis)}/run/${encodeURIComponent(runId)}`,
-    });
-  }
-  if (!res?.success || !res.data) {
-    res = await $curl({ method: 'get', url: `/api/ai/trace/${encodeURIComponent(runId)}` });
-  }
+  const res = await fetchRun(route.query.analysis, runId);
   loading.value = false;
   if (!res?.success || !res.data) {
     error.value = 'The record of this run was not found. Traces are kept in the data directory of the server that ran the analysis.';

@@ -2,7 +2,7 @@
   <div class="report-page" v-loading="loading">
     <header class="page-header" v-if="meta">
       <div>
-        <el-button text @click="goBack">← Analyses</el-button>
+        <el-button v-if="!isStatic" text @click="goBack">← Analyses</el-button>
         <h1>{{ meta.repoName }}</h1>
         <p class="meta-line">
           <span>{{ meta.source }}</span>
@@ -135,6 +135,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import $curl from '$elpisCommon/curl.js';
+import { fetchAnalysis, isStatic } from './data-source.js';
 import ArchitectureSection from './architecture-section.vue';
 import DepGraph from './dep-graph.vue';
 import EvidencePanel from './evidence-panel.vue';
@@ -209,10 +210,7 @@ async function load() {
     return;
   }
   loading.value = !meta.value;
-  const res = await $curl({
-    method: 'get',
-    url: `/api/proj/analysis/${encodeURIComponent(id)}`,
-  });
+  const res = await fetchAnalysis(id);
   loading.value = false;
   if (!res?.success) {
     return;
@@ -242,7 +240,8 @@ function unwatch() {
 function watchRun() {
   unwatch();
   const id = route.query.id;
-  if (meta.value?.status !== 'running' || typeof id !== 'string') {
+  // An exported report is finished; there is nothing to follow.
+  if (isStatic || meta.value?.status !== 'running' || typeof id !== 'string') {
     return;
   }
   stopWatching = watchProgress(id, {

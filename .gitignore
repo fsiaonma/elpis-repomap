@@ -10,4 +10,7 @@ config/config.local.js
 
 # 运行时数据：分析结果、仓库快照、Trace
 data/
+
+# 单个报告的静态导出（npm run export）
+/export/
 .elpis/

@@ -186,7 +186,9 @@ Skill 清单：
 ## 画廊导出
 
 - `npm run export -- <analysisId>`：产出一个自包含目录（页面、资源、`report.json`），相对路径引用，可直接放到 GitHub Pages。
+- `npm run export -- --gallery <analysisId>…`：把报告加进 `docs/gallery/`，一个索引页、每个仓库一个目录、页面资源只存一份。
 - `docs/gallery/` 存放首发的预生成报告和一个索引页。
+- 做法见「T13 结论」。
 - 画廊里的报告必须由产品实际生成，不手工修改（spec 禁止项 10）。
 
 ---
