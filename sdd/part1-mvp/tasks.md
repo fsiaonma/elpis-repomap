@@ -80,7 +80,6 @@ T6 ─────────────┴→ T7 → T8
 |------|----------|
 | 审核并合并 elpis 的 `feature/roadmap` 改动 | T6 完成后 |
 | 发布 elpis 新版本到 npm | T14 之前 |
-| 是否修正 elpis 兜底响应里的 `succes` 拼写 | 不阻塞，见 plan「只记录」 |
 | 选定开源许可证 | T14 之前 |
 | elpis 发版后，把本仓库 `package.json` 里的 elpis 版本改成新版本 | T14 ②③ |
 | 默认模型是否从 `qwen-plus` 改成更强的 | T14，见 plan「T14 结论」 |

@@ -223,7 +223,7 @@ Skill 清单：
 | 框架里有简历业务的专用规则 | `compact-tool-result.ts`（`jobId`、`requirementId`、`L1`–`L5` 等） | 违反「框架不含业务语义」，清理需要同时动 elpis-demo，范围超出本 Part |
 | 签名密钥硬编码在源码里 | `api-sign.guard.ts:12` | 对本产品的影响通过「默认只监听本机」规避 |
 | 默认监听所有网卡 | `main.ts:25` | 本仓库在启动脚本里设 `IP=127.0.0.1`，不改框架默认值 |
-| 兜底错误响应字段拼写为 `succes` | `all-exceptions.filter.ts:64` | 改名可能影响已有调用方，需所有者决定 |
+| 兜底错误响应字段拼写为 `succes` | `all-exceptions.filter.ts:114` | **已修复**（所有者决定直接改名，elpis 提交 `06f96c4`）：字段改为 `success`，对应的测试和 `docs/server/pipeline.md` 一并改了，文档包重新生成，elpis `npm test` 68 条全过。按 `succes` 读这个字段的调用方需要跟着改；elpis 自带页面都按 `success` 判断，不受影响 |
 | 运行记录文件可能写坏 | `app/ai/trace/trace.service.ts:25-43`、`app/ai/store/reference/file-trace.store.ts:10-13` | T7 发现。每记一步就把整份记录重写一遍，且不等上一次写完；一步里并行调用多个 Skill 时，几次写入交错，文件里留下多余的尾部，之后读取时 JSON 解析失败。T7 的 5 次真实运行里坏了 1 个（express）。进程不重启时接口从内存返回，看不出问题；重启后该次运行就读不出来。另外内存里的记录从不清除，长时间运行会一直增长。**本仓库已绕开**：运行结束后把步骤另存到该次分析的目录里，回放页读这份副本。**elpis 也已修复**（所有者同意后改，提交 `39c7b8a`）：同一次运行的写入排队并合并、文件先写临时文件再改名、运行结束或出错中止后写完即从内存移除；新增 5 条测试，在改动前的代码上全部失败，elpis `npm test` 68 条全过。修复后没有再用真实模型重跑。本仓库随分析保存的步骤副本仍然保留，静态导出要用 |
 | 模型以空回答结束时，运行结果的文字和「用完步数」一样 | `app/ai/runtime/langgraph/langgraph-orchestrator.service.ts:552-574` | T14 发现。最后一次规划是 `final` 且内容为空时，输出回退成 `Reached maximum iterations without a final answer.`，调用方只看输出分不清这两种情况。本仓库原先据此把这种运行写成「模型用完了步数」（实际只调用了 19 次，上限 60）。**本仓库已绕开**：`ranOutOfSteps` 同时看最后一步规划是不是 `final`，有测试。elpis 未改 |
 | 前端请求封装不能读流 | `app/pages/common/curl.js` | T10 发现。它等响应结束才返回，进度流要边到边读，所以报告页自己发这个请求，并照着它算了同样的签名（`progress-stream.js`）。框架若提供带签名的流式请求，这段可以删 |
