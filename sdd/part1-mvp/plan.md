@@ -231,7 +231,7 @@ Skill 清单：
 | 前端只在错误码为 50000 时显示后端给的原因，其余一律显示写死的中文提示 | `app/pages/common/curl.js:52-61` | T2 发现。本仓库的业务错误统一用 50000。写死的中文提示已在 T6 的 E7 中改为随语言配置切换；「只有 50000 才显示后端原因」这条规则没有动 |
 | elpis 自身的 `npm test` 曾有 3 条失败 | `test/controller/project.test.js` | **T6 已查明并修复，不是框架缺陷。** 测试把服务起在 `0.0.0.0:8080`，而本机当时有本仓库的开发服务监听 `127.0.0.1:8080`，测试请求打到了后者，拿到的是本仓库的项目列表。测试改为使用空闲端口 |
 | `npm link` 模式下，业务仓的测试进程找不到 `@nestjs/common` | `app/elpis.module.ts:15-24` 只在服务启动时补查找路径 | T2 发现。本仓库用 `scripts/test-setup.js` 在测试前做同样的事 |
-| `npm link` 模式下，业务页面直接 `import 'vue-router'` 时生产构建失败 | `app/vite/config/vite.base.js:63-86` 只对 `vue`、`element-plus` 做了统一解析 | T6 验证时发现，改动前的 elpis 同样如此。链接模式下 `vue-router` 只在 elpis 自己的 `node_modules` 里，从业务仓的文件出发找不到；开发模式因依赖预构建而不受影响，正常 `npm install`（依赖被提升到业务仓）也不受影响。本仓库的报告页用到了 `vue-router`，所以**链接模式下 `npm run build:web` 目前会失败**。处理方式待所有者决定，见 tasks「需要仓库所有者决定或操作的事」 |
+| `npm link` 模式下，业务页面直接 `import 'vue-router'` 时生产构建失败 | `app/vite/config/vite.base.js:63-86` 只对 `vue`、`element-plus` 做了统一解析 | T6 验证时发现，改动前的 elpis 同样如此。链接模式下 `vue-router` 只在 elpis 自己的 `node_modules` 里，从业务仓的文件出发找不到；开发模式因依赖预构建而不受影响，正常 `npm install`（依赖被提升到业务仓）也不受影响。本仓库的报告页用到了 `vue-router`，所以链接模式下 `npm run build:web` 曾经失败。**已修复**（所有者同意后改 elpis，提交 `80266a6`）：业务页面里找不到的包，改从框架目录再解析一次；业务仓自己有的包不受影响。链接模式下重新构建通过，报告页正常 |
 
 ---
 
@@ -311,7 +311,7 @@ Skill 清单：
 
 ### T6 结论
 
-elpis `feature/roadmap` 分支，提交 `afabda0`…`c278def`，已推送。
+elpis `feature/roadmap` 分支，提交 `afabda0`…`80266a6`，已推送。
 
 - **E1 结果回填配置。** Skill / Tool 定义新增可选的 `result`：`compact: false` 原样回填，`maxTextLength`、`maxPayloadLength` 放宽上限。默认规则除了 60 字符，还有一条「整体超过 2400 字符只留 id」，读文件类 Skill 两条都要放开。不配置时的输出与改动前逐字符一致（8 万组随机输入对比旧实现，无差异）。
 - **E2 运行上下文。** Skill 的 `ctx` 为 `{ runId, agentName, context, signal? }`。`run` / `streamRun` 第三个参数可传 `{ threadId, context, signal }`，传字符串仍按 `threadId` 处理。被委派的 Agent 里 `runId`、`agentName` 是子运行的，`context` 沿用调用方的。
@@ -321,7 +321,7 @@ elpis `feature/roadmap` 分支，提交 `afabda0`…`c278def`，已推送。
 - **E6 model 加载。** 按相对 model 根目录的路径分段取 key。elpis-demo 的 5 个 model、8 个 project 取到的 key 与改动前一致。Windows 上未实测，只用反斜杠路径测了取 key 的函数。
 - **E7 界面语言。** `serverStart({ locale: 'en' })` 切到英文，不配置为中文。本仓库已设为 `en`，页面上「操作 / 暂无数据 / 共 0 条 / 不能为空」变为「Actions / No Data / Total 0 / Required」；去掉该配置后仍是中文。开发模式与生产构建各看过一次。
 - **E8** 补了测试。
-- **未做的验证：** 没有在 elpis-demo 里用真实模型跑 Agent。demo 配有模型密钥，使用它需要所有者同意。「调用结果字段不变」目前由不连模型的编排器测试保证（按脚本给出规划结果，其余走真实代码）。demo 本身实测可以启动，登录拦截正常。
+- **未完成的验证：** 在 elpis-demo 里用真实模型跑 Agent。所有者同意后试过一次（`project-assistant`，改动前后的 elpis 各跑一次），两次都被模型服务以 401 拒绝：demo 里配置的通义千问密钥已失效。待有可用密钥后在 T7 一并确认。「调用结果字段不变」目前由不连模型的编排器测试保证（按脚本给出规划结果，其余走真实代码）。demo 本身实测可以启动，登录拦截正常。
 - **T5 遗留项已补：** 报告页的生产构建在「依赖已提升」的目录布局下构建通过，页面正常（express：138 个节点、154 条边）。链接模式下的构建失败见上方「只记录」。
 
 ---

@@ -47,7 +47,7 @@
 | T3 | 完成 | ① 类型在 `app/evidence/types.ts`；新建的报告带 `schemaVersion: 1`，写成 JSON 再读回内容不变，版本不符的文件被拒绝；② 五类用例各有测试并全部被拒绝：行号越界（含起始小于 1、起始大于结束）、文件不存在（含 `../`、绝对路径、大小写不同）、原文不匹配（含原文在所引范围外一行、在别的文件里、只差一个字符）、敏感文件（存在与否都拒绝，且未被读取）、行数超限（41 行拒绝、40 行通过）；③ 合法的 `inferred`、`static`、`verified` 结论通过，空白差异不影响；④ `npm test` 58 条全过，连跑 40 次无失败；把校验器规则逐一改坏的 27 种改法全部被测试发现。结论与临时值见 plan「T3 结论」 |
 | T4 | 完成 | ① `fixtures/{js-app,monorepo,no-code}` 的静态分析输出与 `fixtures/expected/<name>.json` 逐字节一致；② 每条依赖边的证据是 import 语句所在行，全部通过校验器，且报告内嵌了对应代码片段；③ 同一快照重复分析输出逐字节一致；④ 全程无模型调用。`npm test` 109 条全过。解析器选型与节点证据口径见 plan「T4 结论」 |
 | T5 | 完成 | ① 列表有 New analysis / Open；新建抽屉提交后跳转报告页；报告页展示技术栈、目录树、依赖图；② 点击依赖边打开证据面板，显示 claim 与高亮代码行；③ GitHub 仓库证据链接含该次 commit SHA（`githubBlobUrl` 测试 + express 实测）；④ 图库选定 Vue Flow + dagre，结论写入 plan。`npm test` 111 条全过 |
-| T6 | 完成（一项验证待所有者同意） | ① E1–E8 均在 elpis `feature/roadmap`（`afabda0`…`c278def`，已推送），新增 50 条测试，每项都有对应用例；② elpis `npm test` 57 条全过，原先 3 条失败的原因是测试请求打到了本机 8080 上的另一个服务，已改用空闲端口；③ elpis-demo 实测可启动；「调用结果字段不变」由不连模型的编排器测试保证，**未在 demo 里用真实模型跑 Agent**（会用到 demo 配置的密钥，未经同意没有动）；④ 改动只涉及运行时参数、路径解析、文案与语言，无代码分析语义；⑤ `docs/ai/` 的 api、tool、skill、llm 及 `docs/frontend/entry`、`docs/server` 两处已更新，文档包已重新生成。另发现链接模式下生产构建的问题，见 plan「只记录」 |
+| T6 | 完成（一项验证待可用密钥） | ① E1–E8 均在 elpis `feature/roadmap`（`afabda0`…`c278def`，已推送），新增 50 条测试，每项都有对应用例；② elpis `npm test` 57 条全过，原先 3 条失败的原因是测试请求打到了本机 8080 上的另一个服务，已改用空闲端口；③ elpis-demo 实测可启动；「调用结果字段不变」由不连模型的编排器测试保证，**在 demo 里用真实模型跑 Agent 未成功**（经同意后试过，demo 配置的通义千问密钥被服务端以 401 拒绝，改动前后的 elpis 表现相同）；④ 改动只涉及运行时参数、路径解析、文案与语言，无代码分析语义；⑤ `docs/ai/` 的 api、tool、skill、llm 及 `docs/frontend/entry`、`docs/server` 两处已更新，文档包已重新生成。另发现并修复了链接模式下生产构建失败的问题（elpis `80266a6`），见 plan「只记录」 |
 
 ---
 
@@ -71,8 +71,7 @@ T6 ─────────────┴→ T7 → T8
 | 事项 | 何时需要 |
 |------|----------|
 | 审核并合并 elpis 的 `feature/roadmap` 改动 | T6 完成后 |
-| 链接模式下生产构建失败如何处理：在 elpis 里把 `vue-router`、`pinia` 也纳入统一解析（改 elpis），或本仓库的页面改为不直接导入 `vue-router`（只改本仓库） | T7 之前定下即可；不影响开发模式 |
-| 是否同意在 elpis-demo 里用它配置的模型密钥跑一次 Agent，作为 T6 的回归 | 不阻塞 |
+| 在 `config/config.local.js` 填入可用的模型密钥（模板见 `config/config.local.example.js`） | T7 开始前 |
 | 发布 elpis 新版本到 npm | T14 之前 |
 | 是否修正 elpis 兜底响应里的 `succes` 拼写 | 不阻塞，见 plan「只记录」 |
 | 选定开源许可证 | T14 之前 |
