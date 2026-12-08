@@ -25,8 +25,8 @@
             "name": "JSON",
             "type": "data",
             "files": 8,
-            "lines": 74,
-            "bytes": 1212,
+            "lines": 73,
+            "bytes": 1191,
             "share": 0
           },
           {
@@ -243,7 +243,7 @@
           "path": "",
           "type": "directory",
           "files": 18,
-          "lines": 137,
+          "lines": 136,
           "children": [
             {
               "name": "apps",
@@ -478,7 +478,7 @@
               "name": "tsconfig.base.json",
               "path": "tsconfig.base.json",
               "type": "file",
-              "lines": 10,
+              "lines": 9,
               "language": "JSON"
             },
             {
@@ -493,7 +493,7 @@
         "totals": {
           "directories": 13,
           "files": 18,
-          "lines": 137
+          "lines": 136
         }
       }
     },
