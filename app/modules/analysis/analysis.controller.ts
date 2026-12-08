@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { BaseController } from '@fsiaonma/elpis/nest';
+import { ReportFormatError } from '../../evidence/report';
 import { RepoError } from '../../repo/errors';
 import { AnalysisService } from './analysis.service';
 import { AnalysisMeta, AnalysisStore } from './analysis.store';
@@ -54,6 +55,27 @@ export class AnalysisController extends BaseController {
     const list = all.slice((page - 1) * size, page * size).map(toRow);
 
     return this.success(list, { total: all.length, page, size });
+  }
+
+  /**
+   * One analysis and its report (when ready). Used by the report page.
+   * Registered after `list` so that path does not capture the word "list".
+   */
+  @Get(':id')
+  async getOne(@Param('id') id: string) {
+    const meta = await this.analysisStore.get(id);
+    if (!meta) {
+      return this.fail('Analysis not found.', BUSINESS_ERROR);
+    }
+    try {
+      const report = await this.analysisStore.getReport(id);
+      return this.success({ meta: toRow(meta), report });
+    } catch (error) {
+      if (error instanceof ReportFormatError) {
+        return this.fail(error.message, BUSINESS_ERROR);
+      }
+      throw error;
+    }
   }
 
   /** Start an analysis. Returns at once; progress is read from the list. */

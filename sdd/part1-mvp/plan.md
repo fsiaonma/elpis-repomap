@@ -178,8 +178,9 @@ Skill 清单：
 ## 前端
 
 - 一个 dashboard 模型 `repomap`：分析列表用 `schema`，新建用 schema 表单，报告页用 `custom`。
-- 图的数据源是 `report.json` 里的节点和边，不是 Mermaid 文本。渲染用图库，要求：边可点击、自动布局、可导出 SVG。候选 AntV G6、Vue Flow 加 elkjs，在 T5 开头用样例数据选定一个。
-- Mermaid 只作为导出格式，方便用户贴进自己的 README。
+- 图的数据源是 `report.json` 里的节点和边，不是 Mermaid 文本。渲染用图库，要求：边可点击、自动布局、可导出 SVG。
+- **图库选型（T5）：Vue Flow + dagre。** 理由：原生 Vue 3 组件，边点击是一等事件；依赖图是有向图，dagre 的 LR 布局够用且比 elkjs 轻；SVG 导出按布局后的节点坐标自行生成即可。未选 G6：它更偏 canvas 图分析，和 elpis 的 Vue 页面集成成本更高。
+- Mermaid 只作为导出格式，方便用户贴进自己的 README（T5 先交付 SVG）。
 - 报告页有两种数据来源：从接口取，或读内嵌的 JSON。后者用于静态导出。
 
 ---
@@ -299,6 +300,13 @@ Skill 清单：
 - **无适配语言：** 依赖图板块为 `unavailable` 并写明原因；技术栈和目录树照常。Python 适配在 T11。
 - **流水线已接到 `static` 阶段。** 分析在快照之后跑静态三项，写出 `report.json`；架构图、流程图、启动指南三个板块标为 `unavailable`（尚未实现）。报告语言可选 `en` / `zh`。
 - **确定性：** 同一快照重复分析，输出逐字节一致（测试覆盖）。全程无模型调用。
+
+### T5 结论
+
+- **图库：Vue Flow + dagre。** 见上方「前端」一节。
+- **页面：** 分析列表（schema）+ 新建抽屉（自定义 `newAnalysis` 组件，提交后跳报告页）+ 报告页（custom，`/view/dashboard/report?id=`）。报告接口 `GET /api/proj/analysis/:id` 返回 meta 与 report。
+- **证据面板：** 点依赖边打开；显示来源标签、claim 文本、带行号的代码片段（所引行高亮）。GitHub 源用 `…/blob/<commit>/<file>#L…` 永久链接。
+- **进行中的分析：** 报告页每 1.5 秒轮询，直到 `done` / `failed`。
 
 ---
 

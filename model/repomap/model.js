@@ -52,8 +52,27 @@ module.exports = {
         },
       },
       tableConfig: {
-        headerButtons: [],
-        rowButtons: [],
+        headerButtons: [
+          {
+            label: 'New analysis',
+            eventKey: 'showComponent',
+            eventOption: { comName: 'newAnalysis' },
+            type: 'primary',
+            plain: true,
+          },
+        ],
+        rowButtons: [
+          {
+            label: 'Open',
+            eventKey: 'showComponent',
+            eventOption: { comName: 'openReport' },
+            type: 'primary',
+          },
+        ],
+      },
+      componentConfig: {
+        newAnalysis: { title: 'New analysis' },
+        openReport: {},
       },
     },
   }],

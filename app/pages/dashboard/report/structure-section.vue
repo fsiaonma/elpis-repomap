@@ -1,0 +1,86 @@
+<template>
+  <div class="structure-section">
+    <p class="summary">
+      {{ data.totals?.files ?? 0 }} files · {{ data.totals?.lines ?? 0 }} lines ·
+      {{ data.totals?.directories ?? 0 }} directories
+    </p>
+    <el-tree
+      :data="treeData"
+      node-key="id"
+      :props="{ label: 'label', children: 'children' }"
+      :default-expanded-keys="expanded"
+      :expand-on-click-node="false"
+    >
+      <template #default="{ data: node }">
+        <span class="node">
+          <span class="name">{{ node.label }}</span>
+          <span class="meta" v-if="node.type === 'directory'">
+            {{ node.files }} files · {{ node.lines }} lines
+          </span>
+          <span class="meta" v-else>
+            {{ node.language || node.kind || 'file' }}
+            <template v-if="node.lines !== undefined"> · {{ node.lines }} lines</template>
+          </span>
+        </span>
+      </template>
+    </el-tree>
+  </div>
+</template>
+
+<script setup>
+import { computed } from 'vue';
+
+const props = defineProps({
+  data: { type: Object, required: true },
+});
+
+function mapEntry(entry, depth = 0) {
+  const id = entry.path === '' ? '__root__' : entry.path;
+  return {
+    id,
+    label: entry.path === '' ? '/' : entry.name,
+    type: entry.type,
+    files: entry.files,
+    lines: entry.lines,
+    language: entry.language,
+    kind: entry.kind,
+    depth,
+    children: (entry.children ?? []).map((child) => mapEntry(child, depth + 1)),
+  };
+}
+
+const treeData = computed(() => {
+  const root = props.data?.root;
+  if (!root) return [];
+  return [mapEntry(root)];
+});
+
+const expanded = computed(() =>
+  treeData.value
+    .flatMap(function walk(node) {
+      return [node, ...(node.children ?? []).flatMap(walk)];
+    })
+    .filter((node) => node.type === 'directory' && node.depth < 2)
+    .map((node) => node.id),
+);
+</script>
+
+<style lang="less" scoped>
+.summary {
+  margin: 0 0 10px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+
+.node {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 13px;
+}
+
+.meta {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+</style>

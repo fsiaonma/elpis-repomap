@@ -1,0 +1,237 @@
+<template>
+  <aside class="evidence-panel" v-if="selection">
+    <header class="panel-header">
+      <div>
+        <div class="eyebrow">{{ selection.kind === 'edge' ? 'Edge evidence' : 'Evidence' }}</div>
+        <h3>{{ selection.title }}</h3>
+      </div>
+      <el-button text @click="$emit('close')">Close</el-button>
+    </header>
+
+    <p v-if="claim" class="claim-text">
+      <span class="source-tag" :data-source="claim.source">{{ claim.source }}</span>
+      {{ claim.text }}
+    </p>
+    <p v-else class="empty">No claim is attached to this selection.</p>
+
+    <div v-for="(block, index) in blocks" :key="index" class="snippet-block">
+      <div class="snippet-meta">
+        <code>{{ block.file }}{{ rangeLabel(block) }}</code>
+        <a
+          v-if="block.url"
+          class="source-link"
+          :href="block.url"
+          target="_blank"
+          rel="noopener noreferrer"
+        >View on GitHub</a>
+      </div>
+      <pre class="code"><code><span
+        v-for="line in block.lines"
+        :key="line.number"
+        class="line"
+        :class="{ cited: line.cited }"
+        ><span class="ln">{{ line.number }}</span><span class="tx">{{ line.text }}</span>
+</span></code></pre>
+    </div>
+
+    <p v-if="claim && blocks.length === 0" class="empty">
+      This claim cites a file without a specific line range.
+      <a v-if="fileOnlyUrl" :href="fileOnlyUrl" target="_blank" rel="noopener noreferrer">Open the file</a>
+    </p>
+  </aside>
+</template>
+
+<script setup>
+import { computed } from 'vue';
+import { sourceUrl } from './source-link.js';
+
+const props = defineProps({
+  report: { type: Object, required: true },
+  selection: { type: Object, default: null },
+});
+
+defineEmits(['close']);
+
+const claim = computed(() => {
+  const id = props.selection?.claimId;
+  if (!id) return null;
+  return props.report.claims?.find((item) => item.id === id) ?? null;
+});
+
+function rangeLabel(block) {
+  if (block.citeStart === undefined) return '';
+  if (block.citeEnd === undefined || block.citeEnd === block.citeStart) {
+    return `:${block.citeStart}`;
+  }
+  return `:${block.citeStart}-${block.citeEnd}`;
+}
+
+function findSnippet(file, startLine, endLine) {
+  const snippets = props.report.snippets ?? [];
+  return snippets.find(
+    (snippet) =>
+      snippet.file === file &&
+      snippet.startLine <= startLine &&
+      snippet.endLine >= endLine,
+  );
+}
+
+const blocks = computed(() => {
+  if (!claim.value) return [];
+  const repo = props.report.repo;
+  return (claim.value.evidence ?? [])
+    .filter((item) => item.startLine !== undefined && item.endLine !== undefined)
+    .map((item) => {
+      const snippet = findSnippet(item.file, item.startLine, item.endLine);
+      const start = snippet?.startLine ?? item.startLine;
+      const lines = (snippet?.lines ?? []).map((text, offset) => {
+        const number = start + offset;
+        return {
+          number,
+          text,
+          cited: number >= item.startLine && number <= item.endLine,
+        };
+      });
+      return {
+        file: item.file,
+        citeStart: item.startLine,
+        citeEnd: item.endLine,
+        url: sourceUrl(repo, item.file, item.startLine, item.endLine),
+        lines,
+      };
+    })
+    .filter((block) => block.lines.length > 0);
+});
+
+const fileOnlyUrl = computed(() => {
+  const first = claim.value?.evidence?.[0];
+  if (!first) return null;
+  return sourceUrl(props.report.repo, first.file, first.startLine, first.endLine);
+});
+</script>
+
+<style lang="less" scoped>
+.evidence-panel {
+  width: 420px;
+  max-width: 45vw;
+  border-left: 1px solid var(--el-border-color);
+  background: var(--el-bg-color);
+  padding: 16px 18px 24px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.eyebrow {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+h3 {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.claim-text {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--el-text-color-regular);
+}
+
+.source-tag {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  background: var(--el-fill-color);
+}
+
+.source-tag[data-source='static'] {
+  color: #067a46;
+  background: rgba(6, 122, 70, 0.12);
+}
+
+.source-tag[data-source='inferred'] {
+  color: #8a5b00;
+  background: rgba(180, 120, 0, 0.14);
+}
+
+.source-tag[data-source='verified'] {
+  color: #1d4ed8;
+  background: rgba(29, 78, 216, 0.12);
+}
+
+.snippet-block {
+  border: 1px solid var(--el-border-color);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.snippet-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--el-fill-color-light);
+  font-size: 12px;
+}
+
+.source-link {
+  color: var(--el-color-primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.code {
+  margin: 0;
+  padding: 8px 0;
+  overflow: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  background: #0f1115;
+  color: #d7dde5;
+}
+
+.line {
+  display: block;
+  padding: 0 10px 0 0;
+  white-space: pre;
+}
+
+.line.cited {
+  background: rgba(250, 204, 21, 0.16);
+}
+
+.ln {
+  display: inline-block;
+  width: 44px;
+  padding: 0 8px;
+  margin-right: 8px;
+  text-align: right;
+  color: #6b7280;
+  user-select: none;
+  border-right: 1px solid #2a2f3a;
+}
+
+.empty {
+  margin: 0;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+</style>
