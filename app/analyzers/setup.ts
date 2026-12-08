@@ -2,6 +2,7 @@ import ts from 'typescript';
 import type { Evidence, ReportLanguage, SetupStepKind } from '../evidence/types';
 import type { SnapshotReader } from '../repo/snapshot-reader';
 import { messagesFor } from './messages';
+import { draftPythonSetup, hasPythonSetup } from './setup-python';
 import { lineIndex } from './text';
 
 /**
@@ -13,7 +14,8 @@ import { lineIndex } from './text';
  * Nothing is run: the guide says what the repository declares.
  *
  * This version covers Node.js projects with a package.json at the top of
- * the repository.
+ * the repository, and Python projects with a pyproject.toml, a
+ * requirements.txt or the like there (setup-python.ts).
  */
 
 export type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
@@ -31,9 +33,13 @@ export interface DraftStep {
 }
 
 export interface SetupDraft {
-  packageManager: PackageManager;
+  ecosystem: 'node' | 'python';
+  /** npm, pnpm, yarn or bun; for Python: uv, poetry, pdm, pipenv or pip. */
+  packageManager: string;
   /** `engines.node` or the content of the version file, as written. */
   nodeRequirement?: string;
+  /** `.python-version` or `requires-python`, as written. */
+  pythonRequirement?: string;
   steps: DraftStep[];
 }
 
@@ -123,17 +129,52 @@ function runScript(manager: PackageManager, script: string): string {
   return `${manager} run ${script}`;
 }
 
+const JS_FILE = /\.(?:[cm]?[jt]s|[jt]sx|vue)$/i;
+const PYTHON_FILE = /\.pyi?$/i;
+
 /**
  * Draft the setup steps of a repository, or return null when it is not one
  * this version covers.
  */
-export async function draftSetup(
-  snapshot: SnapshotReader,
-  language: ReportLanguage,
-): Promise<SetupDraft | null> {
-  if (snapshot.file(MANIFEST)?.kind !== 'text') {
+export async function draftSetup(snapshot: SnapshotReader, language: ReportLanguage): Promise<SetupDraft | null> {
+  const node = snapshot.file(MANIFEST)?.kind === 'text';
+  const python = hasPythonSetup(snapshot);
+
+  // Both at the top (a Python project with front-end tooling, or the reverse): go by which language has more code.
+  let usePython = python && !node;
+  if (python && node) {
+    let js = 0;
+    let py = 0;
+    for (const file of snapshot.manifest.files) {
+      if (JS_FILE.test(file.path)) js += file.size;
+      else if (PYTHON_FILE.test(file.path)) py += file.size;
+    }
+    usePython = py > js;
+  }
+
+  const draft = usePython ? await draftPythonSetup(snapshot, language) : node ? await draftNodeSetup(snapshot, language) : null;
+  if (!draft) {
     return null;
   }
+
+  // The environment file comes first, whatever the ecosystem.
+  const messages = messagesFor(language).setup;
+  const template = ENV_TEMPLATES.find((file) => snapshot.file(file) !== undefined);
+  if (template !== undefined) {
+    const target = '.env';
+    draft.steps.unshift({
+      id: 'env',
+      kind: 'env',
+      title: messages.title('env'),
+      command: `cp ${template} ${target}`,
+      claim: { id: 'setup:env', text: messages.envClaim(template, target), source: 'static', evidence: [{ file: template }] },
+      note: messages.envNote(target),
+    });
+  }
+  return draft;
+}
+
+async function draftNodeSetup(snapshot: SnapshotReader, language: ReportLanguage): Promise<SetupDraft> {
   const messages = messagesFor(language).setup;
   const facts = readPackageJson(await snapshot.readLines(MANIFEST));
 
@@ -160,19 +201,6 @@ export async function draftSetup(
 
   const steps: DraftStep[] = [];
   const claimId = (id: string): string => `setup:${id}`;
-
-  const template = ENV_TEMPLATES.find((file) => snapshot.file(file) !== undefined);
-  if (template !== undefined) {
-    const target = '.env';
-    steps.push({
-      id: 'env',
-      kind: 'env',
-      title: messages.title('env'),
-      command: `cp ${template} ${target}`,
-      claim: { id: claimId('env'), text: messages.envClaim(template, target), source: 'static', evidence: [{ file: template }] },
-      note: messages.envNote(target),
-    });
-  }
 
   let installEvidence: Evidence;
   let basis: 'packageManager' | 'lockfile' | 'default';
@@ -231,6 +259,7 @@ export async function draftSetup(
   }
 
   return {
+    ecosystem: 'node',
     packageManager: manager,
     ...(nodeRequirement !== undefined ? { nodeRequirement } : {}),
     steps,

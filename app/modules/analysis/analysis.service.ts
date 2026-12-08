@@ -383,9 +383,10 @@ export class AnalysisService implements OnModuleInit {
       report.rejected.push(...rejected.map((item) => ({ ...item, section: 'setup' as const })));
       // A step whose origin did not check out is not shown.
       const data: SetupData = {
-        ecosystem: 'node',
+        ecosystem: draft.ecosystem,
         packageManager: draft.packageManager,
         ...(draft.nodeRequirement !== undefined ? { nodeRequirement: draft.nodeRequirement } : {}),
+        ...(draft.pythonRequirement !== undefined ? { pythonRequirement: draft.pythonRequirement } : {}),
         steps: draft.steps
           .filter((step) => acceptedIds.has(step.claim.id))
           .map((step) => ({

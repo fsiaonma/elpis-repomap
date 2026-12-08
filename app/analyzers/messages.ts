@@ -18,9 +18,18 @@ export interface StackReason {
 export interface SetupMessages {
   /** The repository is not one this version writes a guide for. */
   unsupported(): string;
+  /** `script` tells apart steps of one kind: `dev` for a start in development mode, `project` for installing the project itself. */
   title(kind: 'env' | 'install' | 'build' | 'start' | 'test', script?: string): string;
   /** Claim: why this is the install command. */
   installClaim(command: string, manager: string, basis: 'packageManager' | 'lockfile' | 'default', file: string): string;
+  /** Claim: why this is the install command of a Python project. */
+  pythonInstallClaim(command: string, tool: string, basis: 'lockfile' | 'table' | 'file' | 'requirements' | 'project', file: string): string;
+  /** Claim: the repository configures pytest. */
+  pytestClaim(file: string): string;
+  /** Claim: the repository has Django's entry point. */
+  djangoClaim(file: string): string;
+  /** What to do before installing with pip. */
+  venvNote(): string;
   /** Claim: a script declared in package.json. */
   scriptClaim(script: string, body: string): string;
   /** Claim: the repository ships a template of its environment file. */
@@ -113,11 +122,11 @@ const en: Messages = {
   },
   setup: {
     unsupported() {
-      return 'This version writes a setup guide for Node.js projects with a package.json at the top of the repository. This repository has none there.';
+      return 'This version writes a setup guide for Node.js projects with a package.json at the top of the repository, and for Python projects with a pyproject.toml, requirements.txt, setup.py or Pipfile there. This repository has none of these at the top.';
     },
     title(kind, script) {
       if (kind === 'env') return 'Create your environment file';
-      if (kind === 'install') return 'Install dependencies';
+      if (kind === 'install') return script === 'project' ? 'Install the project itself' : 'Install dependencies';
       if (kind === 'build') return 'Build';
       if (kind === 'test') return 'Run the tests';
       return script === 'dev' ? 'Start in development mode' : 'Start';
@@ -126,6 +135,22 @@ const en: Messages = {
       if (basis === 'packageManager') return `Dependencies are installed with \`${command}\`: \`${file}\` names ${manager} in its \`packageManager\` field.`;
       if (basis === 'lockfile') return `Dependencies are installed with \`${command}\`: the repository has the ${manager} lock file \`${file}\`.`;
       return `Dependencies are installed with \`${command}\`: \`${file}\` is present and there is no lock file of another package manager.`;
+    },
+    pythonInstallClaim(command, tool, basis, file) {
+      if (basis === 'lockfile') return `Dependencies are installed with \`${command}\`: the repository has the ${tool} lock file \`${file}\`.`;
+      if (basis === 'table') return `Dependencies are installed with \`${command}\`: \`${file}\` has a \`[tool.poetry]\` table.`;
+      if (basis === 'file') return `Dependencies are installed with \`${command}\`: the repository has \`${file}\`, which ${tool} reads.`;
+      if (basis === 'requirements') return `Dependencies are installed with \`${command}\`: the repository lists them in \`${file}\`.`;
+      return `The project itself is installed with \`${command}\`: \`${file}\` says how it is built.`;
+    },
+    pytestClaim(file) {
+      return `Tests are run with pytest: \`${file}\` sets it up.`;
+    },
+    djangoClaim(file) {
+      return `\`${file}\` is Django's command-line entry; its \`runserver\` command starts the development server.`;
+    },
+    venvNote() {
+      return 'Run it inside a virtual environment (`python -m venv .venv`, then activate it), so the packages stay out of your system Python.';
     },
     scriptClaim(script, body) {
       return `\`package.json\` declares the script \`${script}\`: \`${body}\`.`;
@@ -200,11 +225,11 @@ const zh: Messages = {
   },
   setup: {
     unsupported() {
-      return '当前版本只为仓库顶层有 package.json 的 Node.js 项目生成启动指南，这个仓库的顶层没有。';
+      return '当前版本为仓库顶层有 package.json 的 Node.js 项目，以及顶层有 pyproject.toml、requirements.txt、setup.py 或 Pipfile 的 Python 项目生成启动指南。这个仓库的顶层没有这些文件。';
     },
     title(kind, script) {
       if (kind === 'env') return '创建环境变量文件';
-      if (kind === 'install') return '安装依赖';
+      if (kind === 'install') return script === 'project' ? '安装项目本身' : '安装依赖';
       if (kind === 'build') return '构建';
       if (kind === 'test') return '运行测试';
       return script === 'dev' ? '以开发模式启动' : '启动';
@@ -213,6 +238,22 @@ const zh: Messages = {
       if (basis === 'packageManager') return `用 \`${command}\` 安装依赖：\`${file}\` 的 \`packageManager\` 字段指定了 ${manager}。`;
       if (basis === 'lockfile') return `用 \`${command}\` 安装依赖：仓库里有 ${manager} 的锁文件 \`${file}\`。`;
       return `用 \`${command}\` 安装依赖：仓库里有 \`${file}\`，且没有其他包管理器的锁文件。`;
+    },
+    pythonInstallClaim(command, tool, basis, file) {
+      if (basis === 'lockfile') return `用 \`${command}\` 安装依赖：仓库里有 ${tool} 的锁文件 \`${file}\`。`;
+      if (basis === 'table') return `用 \`${command}\` 安装依赖：\`${file}\` 里有 \`[tool.poetry]\` 表。`;
+      if (basis === 'file') return `用 \`${command}\` 安装依赖：仓库里有 ${tool} 读取的 \`${file}\`。`;
+      if (basis === 'requirements') return `用 \`${command}\` 安装依赖：仓库把依赖列在 \`${file}\` 里。`;
+      return `用 \`${command}\` 安装项目本身：\`${file}\` 说明了它如何构建。`;
+    },
+    pytestClaim(file) {
+      return `用 pytest 运行测试：\`${file}\` 里有它的配置。`;
+    },
+    djangoClaim(file) {
+      return `\`${file}\` 是 Django 的命令行入口，它的 \`runserver\` 命令启动开发服务器。`;
+    },
+    venvNote() {
+      return '在虚拟环境里执行（先 `python -m venv .venv`，再激活它），这样安装的包不会进入系统的 Python。';
     },
     scriptClaim(script, body) {
       return `\`package.json\` 声明了脚本 \`${script}\`：\`${body}\`。`;

@@ -1,0 +1,1019 @@
+{
+  "sections": {
+    "stack": {
+      "status": "ready",
+      "claimIds": [
+        "stack-fastapi",
+        "stack-pytest",
+        "stack-pip",
+        "stack-sqlalchemy"
+      ],
+      "graphIds": [],
+      "data": {
+        "languages": [
+          {
+            "name": "Python",
+            "type": "programming",
+            "files": 13,
+            "lines": 126,
+            "bytes": 2432,
+            "share": 1
+          },
+          {
+            "name": "TOML",
+            "type": "data",
+            "files": 1,
+            "lines": 19,
+            "bytes": 335,
+            "share": 0
+          },
+          {
+            "name": "Markdown",
+            "type": "prose",
+            "files": 1,
+            "lines": 10,
+            "bytes": 433,
+            "share": 0
+          },
+          {
+            "name": "Text",
+            "type": "prose",
+            "files": 1,
+            "lines": 3,
+            "bytes": 38,
+            "share": 0
+          }
+        ],
+        "items": [
+          {
+            "id": "fastapi",
+            "name": "FastAPI",
+            "category": "framework",
+            "scope": "primary",
+            "locations": 2,
+            "claimId": "stack-fastapi",
+            "version": ">=0.110"
+          },
+          {
+            "id": "pytest",
+            "name": "pytest",
+            "category": "test",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-pytest",
+            "version": ">=8"
+          },
+          {
+            "id": "pip",
+            "name": "pip",
+            "category": "package-manager",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-pip"
+          },
+          {
+            "id": "sqlalchemy",
+            "name": "SQLAlchemy",
+            "category": "database",
+            "scope": "primary",
+            "locations": 2,
+            "claimId": "stack-sqlalchemy",
+            "version": ">=2.0"
+          }
+        ],
+        "manifests": [
+          {
+            "file": "pyproject.toml",
+            "ecosystem": "python",
+            "name": "shop"
+          },
+          {
+            "file": "requirements.txt",
+            "ecosystem": "python"
+          }
+        ],
+        "manifestCount": 2
+      }
+    },
+    "structure": {
+      "status": "ready",
+      "claimIds": [],
+      "graphIds": [],
+      "data": {
+        "root": {
+          "name": "",
+          "path": "",
+          "type": "directory",
+          "files": 18,
+          "lines": 161,
+          "children": [
+            {
+              "name": "scripts",
+              "path": "scripts",
+              "type": "directory",
+              "files": 2,
+              "lines": 9,
+              "children": [
+                {
+                  "name": "helpers.py",
+                  "path": "scripts/helpers.py",
+                  "type": "file",
+                  "lines": 2,
+                  "language": "Python"
+                },
+                {
+                  "name": "seed.py",
+                  "path": "scripts/seed.py",
+                  "type": "file",
+                  "lines": 7,
+                  "language": "Python"
+                }
+              ]
+            },
+            {
+              "name": "src",
+              "path": "src",
+              "type": "directory",
+              "files": 10,
+              "lines": 109,
+              "children": [
+                {
+                  "name": "shop",
+                  "path": "src/shop",
+                  "type": "directory",
+                  "files": 10,
+                  "lines": 109,
+                  "children": [
+                    {
+                      "name": "api",
+                      "path": "src/shop/api",
+                      "type": "directory",
+                      "files": 3,
+                      "lines": 33,
+                      "children": [
+                        {
+                          "name": "__init__.py",
+                          "path": "src/shop/api/__init__.py",
+                          "type": "file",
+                          "lines": 0,
+                          "language": "Python"
+                        },
+                        {
+                          "name": "orders.py",
+                          "path": "src/shop/api/orders.py",
+                          "type": "file",
+                          "lines": 21,
+                          "language": "Python"
+                        },
+                        {
+                          "name": "users.py",
+                          "path": "src/shop/api/users.py",
+                          "type": "file",
+                          "lines": 12,
+                          "language": "Python"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "core",
+                      "path": "src/shop/core",
+                      "type": "directory",
+                      "files": 4,
+                      "lines": 33,
+                      "children": [
+                        {
+                          "name": "__init__.py",
+                          "path": "src/shop/core/__init__.py",
+                          "type": "file",
+                          "lines": 0,
+                          "language": "Python"
+                        },
+                        {
+                          "name": "db.py",
+                          "path": "src/shop/core/db.py",
+                          "type": "file",
+                          "lines": 13,
+                          "language": "Python"
+                        },
+                        {
+                          "name": "models.py",
+                          "path": "src/shop/core/models.py",
+                          "type": "file",
+                          "lines": 12,
+                          "language": "Python"
+                        },
+                        {
+                          "name": "settings.py",
+                          "path": "src/shop/core/settings.py",
+                          "type": "file",
+                          "lines": 8,
+                          "language": "Python"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "__init__.py",
+                      "path": "src/shop/__init__.py",
+                      "type": "file",
+                      "lines": 11,
+                      "language": "Python"
+                    },
+                    {
+                      "name": "main.py",
+                      "path": "src/shop/main.py",
+                      "type": "file",
+                      "lines": 22,
+                      "language": "Python"
+                    },
+                    {
+                      "name": "plugins.py",
+                      "path": "src/shop/plugins.py",
+                      "type": "file",
+                      "lines": 10,
+                      "language": "Python"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "tests",
+              "path": "tests",
+              "type": "directory",
+              "files": 1,
+              "lines": 8,
+              "children": [
+                {
+                  "name": "test_orders.py",
+                  "path": "tests/test_orders.py",
+                  "type": "file",
+                  "lines": 8,
+                  "language": "Python"
+                }
+              ]
+            },
+            {
+              "name": ".env.example",
+              "path": ".env.example",
+              "type": "file",
+              "lines": 2
+            },
+            {
+              "name": ".python-version",
+              "path": ".python-version",
+              "type": "file",
+              "lines": 1
+            },
+            {
+              "name": "README.md",
+              "path": "README.md",
+              "type": "file",
+              "lines": 10,
+              "language": "Markdown"
+            },
+            {
+              "name": "pyproject.toml",
+              "path": "pyproject.toml",
+              "type": "file",
+              "lines": 19,
+              "language": "TOML"
+            },
+            {
+              "name": "requirements.txt",
+              "path": "requirements.txt",
+              "type": "file",
+              "lines": 3,
+              "language": "Text"
+            }
+          ]
+        },
+        "totals": {
+          "directories": 6,
+          "files": 18,
+          "lines": 161
+        }
+      }
+    },
+    "dependencies": {
+      "status": "ready",
+      "claimIds": [
+        "dep-1",
+        "dep-2",
+        "dep-3",
+        "dep-4",
+        "dep-5",
+        "dep-6",
+        "dep-7",
+        "dep-8",
+        "dep-9",
+        "dep-10",
+        "dep-11",
+        "dep-12",
+        "dep-13",
+        "dep-14",
+        "dep-15",
+        "dep-16",
+        "dep-17"
+      ],
+      "graphIds": [
+        "dependencies"
+      ],
+      "data": {
+        "graphId": "dependencies",
+        "adapters": [
+          "python"
+        ],
+        "files": 13,
+        "imports": {
+          "internal": 18,
+          "external": 8,
+          "builtin": 8,
+          "unresolved": 1
+        },
+        "externals": [
+          {
+            "name": "fastapi",
+            "importers": 3
+          },
+          {
+            "name": "sqlalchemy",
+            "importers": 2
+          },
+          {
+            "name": "pytest",
+            "importers": 1
+          },
+          {
+            "name": "yaml",
+            "importers": 1
+          }
+        ],
+        "unresolved": [
+          {
+            "file": "tests/test_orders.py",
+            "line": 4,
+            "specifier": "shop.missing"
+          }
+        ]
+      }
+    }
+  },
+  "claims": [
+    {
+      "id": "stack-fastapi",
+      "text": "FastAPI: listed in dependencies of `pyproject.toml`; listed in `requirements.txt`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "pyproject.toml",
+          "startLine": 10,
+          "endLine": 10
+        },
+        {
+          "file": "requirements.txt",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "stack-pytest",
+      "text": "pytest: listed in optional-dependencies.dev of `pyproject.toml`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "pyproject.toml",
+          "startLine": 16,
+          "endLine": 16
+        }
+      ]
+    },
+    {
+      "id": "stack-pip",
+      "text": "pip: `requirements.txt` is present",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "requirements.txt"
+        }
+      ]
+    },
+    {
+      "id": "stack-sqlalchemy",
+      "text": "SQLAlchemy: listed in dependencies of `pyproject.toml`; listed in `requirements.txt`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "pyproject.toml",
+          "startLine": 11,
+          "endLine": 11
+        },
+        {
+          "file": "requirements.txt",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "id": "dep-1",
+      "text": "`scripts/seed.py` imports `scripts/helpers.py`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "scripts/seed.py",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "id": "dep-2",
+      "text": "`scripts/seed.py` imports `src/shop/core/db.py`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "scripts/seed.py",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "id": "dep-3",
+      "text": "`scripts/seed.py` imports `src/shop/core/models.py`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "scripts/seed.py",
+          "startLine": 4,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "id": "dep-4",
+      "text": "`src/shop/__init__.py` imports `src/shop/core/settings.py`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/shop/__init__.py",
+          "startLine": 9,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "id": "dep-5",
+      "text": "`src/shop/api/orders.py` imports `src/shop/api/users.py`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/shop/api/orders.py",
+          "startLine": 9,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "id": "dep-6",
+      "text": "`src/shop/api/orders.py` imports `src/shop/core/db.py`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/shop/api/orders.py",
+          "startLine": 7,
+          "endLine": 7
+        },
+        {
+          "file": "src/shop/api/orders.py",
+          "startLine": 12,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "id": "dep-7",
+      "text": "`src/shop/api/orders.py` imports `src/shop/core/models.py`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/shop/api/orders.py",
+          "startLine": 8,
+          "endLine": 8
+        }
+      ]
+    },
+    {
+      "id": "dep-8",
+      "text": "`src/shop/api/users.py` imports `src/shop/core/db.py`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/shop/api/users.py",
+          "startLine": 10,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "id": "dep-9",
+      "text": "`src/shop/api/users.py` imports `src/shop/core/models.py`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/shop/api/users.py",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "id": "dep-10",
+      "text": "`src/shop/core/db.py` imports `src/shop/core/models.py`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/shop/core/db.py",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "id": "dep-11",
+      "text": "`src/shop/core/db.py` imports `src/shop/core/settings.py`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/shop/core/db.py",
+          "startLine": 4,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "id": "dep-12",
+      "text": "`src/shop/main.py` imports `src/shop/api/orders.py`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/shop/main.py",
+          "startLine": 6,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "id": "dep-13",
+      "text": "`src/shop/main.py` imports `src/shop/api/users.py`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/shop/main.py",
+          "startLine": 6,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "id": "dep-14",
+      "text": "`src/shop/main.py` imports `src/shop/core/db.py`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/shop/main.py",
+          "startLine": 7,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "id": "dep-15",
+      "text": "`src/shop/main.py` imports `src/shop/plugins.py`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/shop/main.py",
+          "startLine": 11,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "id": "dep-16",
+      "text": "`src/shop/plugins.py` dynamically imports `src/shop/core/settings.py`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/shop/plugins.py",
+          "startLine": 10,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "id": "dep-17",
+      "text": "`tests/test_orders.py` imports `src/shop/api/orders.py`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "tests/test_orders.py",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    }
+  ],
+  "rejected": [],
+  "graphs": [
+    {
+      "id": "dependencies",
+      "kind": "dependencies",
+      "nodes": [
+        {
+          "id": "d:scripts",
+          "label": "scripts",
+          "path": "scripts",
+          "kind": "directory"
+        },
+        {
+          "id": "d:src",
+          "label": "src",
+          "path": "src",
+          "kind": "directory"
+        },
+        {
+          "id": "d:src/shop",
+          "label": "shop",
+          "path": "src/shop",
+          "kind": "directory",
+          "parent": "d:src"
+        },
+        {
+          "id": "d:src/shop/api",
+          "label": "api",
+          "path": "src/shop/api",
+          "kind": "directory",
+          "parent": "d:src/shop"
+        },
+        {
+          "id": "d:src/shop/core",
+          "label": "core",
+          "path": "src/shop/core",
+          "kind": "directory",
+          "parent": "d:src/shop"
+        },
+        {
+          "id": "d:tests",
+          "label": "tests",
+          "path": "tests",
+          "kind": "directory"
+        },
+        {
+          "id": "f:scripts/helpers.py",
+          "label": "helpers.py",
+          "path": "scripts/helpers.py",
+          "kind": "file",
+          "parent": "d:scripts"
+        },
+        {
+          "id": "f:scripts/seed.py",
+          "label": "seed.py",
+          "path": "scripts/seed.py",
+          "kind": "file",
+          "parent": "d:scripts"
+        },
+        {
+          "id": "f:src/shop/__init__.py",
+          "label": "__init__.py",
+          "path": "src/shop/__init__.py",
+          "kind": "file",
+          "parent": "d:src/shop"
+        },
+        {
+          "id": "f:src/shop/api/__init__.py",
+          "label": "__init__.py",
+          "path": "src/shop/api/__init__.py",
+          "kind": "file",
+          "parent": "d:src/shop/api"
+        },
+        {
+          "id": "f:src/shop/api/orders.py",
+          "label": "orders.py",
+          "path": "src/shop/api/orders.py",
+          "kind": "file",
+          "parent": "d:src/shop/api"
+        },
+        {
+          "id": "f:src/shop/api/users.py",
+          "label": "users.py",
+          "path": "src/shop/api/users.py",
+          "kind": "file",
+          "parent": "d:src/shop/api"
+        },
+        {
+          "id": "f:src/shop/core/__init__.py",
+          "label": "__init__.py",
+          "path": "src/shop/core/__init__.py",
+          "kind": "file",
+          "parent": "d:src/shop/core"
+        },
+        {
+          "id": "f:src/shop/core/db.py",
+          "label": "db.py",
+          "path": "src/shop/core/db.py",
+          "kind": "file",
+          "parent": "d:src/shop/core"
+        },
+        {
+          "id": "f:src/shop/core/models.py",
+          "label": "models.py",
+          "path": "src/shop/core/models.py",
+          "kind": "file",
+          "parent": "d:src/shop/core"
+        },
+        {
+          "id": "f:src/shop/core/settings.py",
+          "label": "settings.py",
+          "path": "src/shop/core/settings.py",
+          "kind": "file",
+          "parent": "d:src/shop/core"
+        },
+        {
+          "id": "f:src/shop/main.py",
+          "label": "main.py",
+          "path": "src/shop/main.py",
+          "kind": "file",
+          "parent": "d:src/shop"
+        },
+        {
+          "id": "f:src/shop/plugins.py",
+          "label": "plugins.py",
+          "path": "src/shop/plugins.py",
+          "kind": "file",
+          "parent": "d:src/shop"
+        },
+        {
+          "id": "f:tests/test_orders.py",
+          "label": "test_orders.py",
+          "path": "tests/test_orders.py",
+          "kind": "file",
+          "parent": "d:tests"
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "f:scripts/seed.py",
+          "to": "f:scripts/helpers.py",
+          "claimId": "dep-1"
+        },
+        {
+          "id": "e2",
+          "from": "f:scripts/seed.py",
+          "to": "f:src/shop/core/db.py",
+          "claimId": "dep-2"
+        },
+        {
+          "id": "e3",
+          "from": "f:scripts/seed.py",
+          "to": "f:src/shop/core/models.py",
+          "claimId": "dep-3"
+        },
+        {
+          "id": "e4",
+          "from": "f:src/shop/__init__.py",
+          "to": "f:src/shop/core/settings.py",
+          "claimId": "dep-4"
+        },
+        {
+          "id": "e5",
+          "from": "f:src/shop/api/orders.py",
+          "to": "f:src/shop/api/users.py",
+          "claimId": "dep-5"
+        },
+        {
+          "id": "e6",
+          "from": "f:src/shop/api/orders.py",
+          "to": "f:src/shop/core/db.py",
+          "claimId": "dep-6"
+        },
+        {
+          "id": "e7",
+          "from": "f:src/shop/api/orders.py",
+          "to": "f:src/shop/core/models.py",
+          "claimId": "dep-7"
+        },
+        {
+          "id": "e8",
+          "from": "f:src/shop/api/users.py",
+          "to": "f:src/shop/core/db.py",
+          "claimId": "dep-8"
+        },
+        {
+          "id": "e9",
+          "from": "f:src/shop/api/users.py",
+          "to": "f:src/shop/core/models.py",
+          "claimId": "dep-9"
+        },
+        {
+          "id": "e10",
+          "from": "f:src/shop/core/db.py",
+          "to": "f:src/shop/core/models.py",
+          "claimId": "dep-10"
+        },
+        {
+          "id": "e11",
+          "from": "f:src/shop/core/db.py",
+          "to": "f:src/shop/core/settings.py",
+          "claimId": "dep-11"
+        },
+        {
+          "id": "e12",
+          "from": "f:src/shop/main.py",
+          "to": "f:src/shop/api/orders.py",
+          "claimId": "dep-12"
+        },
+        {
+          "id": "e13",
+          "from": "f:src/shop/main.py",
+          "to": "f:src/shop/api/users.py",
+          "claimId": "dep-13"
+        },
+        {
+          "id": "e14",
+          "from": "f:src/shop/main.py",
+          "to": "f:src/shop/core/db.py",
+          "claimId": "dep-14"
+        },
+        {
+          "id": "e15",
+          "from": "f:src/shop/main.py",
+          "to": "f:src/shop/plugins.py",
+          "claimId": "dep-15"
+        },
+        {
+          "id": "e16",
+          "from": "f:src/shop/plugins.py",
+          "to": "f:src/shop/core/settings.py",
+          "claimId": "dep-16"
+        },
+        {
+          "id": "e17",
+          "from": "f:tests/test_orders.py",
+          "to": "f:src/shop/api/orders.py",
+          "claimId": "dep-17"
+        }
+      ]
+    }
+  ],
+  "snippets": [
+    {
+      "file": "pyproject.toml",
+      "startLine": 8,
+      "endLine": 18,
+      "lines": [
+        "requires-python = \">=3.10\"",
+        "dependencies = [",
+        "    \"fastapi>=0.110\",",
+        "    \"sqlalchemy>=2.0\",",
+        "    \"pyyaml\",",
+        "]",
+        "",
+        "[project.optional-dependencies]",
+        "dev = [\"pytest>=8\"]",
+        "",
+        "[tool.pytest.ini_options]"
+      ]
+    },
+    {
+      "file": "requirements.txt",
+      "startLine": 1,
+      "endLine": 3,
+      "lines": [
+        "fastapi>=0.110",
+        "sqlalchemy>=2.0",
+        "pyyaml"
+      ]
+    },
+    {
+      "file": "scripts/seed.py",
+      "startLine": 1,
+      "endLine": 6,
+      "lines": [
+        "\"\"\"Fill the database with sample rows. Run from this directory.\"\"\"",
+        "import helpers",
+        "from shop.core.db import connect",
+        "from shop.core.models import User",
+        "",
+        "connect()"
+      ]
+    },
+    {
+      "file": "src/shop/__init__.py",
+      "startLine": 7,
+      "endLine": 11,
+      "lines": [
+        "\"\"\"",
+        "",
+        "from .core import settings",
+        "",
+        "__all__ = [\"settings\"]"
+      ]
+    },
+    {
+      "file": "src/shop/api/orders.py",
+      "startLine": 5,
+      "endLine": 14,
+      "lines": [
+        "from fastapi import APIRouter",
+        "",
+        "from ..core import db",
+        "from ..core.models import Order",
+        "from .users import current_user",
+        "",
+        "if TYPE_CHECKING:",
+        "    from ..core.db import Session",
+        "    from sqlalchemy.orm import Query",
+        ""
+      ]
+    },
+    {
+      "file": "src/shop/api/users.py",
+      "startLine": 1,
+      "endLine": 5,
+      "lines": [
+        "from fastapi import APIRouter",
+        "",
+        "from shop.core.models import User",
+        "",
+        "router = APIRouter()"
+      ]
+    },
+    {
+      "file": "src/shop/api/users.py",
+      "startLine": 8,
+      "endLine": 12,
+      "lines": [
+        "def current_user() -> User:",
+        "    # Imported here to keep start-up fast.",
+        "    from shop.core import db",
+        "",
+        "    return db.query(User)[0]"
+      ]
+    },
+    {
+      "file": "src/shop/core/db.py",
+      "startLine": 2,
+      "endLine": 7,
+      "lines": [
+        "from sqlalchemy.orm import Session",
+        "",
+        "from . import settings",
+        "from .models import *",
+        "",
+        ""
+      ]
+    },
+    {
+      "file": "src/shop/main.py",
+      "startLine": 4,
+      "endLine": 13,
+      "lines": [
+        "from fastapi import FastAPI",
+        "",
+        "from shop.api import orders, users",
+        "from shop.core.db import (",
+        "    Session,",
+        "    connect,",
+        ")",
+        "from . import plugins",
+        "",
+        "log = logging.getLogger(__name__)"
+      ]
+    },
+    {
+      "file": "src/shop/plugins.py",
+      "startLine": 8,
+      "endLine": 10,
+      "lines": [
+        "        importlib.import_module(name)",
+        "    # The name is written out here, so the graph can follow it.",
+        "    importlib.import_module(\"shop.core.settings\")"
+      ]
+    },
+    {
+      "file": "tests/test_orders.py",
+      "startLine": 1,
+      "endLine": 5,
+      "lines": [
+        "import pytest",
+        "",
+        "from shop.api.orders import list_orders",
+        "from shop.missing import nothing",
+        ""
+      ]
+    }
+  ]
+}

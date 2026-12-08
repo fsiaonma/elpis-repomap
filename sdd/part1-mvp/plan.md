@@ -244,7 +244,7 @@ Skill 清单：
 | ~~从 npm 安装 elpis 后，业务仓不需要 `paths` 指向同级源码也能通过 TS 编译~~ | T1 | **已验证成立。** 见下方「T1 结论」 |
 | ~~生产构建与启动能串成单进程的一条命令~~ | T1 | **单进程不成立，已用备选。** 见下方「T1 结论」 |
 | ~~elpis 的 schema 列表可以对接文件存储的数据接口~~ | T5 | **已在 T1 提前验证成立。** 列表读 `data/analyses/*/meta.json` 并正常显示 |
-| ~~用 WebAssembly 版 tree-sitter 统一解析多语言，安装时无需本地编译~~ | T4 | **未采用。** 见下方「T4 结论」：JS/TS/Vue 用 TypeScript 编译器接口；Python 留给 T11 |
+| ~~用 WebAssembly 版 tree-sitter 统一解析多语言，安装时无需本地编译~~ | T4 | **未采用。** 见下方「T4 结论」：JS/TS/Vue 用 TypeScript 编译器接口；Python 按行扫描，见「T11 结论」 |
 | ~~沙箱各技术栈基础镜像的拉取与执行耗时可接受~~ | T9 | **不再需要。** Part1 不执行任何命令，不依赖 Docker，见下方「T9 结论」 |
 | ~~大型仓库上 Agent 的耗时和费用可接受~~ | T7 | **已实测，可接受，未启用备选。** 见下方「T7 结论」 |
 
@@ -298,7 +298,7 @@ Skill 清单：
 - **依赖图节点不靠 claim。** 文件和目录节点用 `path` 字段，证据就是快照的文件清单；边才是 claim，证据是 import 语句的行。这解决了 T3 留下的「空文件 / 目录怎么引用」问题。`static` 结论还允许只写文件、不写行号（「这个文件存在」），例如 lock 文件、Dockerfile；`inferred` 仍然必须写行号。
 - **技术栈：** 语言按文件大小统计；框架和工具从清单文件（`package.json`、`pyproject.toml`、`requirements*.txt` 等）和配置文件名推断，每条带证据。只出现在 examples / tests / docs 等目录下的技术标为 `auxiliary`。
 - **目录树：** 纯读文件清单，带每个目录的文件数和行数。目录用途的一句话说明属于推断，留给 Agent，不在静态部分。
-- **无适配语言：** 依赖图板块为 `unavailable` 并写明原因；技术栈和目录树照常。Python 适配在 T11。
+- **无适配语言：** 依赖图板块为 `unavailable` 并写明原因；技术栈和目录树照常。Python 适配见「T11 结论」。
 - **流水线已接到 `static` 阶段。** 分析在快照之后跑静态三项，写出 `report.json`；架构图、流程图、启动指南三个板块标为 `unavailable`（尚未实现）。报告语言可选 `en` / `zh`。
 - **确定性：** 同一快照重复分析，输出逐字节一致（测试覆盖）。全程无模型调用。
 
@@ -393,7 +393,7 @@ elpis `feature/roadmap` 分支，提交 `afabda0`…`80266a6`，已推送。
 - **每一步是一条 `static` 结论**（`setup:<步骤>`），证据是声明它的那一行；依据是「某个文件存在」时只写文件。结论同样经过校验器，校验不通过的步骤不展示。
 - **命令由固定的词拼成。** 脚本内容只作为文字出现在结论里，不进入命令（有测试）。
 - **没有 setup-guide Agent，也没有 `sandbox-exec` Skill。** 原计划由模型起草步骤再到容器里试；现在不执行，程序读到的内容已经够用，而且可复现。
-- **范围。** 只覆盖顶层有 `package.json` 的 Node.js 项目；其他仓库这一板块为 `unavailable` 并说明原因。monorepo 子包、Python 等留到以后。
+- **范围。** T9 只覆盖顶层有 `package.json` 的 Node.js 项目；T11 加上了 Python 项目（见「T11 结论」）。其他仓库这一板块为 `unavailable` 并说明原因。monorepo 子包留到以后。
 - **有一条测试守着「不执行」：** 整个 `app/` 里只有 `repo/git.ts` 引入了 `child_process`。
 - **流水线少了一个阶段**（原第 6 阶段 verify），T10 的进度显示按现在的阶段做。
 
@@ -409,6 +409,19 @@ elpis `feature/roadmap` 分支，提交 `afabda0`…`80266a6`，已推送。
 - **中止。** `POST /api/proj/analysis/:id/cancel`。克隆时杀掉 git 进程，模型运行时中止该次运行，下一个阶段不再开始。分析状态记为 `cancelled`（页面显示 stopped），不算失败；已经就绪的部分保留，没写出来的板块说明「分析在写出这一部分之前被停止了」。被中止的那次模型运行已提交的结论不进报告。
 - **页面。** 报告页顶部的进度面板：五个阶段、各自用时、运行中的模型阶段显示计数和当前动作、Stop 按钮；分析正常完成后面板消失，没完成（失败或被停止）时留着，说明停在哪。进度流连不上时退回每 2 秒问一次。
 - **实测**（`fixtures/js-app`，模型 `qwen4-max`）：正常跑完一次 108 秒，页面不刷新自己从「进行中」变成完整报告；架构阶段进行到 12 秒时中止，同一秒内状态变为 `cancelled`，之后 20 秒记录没有再变；把 architect 的模型指向一个不存在的名字，架构板块显示失败原因，流程图照常产出 2 条；不带用户配置启动第二个服务，两个模型阶段跳过，其余四项就绪，全程 177 毫秒。
+
+---
+
+### T11 结论
+
+- **支持范围。** 依赖图现在有两个适配器：JS/TS/Vue 和 Python（`.py`、`.pyi`）。一个仓库里两种都有时，两种的边画在同一张图里。其他语言的仓库，依赖图板块为 `unavailable`，原因里列出目前支持的语言；技术栈、目录、架构图、业务流程不依赖适配器，照常产出。
+- **Python 的 import 怎么读。** 不引入解析器，也不运行 Python：`app/analyzers/deps/python/extract.ts` 按行扫描，分清代码、字符串、注释，跟踪括号和续行。所以文档字符串、普通字符串、注释里长得像 import 的文字不算；跨多行的 `from a import (…)` 整句作为证据，超过 10 行时只引第一行。`if TYPE_CHECKING:` 块里的 import 记为类型依赖；`importlib.import_module("x")`、`__import__("x")` 只在名字是写死的字符串时才算。
+- **模块名怎么对到文件。** 相对 import 从所在文件往上数；绝对 import 依次在这些目录下找：文件自己所属顶层包的上一级、仓库根、有 `pyproject.toml` / `setup.py` / `setup.cfg` 的目录，以及它们下面的 `src`。`from pkg import x` 在 `pkg/x.py` 存在时指向它，否则指向 `pkg/__init__.py`。找不到时：顶层名在仓库里有的记为「无法解析」，在标准库名单里的（按 Python 3.13，225 个名字）记为内置，其余记为外部依赖。
+- **限制。** 不读 `sys.path` 的改动、`.pth` 文件和 `pyproject.toml` 里自定义的包目录映射，这些情况下仓库内的模块会被当作外部依赖；外部依赖按 import 时写的名字报告，不换算成安装名（`yaml` 不会写成 PyYAML）；名字是拼出来的动态 import 不跟踪。
+- **Python 的启动指南**（`app/analyzers/setup-python.ts`）。和 Node.js 一样纯静态。安装方式按这个顺序判断：`uv.lock` → `uv sync`；`poetry.lock` 或 `[tool.poetry]` → `poetry install`；`pdm.lock` → `pdm install`；`Pipfile` → `pipenv install`；`requirements.txt` → `pip install -r requirements.txt`（同时有 `[build-system]`、`setup.py` 或 `setup.cfg` 时再加一步 `pip install -e .`）；只有后者时只有 `pip install -e .`。用 pip 的安装步骤带一条提示：先建虚拟环境。仓库配置了 pytest（`pytest.ini`、`[tool.pytest.ini_options]`、`tox.ini`、`setup.cfg`、`conftest.py`）才有测试一步，命令前面带上对应工具的 `run`。有 Django 的 `manage.py` 时有启动一步。Python 版本取 `.python-version`，没有则取 `requires-python`。
+- **没有做的。** `[project.scripts]` 里声明的命令不进指南：命令只由固定的词拼成，仓库里的文本不当命令用；没有 Django 的项目因此没有「启动」一步。只装依赖、不装可选依赖组。
+- **两种都有时。** 顶层同时有 `package.json` 和 Python 的文件时，按哪种语言的源码多来选一份指南，不合并。
+- **实测**（`fixtures/python-app`，模型 `qwen4-max`，中文）：103 秒，25 条静态结论、36 条推断结论，被拒 0；依赖图 17 条边，`tests/test_orders.py` 里指向不存在模块的 import 记为无法解析。
 
 ---
 

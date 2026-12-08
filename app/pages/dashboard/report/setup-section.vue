@@ -14,8 +14,9 @@
     <template v-if="section.status === 'ready' && data">
       <p class="summary">
         The steps are read from what the repository declares
-        (package manager <code>{{ data.packageManager }}</code><template v-if="data.nodeRequirement">,
-        Node.js <code>{{ data.nodeRequirement }}</code></template>).
+        ({{ data.ecosystem === 'python' ? 'installed with' : 'package manager' }} <code>{{ data.packageManager }}</code><template v-if="data.nodeRequirement">,
+        Node.js <code>{{ data.nodeRequirement }}</code></template><template v-if="data.pythonRequirement">,
+        Python <code>{{ data.pythonRequirement }}</code></template>).
         Each step shows where it was read.
       </p>
 

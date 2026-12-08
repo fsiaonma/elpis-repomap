@@ -99,7 +99,7 @@
       "status": "unavailable",
       "claimIds": [],
       "graphIds": [],
-      "reason": "The dependency graph supports JavaScript, TypeScript, Vue. This repository has no files in those languages."
+      "reason": "The dependency graph supports JavaScript, TypeScript, Vue, Python. This repository has no files in those languages."
     }
   },
   "claims": [

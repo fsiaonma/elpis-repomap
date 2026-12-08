@@ -514,12 +514,13 @@
       "data": {
         "graphId": "dependencies",
         "adapters": [
-          "js-ts-vue"
+          "js-ts-vue",
+          "python"
         ],
-        "files": 7,
+        "files": 8,
         "imports": {
           "internal": 8,
-          "external": 4,
+          "external": 5,
           "builtin": 0,
           "unresolved": 1
         },
@@ -530,6 +531,10 @@
           },
           {
             "name": "express",
+            "importers": 1
+          },
+          {
+            "name": "fastapi",
             "importers": 1
           },
           {
@@ -896,6 +901,19 @@
           "parent": "d:packages/ui"
         },
         {
+          "id": "d:services",
+          "label": "services",
+          "path": "services",
+          "kind": "directory"
+        },
+        {
+          "id": "d:services/worker",
+          "label": "worker",
+          "path": "services/worker",
+          "kind": "directory",
+          "parent": "d:services"
+        },
+        {
           "id": "f:apps/web/lib/format.ts",
           "label": "format.ts",
           "path": "apps/web/lib/format.ts",
@@ -943,6 +961,13 @@
           "path": "packages/ui/src/index.ts",
           "kind": "file",
           "parent": "d:packages/ui/src"
+        },
+        {
+          "id": "f:services/worker/main.py",
+          "label": "main.py",
+          "path": "services/worker/main.py",
+          "kind": "file",
+          "parent": "d:services/worker"
         }
       ],
       "edges": [

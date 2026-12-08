@@ -3,6 +3,7 @@ import { ImportKind, messagesFor } from '../messages';
 import { AnalyzerInput, AnalyzerOutput, compareStrings } from '../types';
 import type { LanguageAdapter } from './adapter';
 import { jsAdapter } from './js';
+import { pythonAdapter } from './python';
 
 /**
  * The module dependency graph: which file imports which.
@@ -13,7 +14,7 @@ import { jsAdapter } from './js';
 
 export const DEPENDENCY_GRAPH_ID = 'dependencies';
 
-const ADAPTERS: LanguageAdapter[] = [jsAdapter];
+const ADAPTERS: LanguageAdapter[] = [jsAdapter, pythonAdapter];
 
 /** Most import statements cited for one edge. A file rarely imports another more than twice. */
 const MAX_EVIDENCE_PER_EDGE = 5;

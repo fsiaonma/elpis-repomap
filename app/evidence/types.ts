@@ -366,10 +366,13 @@ export interface SetupStep {
 }
 
 export interface SetupData {
-  ecosystem: 'node';
+  ecosystem: 'node' | 'python';
+  /** npm, pnpm, yarn or bun; for Python: uv, poetry, pdm, pipenv or pip. */
   packageManager: string;
   /** `engines.node` or the version file, as written. */
   nodeRequirement?: string;
+  /** `.python-version` or `requires-python`, as written. */
+  pythonRequirement?: string;
   steps: SetupStep[];
 }
 

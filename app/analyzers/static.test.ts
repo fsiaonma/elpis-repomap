@@ -18,6 +18,10 @@ import { StaticAnalysis, runStaticAnalysis } from './static';
  *   and imports that cannot be resolved;
  * - `monorepo`: workspace packages imported by name, `extends` in a
  *   tsconfig, an example directory, a Python service;
+ * - `python-app`: a Python project with a `src` layout, relative and
+ *   absolute imports, imports of submodules, imports for type checkers
+ *   only, a script that imports its neighbour and an import by name at run
+ *   time;
  * - `no-code`: a Go project, which the dependency graph does not support.
  *
  * `fixtures/expected/<name>.json` is the exact output of the static analysis
@@ -28,7 +32,7 @@ import { StaticAnalysis, runStaticAnalysis } from './static';
  *
  * and review the diff by hand before committing.
  */
-const FIXTURES = ['js-app', 'monorepo', 'no-code'];
+const FIXTURES = ['js-app', 'monorepo', 'python-app', 'no-code'];
 
 // Compiled to dist/analyzers/, two levels below the project root.
 const fixturesDir = path.resolve(__dirname, '..', '..', 'fixtures');

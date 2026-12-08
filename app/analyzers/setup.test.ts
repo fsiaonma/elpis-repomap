@@ -142,3 +142,86 @@ test('nothing in this project starts a program except the git wrapper', async ()
   await walk(appDir);
   assert.deepEqual(found.sort(), ['repo/git.ts']);
 });
+
+const brief = (draft: Awaited<ReturnType<typeof draftSetup>>): string[] =>
+  (draft?.steps ?? []).map((step) => {
+    const evidence = step.claim.evidence[0]!;
+    return `${step.id}: ${step.command} <- ${evidence.file}${evidence.startLine !== undefined ? `:${evidence.startLine}` : ''}`;
+  });
+
+test('a Python project: steps from requirements.txt, pyproject.toml and the test configuration', async () => {
+  const { snapshot } = await repository({
+    'pyproject.toml': [
+      '[build-system]',
+      'requires = ["setuptools"]',
+      '',
+      '[project]',
+      'name = "shop"',
+      'requires-python = ">=3.10"',
+      '',
+      '[project.scripts]',
+      'shop = "shop.main:run; rm -rf ~"',
+      '',
+      '[tool.pytest.ini_options]',
+      'testpaths = ["tests"]',
+    ].join('\n'),
+    'requirements.txt': 'flask\n',
+    '.env.example': 'KEY=\n',
+    'shop/__init__.py': '',
+  });
+  const draft = await draftSetup(snapshot, 'en');
+  assert.equal(draft?.ecosystem, 'python');
+  assert.equal(draft?.packageManager, 'pip');
+  assert.equal(draft?.pythonRequirement, '>=3.10');
+  assert.deepEqual(brief(draft), [
+    'env: cp .env.example .env <- .env.example',
+    'install: pip install -r requirements.txt <- requirements.txt',
+    'install-project: pip install -e . <- pyproject.toml:1',
+    'test: pytest <- pyproject.toml:11',
+  ]);
+  assert.match(draft?.steps[1]?.note ?? '', /virtual environment/);
+  assert.ok(draft?.steps.every((step) => step.claim.source === 'static' && step.claim.id === `setup:${step.id}`));
+  // What the repository writes never becomes a command.
+  assert.ok(draft?.steps.every((step) => !step.command.includes('rm ')));
+});
+
+test('a Python project: the lock file or the tool table decides the tool, and the tool runs the tests', async () => {
+  const cases: [Record<string, string>, string[], string][] = [
+    [{ 'uv.lock': 'version = 1\n', 'pyproject.toml': '[project]\nname = "a"\n', 'pytest.ini': '[pytest]\n' }, ['install: uv sync <- uv.lock', 'test: uv run pytest <- pytest.ini'], 'uv'],
+    [{ 'poetry.lock': '# lock\n', 'pyproject.toml': '[tool.poetry]\nname = "a"\n' }, ['install: poetry install <- poetry.lock'], 'poetry'],
+    [{ 'pyproject.toml': '[tool.poetry]\nname = "a"\n\n[tool.poetry.dependencies]\npython = "^3.11"\n' }, ['install: poetry install <- pyproject.toml:1'], 'poetry'],
+    [{ 'pdm.lock': '# lock\n', 'pyproject.toml': '[project]\nname = "a"\n' }, ['install: pdm install <- pdm.lock'], 'pdm'],
+    [{ Pipfile: '[packages]\n', 'tests/conftest.py': '' }, ['install: pipenv install <- Pipfile', 'test: pipenv run pytest <- tests/conftest.py'], 'pipenv'],
+    [{ 'setup.py': 'from setuptools import setup\nsetup()\n', 'setup.cfg': '[metadata]\n\n[tool:pytest]\n' }, ['install: pip install -e . <- setup.py', 'test: pytest <- setup.cfg:3'], 'pip'],
+    [
+      { 'requirements.txt': 'django\n', 'manage.py': 'import os\nfrom django.core.management import execute_from_command_line\n' },
+      ['install: pip install -r requirements.txt <- requirements.txt', 'start: python manage.py runserver <- manage.py:2'],
+      'pip',
+    ],
+  ];
+  for (const [files, expected, tool] of cases) {
+    const draft = await draftSetup((await repository(files)).snapshot, 'en');
+    assert.deepEqual(brief(draft), expected);
+    assert.equal(draft?.packageManager, tool);
+  }
+  const poetry = await draftSetup((await repository({ 'pyproject.toml': '[tool.poetry.dependencies]\npython = "^3.11"\n[tool.poetry]\nname = "a"\n' })).snapshot, 'en');
+  assert.equal(poetry?.pythonRequirement, '^3.11');
+  const pinned = await draftSetup((await repository({ 'requirements.txt': 'x\n', '.python-version': '3.12\n' })).snapshot, 'en');
+  assert.equal(pinned?.pythonRequirement, '3.12');
+});
+
+test('with both package.json and Python files at the top, the language with more code decides; with neither there is no guide', async () => {
+  const python = await draftSetup(
+    (await repository({ 'package.json': '{"scripts":{"build":"vite build"}}', 'requirements.txt': 'x\n', 'app.py': 'x = 1\n'.repeat(50), 'web/a.js': 'let a;\n' })).snapshot,
+    'en',
+  );
+  assert.equal(python?.ecosystem, 'python');
+  const node = await draftSetup(
+    (await repository({ 'package.json': '{"scripts":{"build":"vite build"}}', 'requirements.txt': 'x\n', 'tools/a.py': 'x = 1\n', 'src/a.ts': 'let a;\n'.repeat(50) })).snapshot,
+    'en',
+  );
+  assert.equal(node?.ecosystem, 'node');
+  // A pyproject.toml that only configures a linter says nothing about setting up.
+  assert.equal(await draftSetup((await repository({ 'pyproject.toml': '[tool.ruff]\nline-length = 100\n', 'a.py': '' })).snapshot, 'en'), null);
+  assert.equal(await draftSetup((await repository({ 'main.go': 'package main\n' })).snapshot, 'en'), null);
+});
