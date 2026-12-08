@@ -90,7 +90,9 @@ module.exports = {
         qwen: {
           provider: 'openai-compatible',
           baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-          model: 'qwen-plus',
+          // Reading code over dozens of steps and quoting it exactly needs a strong
+          // model. With qwen-plus, one trial produced no business flow at all.
+          model: 'qwen4-max',
           apiKey: '',
         },
       },

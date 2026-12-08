@@ -49,9 +49,9 @@ cp config/config.local.example.js config/config.local.js
 # put your key in config/config.local.js, then restart: npm start
 ```
 
-The default configuration points at [DashScope](https://bailian.console.aliyun.com/) (`qwen-plus`). Any OpenAI-compatible service works: set `baseURL`, `model` and `apiKey` for the model entry in `config/config.local.js`. `config.local.js` is ignored by git.
+The default configuration points at [DashScope](https://bailian.console.aliyun.com/) (`qwen4-max`). Any OpenAI-compatible service works: set `baseURL`, `model` and `apiKey` for the model entry in `config/config.local.js`. `config.local.js` is ignored by git.
 
-**Which model.** The model has to read code over dozens of steps and quote it exactly. Everything in the gallery was produced with `qwen4-max`. In one trial with the default `qwen-plus` on a small sample project, the architecture diagram came out with fewer components and no business flow was produced. If a part of your report says the model submitted nothing, try a stronger model before anything else.
+**Which model.** The model has to read code over dozens of steps and quote it exactly. Everything in the gallery was produced with the default, `qwen4-max`. In one trial with the smaller `qwen-plus` on a small sample project, the architecture diagram came out with fewer components and no business flow was produced. If a part of your report says the model submitted nothing, try a stronger model before anything else.
 
 **What it costs.** Measured with `qwen4-max`:
 

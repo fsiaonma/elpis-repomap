@@ -49,9 +49,9 @@ cp config/config.local.example.js config/config.local.js
 # 把 key 填进 config/config.local.js，然后重新启动：npm start
 ```
 
-默认配置指向[阿里云百炼](https://bailian.console.aliyun.com/)（`qwen-plus`）。任何兼容 OpenAI 接口的服务都可以用：在 `config/config.local.js` 里给模型条目设置 `baseURL`、`model`、`apiKey`。`config.local.js` 不会进 git。
+默认配置指向[阿里云百炼](https://bailian.console.aliyun.com/)（`qwen4-max`）。任何兼容 OpenAI 接口的服务都可以用：在 `config/config.local.js` 里给模型条目设置 `baseURL`、`model`、`apiKey`。`config.local.js` 不会进 git。
 
-**用哪个模型。** 模型要连续几十步读代码，并且逐字引用。画廊里的报告都是用 `qwen4-max` 生成的。用默认的 `qwen-plus` 在一个小样例上试过一次：架构图的组件偏少，业务流程一条也没有产出。如果报告的某一部分写着模型什么都没提交，先换一个更强的模型。
+**用哪个模型。** 模型要连续几十步读代码，并且逐字引用。画廊里的报告都是用默认的 `qwen4-max` 生成的。用更小的 `qwen-plus` 在一个小样例上试过一次：架构图的组件偏少，业务流程一条也没有产出。如果报告的某一部分写着模型什么都没提交，先换一个更强的模型。
 
 **要花多少。** 用 `qwen4-max` 实测：
 

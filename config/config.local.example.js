@@ -11,7 +11,7 @@ module.exports = {
           apiKey: 'sk-your-key-here',
 
           // Optional: use another model of the same service.
-          // model: 'qwen-max',
+          // model: 'qwen-plus',
         },
       },
     },
