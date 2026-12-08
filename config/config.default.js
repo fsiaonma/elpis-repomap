@@ -53,6 +53,23 @@ module.exports = {
   },
 
   ai: {
+    // The model that reads code for the inferred parts of a report
+    // (architecture, flows, setup guide). Any OpenAI-compatible endpoint
+    // works. The key is not set here: put it in config/config.local.js
+    // (see config/config.local.example.js). Without a key the static parts
+    // of a report still work.
+    llm: {
+      default: 'qwen',
+      models: {
+        qwen: {
+          provider: 'openai-compatible',
+          baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+          model: 'qwen-plus',
+          apiKey: '',
+        },
+      },
+    },
+
     // elpis keeps traces, memory and vectors under ./.elpis by default.
     // Keep them with the rest of the runtime data.
     store: {
