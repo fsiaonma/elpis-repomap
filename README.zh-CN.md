@@ -108,3 +108,7 @@ npm run dev:web    # 页面热更新，和上一条一起开
 npm test           # 单元测试
 npm run eval       # 对上面几条承诺的端到端检查；配置了 key 时会调用模型
 ```
+
+## 许可证
+
+[MIT](./LICENSE)

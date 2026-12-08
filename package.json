@@ -2,6 +2,7 @@
   "name": "elpis-repomap",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Onboarding reports you can verify: every arrow cites a line of code, every setup step shows where it was read. Built on elpis.",
   "engines": {
     "node": ">=22.12"

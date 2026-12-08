@@ -108,3 +108,7 @@ npm run dev:web    # pages with hot reload, alongside the above
 npm test           # unit tests
 npm run eval       # end-to-end checks of the promises above; uses the model when a key is set
 ```
+
+## License
+
+[MIT](./LICENSE)
