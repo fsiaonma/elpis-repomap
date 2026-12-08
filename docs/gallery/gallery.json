@@ -1,0 +1,89 @@
+{
+  "reports": [
+    {
+      "slug": "facebook-react",
+      "id": "20261208-150733-96c737",
+      "name": "facebook/react",
+      "url": "https://github.com/facebook/react",
+      "commit": "ec57b8ff4b6e9ae7f2de1f71968648c99b252130",
+      "language": "en",
+      "analysedAt": "2026-12-08T15:07:33.526Z",
+      "claims": {
+        "static": 8443,
+        "inferred": 47
+      },
+      "rejected": 0,
+      "tokens": 1621413,
+      "seconds": 363,
+      "reportSha256": "c852c091305ba89149e3ffb2c85ee5a45172e79b57aeadacfea66ed19fea3f2f"
+    },
+    {
+      "slug": "fastapi-fastapi",
+      "id": "20261208-144735-1ac389",
+      "name": "fastapi/fastapi",
+      "url": "https://github.com/fastapi/fastapi",
+      "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+      "language": "en",
+      "analysedAt": "2026-12-08T14:47:35.969Z",
+      "claims": {
+        "static": 1838,
+        "inferred": 55
+      },
+      "rejected": 1,
+      "tokens": 727470,
+      "seconds": 270,
+      "reportSha256": "8455e56f7114fdecea6d32a614e00c83a4432de9f51984151c0cf3b9667ca903"
+    },
+    {
+      "slug": "fsiaonma-elpis",
+      "id": "20261208-144204-b13601",
+      "name": "fsiaonma/elpis",
+      "url": "https://github.com/fsiaonma/elpis",
+      "commit": "6bc8fe447ce8b05403c31fafed9ef1539f0b6160",
+      "language": "en",
+      "analysedAt": "2026-12-08T14:42:04.909Z",
+      "claims": {
+        "static": 254,
+        "inferred": 47
+      },
+      "rejected": 0,
+      "tokens": 622083,
+      "seconds": 327,
+      "reportSha256": "b7a3702e76fc7c79d3a2c2b404397201954b545f6bd7ecaef0469758c46edee1"
+    },
+    {
+      "slug": "nestjs-nest",
+      "id": "20261208-150056-1119e9",
+      "name": "nestjs/nest",
+      "url": "https://github.com/nestjs/nest",
+      "commit": "b60a70f089f6b783205f6ffd3a0e6e82c2de1ef3",
+      "language": "en",
+      "analysedAt": "2026-12-08T15:00:56.300Z",
+      "claims": {
+        "static": 6939,
+        "inferred": 47
+      },
+      "rejected": 0,
+      "tokens": 1012593,
+      "seconds": 396,
+      "reportSha256": "e20dcdf0ee3738868037d6ed1ff4c7e095f67b24304faccbbc353c5769b0ba30"
+    },
+    {
+      "slug": "vuejs-core",
+      "id": "20261208-145216-a90b3e",
+      "name": "vuejs/core",
+      "url": "https://github.com/vuejs/core",
+      "commit": "13c67bd85bc1c8205a7c03ac4f2d25d226326596",
+      "language": "en",
+      "analysedAt": "2026-12-08T14:52:16.670Z",
+      "claims": {
+        "static": 1869,
+        "inferred": 59
+      },
+      "rejected": 0,
+      "tokens": 1947379,
+      "seconds": 510,
+      "reportSha256": "376126f49c2cf5cdac08946bd55dffa067cf6045f6c0b4de9710f0c394b3844c"
+    }
+  ]
+}

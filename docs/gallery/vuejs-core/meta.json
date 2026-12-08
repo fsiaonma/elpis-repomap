@@ -1,0 +1,51 @@
+{
+  "id": "20261208-145216-a90b3e",
+  "input": "https://github.com/vuejs/core",
+  "repoName": "vuejs/core",
+  "source": "github",
+  "language": "en",
+  "commit": "13c67bd85bc1c8205a7c03ac4f2d25d226326596",
+  "dirty": false,
+  "status": "done",
+  "stage": "agents",
+  "createdAt": "2026-12-08T14:52:16.670Z",
+  "updatedAt": "2026-12-08T15:00:46.192Z",
+  "progress": [
+    {
+      "key": "fetch",
+      "state": "done",
+      "startedAt": "2026-12-08T14:52:16.675Z",
+      "endedAt": "2026-12-08T14:52:21.110Z"
+    },
+    {
+      "key": "static",
+      "state": "done",
+      "startedAt": "2026-12-08T14:52:21.111Z",
+      "endedAt": "2026-12-08T14:52:23.807Z"
+    },
+    {
+      "key": "architecture",
+      "state": "done",
+      "startedAt": "2026-12-08T14:52:23.813Z",
+      "endedAt": "2026-12-08T14:53:53.320Z"
+    },
+    {
+      "key": "flows",
+      "state": "done",
+      "startedAt": "2026-12-08T14:53:53.321Z",
+      "endedAt": "2026-12-08T15:00:46.093Z"
+    },
+    {
+      "key": "assemble",
+      "state": "done",
+      "startedAt": "2026-12-08T15:00:46.094Z",
+      "endedAt": "2026-12-08T15:00:46.191Z"
+    }
+  ],
+  "claims": {
+    "static": 1869,
+    "inferred": 59,
+    "verified": 0,
+    "rejected": 0
+  }
+}

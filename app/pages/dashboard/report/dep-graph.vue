@@ -1,7 +1,18 @@
 <template>
   <div class="dep-graph">
     <div class="toolbar">
-      <span class="hint">Click an edge to open its import evidence.</span>
+      <span v-if="!grouped" class="hint">Click an edge to open its import evidence.</span>
+      <span v-else class="hint">
+        <span class="crumbs">
+          <template v-for="(crumb, index) in crumbs" :key="crumb.path">
+            <span v-if="index > 0" class="sep">/</span>
+            <a v-if="index < crumbs.length - 1" href="#" @click.prevent="focus = crumb.path">{{ crumb.label }}</a>
+            <b v-else>{{ crumb.label }}</b>
+          </template>
+        </span>
+        {{ fileCount }} files are linked by imports, too many to draw at once: they are shown one directory at a time.
+        Click a directory to open it, an edge to see the imports it stands for.
+      </span>
       <div class="actions">
         <el-button size="small" @click="exportSvg">Export SVG</el-button>
         <el-button size="small" @click="fit">Fit</el-button>
@@ -26,13 +37,14 @@
 </template>
 
 <script setup>
-import { onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { VueFlow, useVueFlow } from '@vue-flow/core';
 import { Background } from '@vue-flow/background';
 import { Controls } from '@vue-flow/controls';
 import dagre from '@dagrejs/dagre';
 import '@vue-flow/core/dist/style.css';
 import '@vue-flow/core/dist/theme-default.css';
+import { breadcrumb, buildView } from './dep-view.js';
 
 const props = defineProps({
   graph: { type: Object, required: true },
@@ -44,13 +56,29 @@ const nodes = ref([]);
 const edges = ref([]);
 const { fitView, onEdgeClick, findEdge } = useVueFlow();
 
+// For a large graph: the directory being looked at ('' is the top) and whether the graph is drawn by directory.
+const focus = ref('');
+const grouped = ref(false);
+const fileCount = ref(0);
+const crumbs = computed(() => breadcrumb(focus.value));
+
+/** What a click on an edge selects: one import, or the list of imports the edge stands for. */
+function selectionOf(edge) {
+  const imports = edge.data?.imports ?? [];
+  if (imports.length === 1) {
+    return { kind: 'edge', claimId: imports[0].claimId, title: `${imports[0].from} → ${imports[0].to}` };
+  }
+  return {
+    kind: 'edge',
+    claimId: null,
+    title: `${edge.data?.sourceLabel} → ${edge.data?.targetLabel}`,
+    items: imports.map((item) => ({ claimId: item.claimId, title: `${item.from} → ${item.to}` })),
+  };
+}
+
 onMounted(() => {
   onEdgeClick(({ edge }) => {
-    emit('select', {
-      kind: 'edge',
-      claimId: edge.data?.claimId,
-      title: `${String(edge.source).replace(/^f:/, '')} → ${String(edge.target).replace(/^f:/, '')}`,
-    });
+    emit('select', selectionOf(edge));
   });
 });
 
@@ -58,11 +86,7 @@ onMounted(() => {
 function selectFirstEdge() {
   const edge = edges.value[0];
   if (!edge) return false;
-  emit('select', {
-    kind: 'edge',
-    claimId: edge.data?.claimId,
-    title: `${String(edge.source).replace(/^f:/, '')} → ${String(edge.target).replace(/^f:/, '')}`,
-  });
+  emit('select', selectionOf(edge));
   return true;
 }
 
@@ -96,6 +120,23 @@ function layout(fileNodes, fileEdges) {
   });
 }
 
+const NODE_STYLE = {
+  width: `${NODE_WIDTH}px`,
+  height: `${NODE_HEIGHT}px`,
+  fontSize: '12px',
+  borderRadius: '8px',
+  border: '1px solid #94a3b8',
+  background: '#111827',
+  color: '#e5e7eb',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  padding: '0 8px',
+};
+// A directory folded into one node, and everything outside the directory being looked at.
+const DIR_STYLE = { ...NODE_STYLE, border: '1px solid #60a5fa', background: '#172554', cursor: 'pointer' };
+const OUTSIDE_STYLE = { ...NODE_STYLE, border: '1px dashed #94a3b8', background: 'transparent', color: '#94a3b8', cursor: 'pointer' };
+
 function rebuild() {
   const graph = props.graph;
   if (!graph) {
@@ -104,54 +145,65 @@ function rebuild() {
     return;
   }
 
-  const connected = new Set();
-  for (const edge of graph.edges ?? []) {
-    connected.add(edge.from);
-    connected.add(edge.to);
+  const view = buildView(graph, focus.value);
+  grouped.value = view.grouped;
+  if (focus.value === '') {
+    fileCount.value = view.nodes.reduce((sum, node) => sum + node.files, 0);
   }
 
-  const fileNodes = (graph.nodes ?? [])
-    .filter((node) => node.kind === 'file' && connected.has(node.id))
-    .map((node) => ({
+  const labels = new Map();
+  const drawnNodes = view.nodes.map((node) => {
+    const label = node.kind === 'dir' ? `${node.label} (${node.files})` : node.label;
+    labels.set(node.id, node.kind === 'file' ? node.path : node.kind === 'dir' ? `${node.path}/` : 'elsewhere');
+    return {
       id: node.id,
-      label: node.label,
+      label,
       data: { path: node.path, kind: node.kind },
-      style: {
-        width: `${NODE_WIDTH}px`,
-        height: `${NODE_HEIGHT}px`,
-        fontSize: '12px',
-        borderRadius: '8px',
-        border: '1px solid #94a3b8',
-        background: '#111827',
-        color: '#e5e7eb',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '0 8px',
-      },
+      style: node.kind === 'dir' ? DIR_STYLE : node.kind === 'outside' ? OUTSIDE_STYLE : NODE_STYLE,
       sourcePosition: 'right',
       targetPosition: 'left',
-    }));
+    };
+  });
 
-  const fileEdges = (graph.edges ?? []).map((edge) => ({
+  const drawnEdges = view.edges.map((edge) => ({
     id: edge.id,
-    source: edge.from,
-    target: edge.to,
-    label: edge.label,
-    data: { claimId: edge.claimId },
+    source: edge.source,
+    target: edge.target,
+    // An edge that stands for several imports says how many.
+    label: edge.imports.length > 1 ? String(edge.imports.length) : undefined,
+    data: { imports: edge.imports, sourceLabel: labels.get(edge.source), targetLabel: labels.get(edge.target) },
     animated: false,
     interactionWidth: 24,
     style: { stroke: '#64748b' },
     labelStyle: { fill: '#94a3b8', fontSize: 10 },
+    labelBgStyle: { fill: '#0b1220' },
   }));
 
-  nodes.value = layout(fileNodes, fileEdges);
-  edges.value = fileEdges;
+  nodes.value = layout(drawnNodes, drawnEdges);
+  edges.value = drawnEdges;
 }
 
-watch(() => props.graph, rebuild, { immediate: true });
+watch(
+  () => props.graph,
+  () => {
+    focus.value = '';
+    rebuild();
+  },
+  { immediate: true },
+);
+
+watch(focus, async () => {
+  rebuild();
+  await nextTick();
+  fitView({ padding: 0.2 });
+});
 
 function onNodeClick({ node }) {
+  // A folded directory opens; "elsewhere" goes one directory up.
+  if (node.data?.kind === 'dir' || node.data?.kind === 'outside') {
+    focus.value = node.data.path;
+    return;
+  }
   emit('select', {
     kind: 'node',
     claimId: null,
@@ -241,7 +293,23 @@ function exportSvg() {
   font-size: 12px;
 }
 
+.crumbs {
+  margin-right: 10px;
+  color: #e5e7eb;
+
+  a {
+    color: #60a5fa;
+    text-decoration: none;
+  }
+
+  .sep {
+    margin: 0 4px;
+    color: #64748b;
+  }
+}
+
 .actions {
+  flex-shrink: 0;
   display: flex;
   gap: 8px;
 }

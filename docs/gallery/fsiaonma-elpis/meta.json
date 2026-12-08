@@ -1,0 +1,51 @@
+{
+  "id": "20261208-144204-b13601",
+  "input": "https://github.com/fsiaonma/elpis",
+  "repoName": "fsiaonma/elpis",
+  "source": "github",
+  "language": "en",
+  "commit": "6bc8fe447ce8b05403c31fafed9ef1539f0b6160",
+  "dirty": false,
+  "status": "done",
+  "stage": "agents",
+  "createdAt": "2026-12-08T14:42:04.909Z",
+  "updatedAt": "2026-12-08T14:47:31.429Z",
+  "progress": [
+    {
+      "key": "fetch",
+      "state": "done",
+      "startedAt": "2026-12-08T14:42:04.920Z",
+      "endedAt": "2026-12-08T14:42:08.072Z"
+    },
+    {
+      "key": "static",
+      "state": "done",
+      "startedAt": "2026-12-08T14:42:08.072Z",
+      "endedAt": "2026-12-08T14:42:08.331Z"
+    },
+    {
+      "key": "architecture",
+      "state": "done",
+      "startedAt": "2026-12-08T14:42:08.333Z",
+      "endedAt": "2026-12-08T14:45:33.539Z"
+    },
+    {
+      "key": "flows",
+      "state": "done",
+      "startedAt": "2026-12-08T14:45:33.540Z",
+      "endedAt": "2026-12-08T14:47:31.297Z"
+    },
+    {
+      "key": "assemble",
+      "state": "done",
+      "startedAt": "2026-12-08T14:47:31.300Z",
+      "endedAt": "2026-12-08T14:47:31.427Z"
+    }
+  ],
+  "claims": {
+    "static": 254,
+    "inferred": 47,
+    "verified": 0,
+    "rejected": 0
+  }
+}

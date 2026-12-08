@@ -1,0 +1,51 @@
+{
+  "id": "20261208-144735-1ac389",
+  "input": "https://github.com/fastapi/fastapi",
+  "repoName": "fastapi/fastapi",
+  "source": "github",
+  "language": "en",
+  "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+  "dirty": false,
+  "status": "done",
+  "stage": "agents",
+  "createdAt": "2026-12-08T14:47:35.969Z",
+  "updatedAt": "2026-12-08T14:52:06.087Z",
+  "progress": [
+    {
+      "key": "fetch",
+      "state": "done",
+      "startedAt": "2026-12-08T14:47:35.971Z",
+      "endedAt": "2026-12-08T14:47:43.158Z"
+    },
+    {
+      "key": "static",
+      "state": "done",
+      "startedAt": "2026-12-08T14:47:43.159Z",
+      "endedAt": "2026-12-08T14:47:46.149Z"
+    },
+    {
+      "key": "architecture",
+      "state": "done",
+      "startedAt": "2026-12-08T14:47:46.180Z",
+      "endedAt": "2026-12-08T14:49:30.982Z"
+    },
+    {
+      "key": "flows",
+      "state": "done",
+      "startedAt": "2026-12-08T14:49:30.983Z",
+      "endedAt": "2026-12-08T14:52:05.929Z"
+    },
+    {
+      "key": "assemble",
+      "state": "done",
+      "startedAt": "2026-12-08T14:52:05.930Z",
+      "endedAt": "2026-12-08T14:52:06.086Z"
+    }
+  ],
+  "claims": {
+    "static": 1838,
+    "inferred": 55,
+    "verified": 0,
+    "rejected": 1
+  }
+}

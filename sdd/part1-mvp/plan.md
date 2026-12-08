@@ -437,6 +437,29 @@ elpis `feature/roadmap` 分支，提交 `afabda0`…`80266a6`，已推送。
 
 ---
 
+### T13 结论
+
+- **导出的是同一套页面。** 前端多一个入口 `app/pages/static/entry.static.js`，报告页和回放页与服务里用的是同一份组件；数据从哪里来由 `app/pages/dashboard/report/data-source.js` 决定：有服务时走接口，导出后读同目录的 `meta.json`、`report.json`、`runs/<runId>.json`。导出的页面不发任何 `/api` 请求。
+- **放在任何子路径下都能打开。** 路由用地址里 `#` 后面的部分；构建产物里写死的 `/dist/prod/` 在导出时改成按页面地址算出的绝对地址（`app/export/static-export.ts` 的 `rewriteScriptBase`、`rewriteStyleBase`）。需要一个静态文件服务（GitHub Pages、`npx serve`），直接双击 `index.html` 打不开，浏览器不允许 `file://` 页面加载模块脚本。
+- **目录。** 单个报告：`index.html`、`meta.json`、`report.json`、`runs/`、`app/`（脚本、样式、字体）。画廊：`docs/gallery/index.html`、`gallery.json`、`app/` 只存一份、每个仓库一个 `<owner>-<repo>/`。再次执行 `--gallery` 会和已有的 `gallery.json` 合并，同一仓库以新的为准。画廊只收 GitHub 仓库，本地路径的分析会被拒绝，免得把本机路径发出去。
+- **报告不经过任何加工。** `report.json` 和运行记录按字节拷贝；索引页列出每份 `report.json` 的 SHA-256 前 12 位。只有状态为 `done` 的分析能导出。导出结束前在整个输出目录里搜 `config/config.local.js` 中的密钥，搜到就中止并删掉输出。
+- **索引页**是不带脚本的纯 HTML，每个仓库一行：commit、静态 / 推断 / 被拒的结论数、模型用量、耗时。
+- **大的依赖图按目录画。** 画廊里的 nest（2,266 个有 import 关系的文件）和 react（3,176 个）第一次打开要 200 秒以上，时间都花在给几千个文件排版上。现在超过 150 个文件时一次只画一层目录：当前目录下的文件、收成一个节点的子目录、一个代表其余部分的「elsewhere」节点；点目录进入，顶上有路径可以返回。收起来的边上写着它代表多少条 import，点开是这些 import 的列表，每一条仍然打开自己的那一行代码。150 个文件以内的图和原来一样。改动只在页面上，`report.json` 不变。改后五份报告在本机都在 0.5 秒内画出。
+- **首发的五份**（模型 `qwen4-max`，英文，2026-12-08）：
+
+  | 仓库 | 静态 / 推断 / 被拒 | 模型用量 | 耗时 | 导出大小 |
+  |------|------|------|------|------|
+  | fsiaonma/elpis | 254 / 47 / 0 | 622,083 | 327 秒 | 0.6 MB |
+  | fastapi/fastapi | 1,838 / 55 / 1 | 727,470 | 270 秒 | 2.0 MB |
+  | vuejs/core | 1,869 / 59 / 0 | 1,947,379 | 510 秒 | 1.7 MB |
+  | nestjs/nest | 6,939 / 47 / 0 | 1,012,593 | 396 秒 | 5.2 MB |
+  | facebook/react | 8,443 / 47 / 0 | 1,621,413 | 363 秒 | 8.9 MB |
+
+  合计约 593 万 token，是开工前估计（200–300 万）的两倍多。六个板块在五份里都就绪。
+- **限制。** 报告的大小主要来自依赖边和内嵌的代码片段，react 的导出目录约 9 MB，打开时要整份下载。`docs/gallery/` 约 21 MB（其中共用的页面资源 2.3 MB），进了 git 历史，以后每次重新生成都会再加一份。按目录画的那部分逻辑（`dep-view.js`）在页面目录里，现有的测试跑不到它，只在浏览器里验证过。画廊地址能否从外网访问要等 `main` 上开通 GitHub Pages 之后才能确认。
+
+---
+
 ## 发布依赖
 
 - 本仓库的发布版本依赖 npm 上的 `@fsiaonma/elpis` 新版本（含 E1–E8）。开发期间用本地链接。

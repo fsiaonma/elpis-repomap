@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Gallery · elpis-repomap</title>
+	<style>
+		body { margin: 0; background: #141414; color: #e5eaf3; font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+		main { max-width: 960px; margin: 0 auto; padding: 48px 24px 64px; }
+		h1 { margin: 0 0 8px; font-size: 28px; }
+		a { color: #409eff; text-decoration: none; }
+		a:hover { text-decoration: underline; }
+		.lead { margin: 0 0 32px; color: #a3a6ad; max-width: 720px; }
+		ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+		.card { border: 1px solid #414243; border-radius: 8px; padding: 16px 18px; background: #1d1e1f; }
+		.name { font-size: 18px; font-weight: 600; }
+		.repo, .made { margin: 4px 0 0; font-size: 13px; color: #a3a6ad; }
+		.repo a { color: #a3a6ad; }
+		.facts { margin: 12px 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: #a3a6ad; }
+		.facts b { color: #e5eaf3; font-weight: 600; }
+		code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: #8d9095; }
+		footer { margin-top: 40px; font-size: 13px; color: #8d9095; max-width: 720px; }
+	</style>
+</head>
+<body>
+	<main>
+		<h1>elpis-repomap gallery</h1>
+		<p class="lead">Onboarding reports of open-source repositories. In each one, every arrow of a diagram and every step of a flow cites lines of code; open a report and click one to see them. <b>static</b> conclusions were read from the code by a program, <b>inferred</b> ones were written by a model and their citations checked by a program.</p>
+		<ul>
+		<li class="card">
+			<a class="name" href="facebook-react/">facebook/react</a>
+			<p class="repo"><a href="https://github.com/facebook/react/tree/ec57b8ff4b6e9ae7f2de1f71968648c99b252130" rel="noopener noreferrer">github.com/facebook/react @ ec57b8f</a></p>
+			<p class="facts"><span><b>8,443</b> static</span><span><b>47</b> inferred</span><span><b>0</b> rejected</span><span><b>1,621,413</b> tokens</span><span><b>363</b> s</span></p>
+			<p class="made">Analysed 2026-12-08 · <a href="facebook-react/report.json">report.json</a> <code title="SHA-256 of report.json">c852c091305b</code></p>
+		</li>
+		<li class="card">
+			<a class="name" href="fastapi-fastapi/">fastapi/fastapi</a>
+			<p class="repo"><a href="https://github.com/fastapi/fastapi/tree/0124309edd2a59c8413716739e267c4f4e6e2d14" rel="noopener noreferrer">github.com/fastapi/fastapi @ 0124309</a></p>
+			<p class="facts"><span><b>1,838</b> static</span><span><b>55</b> inferred</span><span><b>1</b> rejected</span><span><b>727,470</b> tokens</span><span><b>270</b> s</span></p>
+			<p class="made">Analysed 2026-12-08 · <a href="fastapi-fastapi/report.json">report.json</a> <code title="SHA-256 of report.json">8455e56f7114</code></p>
+		</li>
+		<li class="card">
+			<a class="name" href="fsiaonma-elpis/">fsiaonma/elpis</a>
+			<p class="repo"><a href="https://github.com/fsiaonma/elpis/tree/6bc8fe447ce8b05403c31fafed9ef1539f0b6160" rel="noopener noreferrer">github.com/fsiaonma/elpis @ 6bc8fe4</a></p>
+			<p class="facts"><span><b>254</b> static</span><span><b>47</b> inferred</span><span><b>0</b> rejected</span><span><b>622,083</b> tokens</span><span><b>327</b> s</span></p>
+			<p class="made">Analysed 2026-12-08 · <a href="fsiaonma-elpis/report.json">report.json</a> <code title="SHA-256 of report.json">b7a3702e76fc</code></p>
+		</li>
+		<li class="card">
+			<a class="name" href="nestjs-nest/">nestjs/nest</a>
+			<p class="repo"><a href="https://github.com/nestjs/nest/tree/b60a70f089f6b783205f6ffd3a0e6e82c2de1ef3" rel="noopener noreferrer">github.com/nestjs/nest @ b60a70f</a></p>
+			<p class="facts"><span><b>6,939</b> static</span><span><b>47</b> inferred</span><span><b>0</b> rejected</span><span><b>1,012,593</b> tokens</span><span><b>396</b> s</span></p>
+			<p class="made">Analysed 2026-12-08 · <a href="nestjs-nest/report.json">report.json</a> <code title="SHA-256 of report.json">e20dcdf0ee37</code></p>
+		</li>
+		<li class="card">
+			<a class="name" href="vuejs-core/">vuejs/core</a>
+			<p class="repo"><a href="https://github.com/vuejs/core/tree/13c67bd85bc1c8205a7c03ac4f2d25d226326596" rel="noopener noreferrer">github.com/vuejs/core @ 13c67bd</a></p>
+			<p class="facts"><span><b>1,869</b> static</span><span><b>59</b> inferred</span><span><b>0</b> rejected</span><span><b>1,947,379</b> tokens</span><span><b>510</b> s</span></p>
+			<p class="made">Analysed 2026-12-08 · <a href="vuejs-core/report.json">report.json</a> <code title="SHA-256 of report.json">376126f49c2c</code></p>
+		</li>
+		</ul>
+		<footer>These reports were produced by <a href="https://github.com/fsiaonma/elpis-repomap">elpis-repomap</a> and are published as written: <code>report.json</code> in each directory is the file the tool wrote, byte for byte, and the code next to its name is the start of its SHA-256.</footer>
+	</main>
+</body>
+</html>

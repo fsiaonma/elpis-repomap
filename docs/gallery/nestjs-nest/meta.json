@@ -1,0 +1,51 @@
+{
+  "id": "20261208-150056-1119e9",
+  "input": "https://github.com/nestjs/nest",
+  "repoName": "nestjs/nest",
+  "source": "github",
+  "language": "en",
+  "commit": "b60a70f089f6b783205f6ffd3a0e6e82c2de1ef3",
+  "dirty": false,
+  "status": "done",
+  "stage": "agents",
+  "createdAt": "2026-12-08T15:00:56.300Z",
+  "updatedAt": "2026-12-08T15:07:32.065Z",
+  "progress": [
+    {
+      "key": "fetch",
+      "state": "done",
+      "startedAt": "2026-12-08T15:00:56.306Z",
+      "endedAt": "2026-12-08T15:01:05.092Z"
+    },
+    {
+      "key": "static",
+      "state": "done",
+      "startedAt": "2026-12-08T15:01:05.093Z",
+      "endedAt": "2026-12-08T15:01:07.697Z"
+    },
+    {
+      "key": "architecture",
+      "state": "done",
+      "startedAt": "2026-12-08T15:01:07.703Z",
+      "endedAt": "2026-12-08T15:04:08.821Z"
+    },
+    {
+      "key": "flows",
+      "state": "done",
+      "startedAt": "2026-12-08T15:04:08.822Z",
+      "endedAt": "2026-12-08T15:07:31.412Z"
+    },
+    {
+      "key": "assemble",
+      "state": "done",
+      "startedAt": "2026-12-08T15:07:31.414Z",
+      "endedAt": "2026-12-08T15:07:32.064Z"
+    }
+  ],
+  "claims": {
+    "static": 6939,
+    "inferred": 47,
+    "verified": 0,
+    "rejected": 0
+  }
+}

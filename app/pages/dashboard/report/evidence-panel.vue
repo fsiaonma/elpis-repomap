@@ -8,11 +8,29 @@
       <el-button text @click="$emit('close')">Close</el-button>
     </header>
 
+    <template v-if="items">
+      <p v-if="picked === null" class="how">
+        This edge stands for {{ items.length }} imports between files of the two sides. Each one has its own line of code:
+      </p>
+      <ul v-if="picked === null" class="import-list">
+        <li v-for="(item, index) in shownItems" :key="item.claimId">
+          <a href="#" @click.prevent="picked = index">{{ item.title }}</a>
+        </li>
+        <li v-if="items.length > shownItems.length" class="more">
+          and {{ items.length - shownItems.length }} more; open one of the two directories in the graph to see them.
+        </li>
+      </ul>
+      <p v-else class="how">
+        <a href="#" @click.prevent="picked = null">← All {{ items.length }} imports of this edge</a><br />
+        <code>{{ items[picked].title }}</code>
+      </p>
+    </template>
+
     <p v-if="claim" class="claim-text">
       <span class="source-tag" :data-source="claim.source">{{ claim.source }}</span>
       {{ claim.text }}
     </p>
-    <p v-else class="empty">No claim is attached to this selection.</p>
+    <p v-else-if="!items" class="empty">No claim is attached to this selection.</p>
 
     <p v-if="claim?.source === 'inferred'" class="how">
       A model concluded this. The lines below are the ones it cited; a program checked that they
@@ -48,7 +66,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { sourceUrl } from './source-link.js';
 
@@ -64,8 +82,22 @@ const route = useRoute();
 /** Lines shown before and after the cited ones. */
 const CONTEXT_LINES = 3;
 
+/** Most imports listed for one edge. */
+const MAX_LISTED = 200;
+
+// An edge of a large dependency graph stands for several imports: `selection.items`. One of them is picked to see its code.
+const items = computed(() => (Array.isArray(props.selection?.items) ? props.selection.items : null));
+const shownItems = computed(() => (items.value ?? []).slice(0, MAX_LISTED));
+const picked = ref(null);
+watch(
+  () => props.selection,
+  () => {
+    picked.value = null;
+  },
+);
+
 const claim = computed(() => {
-  const id = props.selection?.claimId;
+  const id = items.value ? (picked.value === null ? null : items.value[picked.value]?.claimId) : props.selection?.claimId;
   if (!id) return null;
   return props.report.claims?.find((item) => item.id === id) ?? null;
 });
@@ -137,6 +169,24 @@ const fileOnlyUrl = computed(() => {
 </script>
 
 <style lang="less" scoped>
+.import-list {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.7;
+  word-break: break-all;
+
+  a {
+    color: var(--el-color-primary);
+    text-decoration: none;
+  }
+
+  .more {
+    color: var(--el-text-color-secondary);
+  }
+}
+
 .evidence-panel {
   width: 420px;
   max-width: 45vw;
