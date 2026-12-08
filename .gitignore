@@ -1,0 +1,13 @@
+node_modules/
+dist/
+app/public/dist/
+logs/
+*.log
+.DS_Store
+
+# 用户本地配置：模型 key、GitHub token
+config/config.local.js
+
+# 运行时数据：分析结果、仓库快照、Trace
+data/
+.elpis/

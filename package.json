@@ -1,0 +1,28 @@
+{
+  "name": "elpis-repomap",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Onboarding reports you can verify: every arrow cites a line of code, every setup step was actually run. Built on elpis.",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "npm run build && npm run serve",
+    "build": "npm run build:modules && npm run build:web",
+    "build:modules": "tsc -p tsconfig.json",
+    "build:web": "node ./build.js",
+    "serve": "node ./server.js",
+    "test": "npm run build:modules && node --require ./scripts/test-setup.js --test \"dist/**/*.test.js\"",
+    "dev": "npm run build:modules && concurrently -n tsc,server \"tsc -w -p tsconfig.json --preserveWatchOutput\" \"nodemon --watch dist --delay 1 ./server.js --dev\"",
+    "dev:web": "node ./build.js --dev"
+  },
+  "dependencies": {
+    "@fsiaonma/elpis": "^2.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "concurrently": "^9.2.1",
+    "nodemon": "^3.1.9",
+    "typescript": "^6"
+  }
+}
