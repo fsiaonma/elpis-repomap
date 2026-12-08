@@ -7,6 +7,8 @@ import { buildSnippets } from '../../evidence/snippets';
 import type {
   AgentRunInfo,
   ArchitectureData,
+  FlowsData,
+  ModelUsage,
   Report,
   ReportLanguage,
   ReportRepo,
@@ -14,6 +16,7 @@ import type {
 } from '../../evidence/types';
 import type { EvidenceLimits } from '../../evidence/validator';
 import { assembleArchitecture } from '../../inference/architecture';
+import { assembleFlows } from '../../inference/flows';
 import { buildStaticFacts } from '../../inference/facts';
 import type { ReadingLimits } from '../../inference/reading';
 import { closeSession, openSession, runContextFor } from '../../inference/session';
@@ -22,7 +25,7 @@ import { RepoError } from '../../repo/errors';
 import { createSnapshot, SnapshotLimits, SnapshotManifest } from '../../repo/snapshot';
 import { openSnapshot, SnapshotReader } from '../../repo/snapshot-reader';
 import { assertLocalPathAllowed, parseRepoInput, RepoSource } from '../../repo/source';
-import { AgentRunner } from './agent-runner';
+import { AgentRunner, AgentRunOutcome } from './agent-runner';
 import { AnalysisMeta, AnalysisStore } from './analysis.store';
 
 /** Used when the configuration has no value; config/config.default.js is the documented source. */
@@ -35,6 +38,7 @@ const FALLBACK_CLONE_TIMEOUT_MS = 5 * 60 * 1000;
 const FALLBACK_AGENT_TIMEOUT_MS = 15 * 60 * 1000;
 
 const ARCHITECT = 'architect';
+const FLOW_TRACER = 'flow-tracer';
 
 /** `repomap.agents` in the configuration. */
 interface AgentSettings {
@@ -183,7 +187,7 @@ export class AnalysisService implements OnModuleInit {
       report.graphs = analysis.graphs;
       report.snippets = analysis.snippets;
 
-      await this.runArchitect(report, snapshot, analysis, () => update({ stage: 'agents' }));
+      await this.runAgents(report, snapshot, analysis, () => update({ stage: 'agents' }));
 
       // The remaining parts do not exist yet. Saying so is better than
       // leaving them "pending" in a finished report.
@@ -223,22 +227,24 @@ export class AnalysisService implements OnModuleInit {
   }
 
   /**
-   * Let the architect agent read the snapshot and fill in the architecture
-   * part of the report. Never throws: whatever goes wrong with the model ends
-   * up as the stated reason of that part, and the rest of the report stands.
+   * The parts of the report a model writes: the architecture, then the core
+   * flows. Never throws: whatever goes wrong with a model run ends up as the
+   * stated reason of that part, and the rest of the report stands.
    */
-  private async runArchitect(
+  private async runAgents(
     report: Report,
     snapshot: SnapshotReader,
     analysis: StaticAnalysis,
     onStart: () => Promise<void>,
   ): Promise<void> {
     const messages = messagesFor(report.language);
-    const section: ReportSection<ArchitectureData> = report.sections.architecture;
+    const sections = [report.sections.architecture, report.sections.flows];
     const model = this.agentRunner?.model();
     if (!this.agentRunner || !model?.ready) {
-      section.status = 'unavailable';
-      section.reason = messages.noModel();
+      for (const section of sections) {
+        section.status = 'unavailable';
+        section.reason = messages.noModel();
+      }
       return;
     }
 
@@ -253,25 +259,22 @@ export class AnalysisService implements OnModuleInit {
       evidence: positiveNumbers(settings.evidence),
       submissions: positiveNumbers(settings.submissions),
     });
-    try {
-      const outcome = await this.agentRunner.run({
-        agent: ARCHITECT,
-        input: messages.architectTask(),
-        context: runContextFor(report.id),
-        timeoutMs: positiveNumber(settings.timeoutMs, FALLBACK_AGENT_TIMEOUT_MS),
-      });
-      const submissions = session.submissionsOf(ARCHITECT);
-      const draft = assembleArchitecture(submissions);
+    const timeoutMs = positiveNumber(settings.timeoutMs, FALLBACK_AGENT_TIMEOUT_MS);
+    const usage: ModelUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
+    let usageReported = false;
 
+    /** Run one agent and record the run. Its claims are in the session afterwards. */
+    const runAgent = async (agent: string, input: string): Promise<{ outcome: AgentRunOutcome; run: AgentRunInfo }> => {
+      const outcome = await this.agentRunner!.run({ agent, input, context: runContextFor(report.id), timeoutMs });
       const run: AgentRunInfo = {
-        agent: ARCHITECT,
+        agent,
         ended: outcome.ended,
         durationMs: outcome.durationMs,
         modelCalls: outcome.modelCalls,
         skillCalls: outcome.skillCalls,
       };
       // A run that was cut short has no result to take the id from; the skills saw it.
-      const runId = outcome.runId ?? submissions?.runId;
+      const runId = outcome.runId ?? session.submissionsOf(agent)?.runId;
       if (runId !== undefined) {
         run.runId = runId;
         if (outcome.record) {
@@ -292,34 +295,83 @@ export class AnalysisService implements OnModuleInit {
       }
       if (outcome.usage) {
         run.usage = outcome.usage;
-        report.stats.usage = { ...outcome.usage };
+        usageReported = true;
+        usage.inputTokens += outcome.usage.inputTokens;
+        usage.outputTokens += outcome.usage.outputTokens;
+        usage.totalTokens += outcome.usage.totalTokens;
       }
+      return { outcome, run };
+    };
 
-      report.rejected.push(...draft.rejected);
-      section.data = {
-        graphId: draft.graph.id,
-        components: draft.components,
-        relations: draft.relations,
-        run,
-        submissions: draft.stats,
-      };
-      if (draft.components === 0) {
-        // Nothing that may be shown. What was accepted before a failure is kept; nothing was.
+    /** One part must not take the other down with it. */
+    const guarded = async (agent: string, section: ReportSection, work: () => Promise<void>): Promise<void> => {
+      try {
+        await work();
+      } catch (error) {
+        this.logger.error(`${agent} failed for analysis ${report.id}`, error instanceof Error ? error.stack : String(error));
         section.status = 'failed';
-        section.reason = messages.agentProducedNothing(outcome.ended, draft.rejected.length, outcome.error);
-        return;
+        section.reason = messages.agentProducedNothing('error', 0);
       }
+    };
 
-      report.claims.push(...draft.claims);
-      report.graphs.push(draft.graph);
+    try {
+      await guarded(ARCHITECT, report.sections.architecture, async () => {
+        const section: ReportSection<ArchitectureData> = report.sections.architecture;
+        const { outcome, run } = await runAgent(ARCHITECT, messages.architectTask());
+        const draft = assembleArchitecture(session.submissionsOf(ARCHITECT));
+
+        report.rejected.push(...draft.rejected);
+        section.data = {
+          graphId: draft.graph.id,
+          components: draft.components,
+          relations: draft.relations,
+          run,
+          submissions: draft.stats,
+        };
+        if (draft.components === 0) {
+          // Nothing that may be shown. What was accepted before a failure is kept; nothing was.
+          section.status = 'failed';
+          section.reason = messages.agentProducedNothing(outcome.ended, draft.rejected.length, outcome.error);
+          return;
+        }
+
+        report.claims.push(...draft.claims);
+        report.graphs.push(draft.graph);
+        section.status = 'ready';
+        section.claimIds = draft.claims.map((claim) => claim.id);
+        section.graphIds = [draft.graph.id];
+      });
+
+      await guarded(FLOW_TRACER, report.sections.flows, async () => {
+        const section: ReportSection<FlowsData> = report.sections.flows;
+        const { outcome, run } = await runAgent(FLOW_TRACER, messages.flowTracerTask());
+        const draft = assembleFlows(session.submissionsOf(FLOW_TRACER));
+
+        report.rejected.push(...draft.rejected);
+        section.data = { flows: draft.flows, incomplete: draft.incomplete, run, submissions: draft.stats };
+        if (draft.flows.length > 0) {
+          report.claims.push(...draft.claims);
+          report.graphs.push(...draft.graphs);
+          section.status = 'ready';
+          section.claimIds = draft.claims.map((claim) => claim.id);
+          section.graphIds = draft.graphs.map((graph) => graph.id);
+        } else if (outcome.ended === 'completed' && draft.stats.submitted === 0) {
+          // The model looked and submitted nothing. Not a failure: some repositories have no flow.
+          section.status = 'unavailable';
+          section.reason = messages.noEntryPoint();
+        } else if (draft.incomplete > 0) {
+          section.status = 'failed';
+          section.reason = messages.noCompleteFlow(draft.incomplete, draft.rejected.length);
+        } else {
+          section.status = 'failed';
+          section.reason = messages.agentProducedNothing(outcome.ended, draft.rejected.length, outcome.error);
+        }
+      });
+
       report.snippets = await buildSnippets(report.claims, snapshot);
-      section.status = 'ready';
-      section.claimIds = draft.claims.map((claim) => claim.id);
-      section.graphIds = [draft.graph.id];
-    } catch (error) {
-      this.logger.error(`Architect failed for analysis ${report.id}`, error instanceof Error ? error.stack : String(error));
-      section.status = 'failed';
-      section.reason = messages.agentProducedNothing('error', 0);
+      if (usageReported) {
+        report.stats.usage = usage;
+      }
     } finally {
       closeSession(report.id);
     }

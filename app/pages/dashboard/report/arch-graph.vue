@@ -1,5 +1,5 @@
 <template>
-  <div class="arch-graph">
+  <div class="arch-graph" :style="{ height: `${height}px` }">
     <div class="toolbar">
       <span class="hint">Click a box or an arrow to see the code behind it.</span>
       <div class="actions">
@@ -8,7 +8,7 @@
       </div>
     </div>
     <VueFlow
-      id="architecture"
+      :id="flowId"
       v-model:nodes="nodes"
       v-model:edges="edges"
       :min-zoom="0.2"
@@ -38,18 +38,21 @@ import '@vue-flow/core/dist/style.css';
 import '@vue-flow/core/dist/theme-default.css';
 
 /**
- * The architecture diagram. Every box and every arrow is an `inferred`
- * claim, so all of them are drawn in the one style that marks inferred
+ * A diagram written by a model: the architecture, or one flow. Every box
+ * and every arrow is an `inferred` claim, so all of them are drawn in the one style that marks inferred
  * content on this page (amber, dashed), and all of them can be clicked.
  */
 const props = defineProps({
   graph: { type: Object, required: true },
+  /** Several diagrams on one page need an id each. Also the name of the exported file. */
+  flowId: { type: String, default: 'architecture' },
+  height: { type: Number, default: 560 },
+  nodeWidth: { type: Number, default: 200 },
 });
 
 const emit = defineEmits(['select']);
 
 const INFERRED = '#b45309';
-const NODE_WIDTH = 200;
 const NODE_HEIGHT = 46;
 
 const nodes = ref([]);
@@ -67,7 +70,7 @@ function layout(graphNodes, graphEdges) {
   g.setDefaultEdgeLabel(() => ({}));
   g.setGraph({ rankdir: 'TB', nodesep: 36, ranksep: 70, marginx: 24, marginy: 24 });
   for (const node of graphNodes) {
-    g.setNode(node.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
+    g.setNode(node.id, { width: props.nodeWidth, height: NODE_HEIGHT });
   }
   for (const edge of graphEdges) {
     g.setEdge(edge.source, edge.target, {}, edge.id);
@@ -75,7 +78,7 @@ function layout(graphNodes, graphEdges) {
   dagre.layout(g);
   return graphNodes.map((node) => {
     const placed = g.node(node.id);
-    return { ...node, position: { x: placed.x - NODE_WIDTH / 2, y: placed.y - NODE_HEIGHT / 2 } };
+    return { ...node, position: { x: placed.x - props.nodeWidth / 2, y: placed.y - NODE_HEIGHT / 2 } };
   });
 }
 
@@ -86,9 +89,10 @@ function rebuild() {
     label: node.label,
     data: { claimId: node.claimId },
     style: {
-      width: `${NODE_WIDTH}px`,
+      width: `${props.nodeWidth}px`,
       height: `${NODE_HEIGHT}px`,
       fontSize: '13px',
+      lineHeight: '1.25',
       fontWeight: 600,
       borderRadius: '10px',
       border: `1.5px dashed ${INFERRED}`,
@@ -173,7 +177,7 @@ function exportSvg() {
   const padding = 24;
   const minX = Math.min(...nodes.value.map((node) => node.position.x));
   const minY = Math.min(...nodes.value.map((node) => node.position.y));
-  const maxX = Math.max(...nodes.value.map((node) => node.position.x + NODE_WIDTH));
+  const maxX = Math.max(...nodes.value.map((node) => node.position.x + props.nodeWidth));
   const maxY = Math.max(...nodes.value.map((node) => node.position.y + NODE_HEIGHT));
   const width = maxX - minX + padding * 2;
   const height = maxY - minY + padding * 2;
@@ -185,9 +189,9 @@ function exportSvg() {
     const from = byId.get(edge.source);
     const to = byId.get(edge.target);
     if (!from || !to) return '';
-    const x1 = from.position.x + NODE_WIDTH / 2 + ox;
+    const x1 = from.position.x + props.nodeWidth / 2 + ox;
     const y1 = from.position.y + NODE_HEIGHT / 2 + oy;
-    const x2 = to.position.x + NODE_WIDTH / 2 + ox;
+    const x2 = to.position.x + props.nodeWidth / 2 + ox;
     const y2 = to.position.y + NODE_HEIGHT / 2 + oy;
     const label = edge.label
       ? `<text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 4}" text-anchor="middle" fill="#78350f" font-size="11" font-family="sans-serif">${escapeXml(edge.label)}</text>`
@@ -199,8 +203,8 @@ function exportSvg() {
     const x = node.position.x + ox;
     const y = node.position.y + oy;
     return [
-      `<rect x="${x}" y="${y}" width="${NODE_WIDTH}" height="${NODE_HEIGHT}" rx="10" fill="#fffbeb" stroke="${INFERRED}" stroke-width="1.5" stroke-dasharray="6 4" />`,
-      `<text x="${x + NODE_WIDTH / 2}" y="${y + NODE_HEIGHT / 2 + 4}" text-anchor="middle" fill="#451a03" font-size="13" font-weight="600" font-family="sans-serif">${escapeXml(node.label)}</text>`,
+      `<rect x="${x}" y="${y}" width="${props.nodeWidth}" height="${NODE_HEIGHT}" rx="10" fill="#fffbeb" stroke="${INFERRED}" stroke-width="1.5" stroke-dasharray="6 4" />`,
+      `<text x="${x + props.nodeWidth / 2}" y="${y + NODE_HEIGHT / 2 + 4}" text-anchor="middle" fill="#451a03" font-size="13" font-weight="600" font-family="sans-serif">${escapeXml(node.label)}</text>`,
     ].join('\n');
   }).join('\n');
 
@@ -217,7 +221,7 @@ function exportSvg() {
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = 'architecture.svg';
+  anchor.download = `${props.flowId.replace(/[^A-Za-z0-9_-]+/g, '-')}.svg`;
   anchor.click();
   URL.revokeObjectURL(url);
 }
@@ -225,7 +229,6 @@ function exportSvg() {
 
 <style lang="less" scoped>
 .arch-graph {
-  height: 560px;
   border: 1px solid var(--el-border-color);
   border-radius: 10px;
   overflow: hidden;

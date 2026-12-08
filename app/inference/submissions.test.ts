@@ -255,3 +255,47 @@ test('the number of components is limited', async () => {
   assert.deepEqual(result.accepted, ['server']);
   assert.match(result.rejected[0]?.problems.join(' ') ?? '', /at most 1 components/);
 });
+
+// ---- flows ----
+
+test('steps: need an accepted flow, a free position, and stay within the limits', async () => {
+  const flows = new Submissions({
+    idPrefix: 'flow',
+    section: 'flows',
+    kinds: ['flow', 'step'],
+    source,
+    limits: { maxFlows: 1, maxStepsPerFlow: 2 },
+  });
+  const entry = [{ file: 'src/server.ts', startLine: 4, endLine: 4, quote: 'export function startServer(port: number) {' }];
+  const call = [{ file: 'src/server.ts', startLine: 5, endLine: 5, quote: 'createRouter(openDatabase())' }];
+  const flow = { kind: 'flow', id: 'start', label: 'Start', text: 'Starts in main.', evidence: entry };
+  const step = (id: string, order: unknown, flowId = 'start') => ({ kind: 'step', id, flow: flowId, order, label: id, text: `${id}.`, evidence: call });
+  const problemsOf = (result: Awaited<ReturnType<typeof flows.submit>>, id: string) =>
+    result.rejected.find((item) => item.id === id)?.problems.join(' ') ?? '';
+
+  // Before its flow exists.
+  let result = await flows.submit({ claims: [step('early', 1)] }, 'run-1');
+  assert.match(problemsOf(result, 'early'), /flow must be the id of an accepted flow\. Accepted flows: none yet/);
+
+  result = await flows.submit({ claims: [flow, step('one', 1), step('again', 1), step('zero', 0), step('half', 1.5), step('text', '2'), step('other', 2, 'nope')] }, 'run-1');
+  assert.deepEqual(result.accepted, ['start', 'one']);
+  assert.deepEqual(result.totals, { flows: 1, steps: 1 });
+  assert.match(problemsOf(result, 'again'), /order 1 of flow "start" is already taken by step "one"/);
+  assert.match(problemsOf(result, 'zero'), /order must be a whole number from 1 to 2/);
+  assert.match(problemsOf(result, 'half'), /order must be a whole number/);
+  assert.match(problemsOf(result, 'text'), /order must be a whole number/);
+  assert.match(problemsOf(result, 'other'), /Accepted flows: start/);
+
+  result = await flows.submit(
+    { claims: [step('two', 2), step('three', 2), { ...flow, id: 'second' }, { kind: 'component', id: 'c', label: 'C', text: 'c.', evidence: entry }] },
+    'run-1',
+  );
+  assert.deepEqual(result.accepted, ['two']);
+  assert.match(problemsOf(result, 'three'), /A flow takes at most 2 steps/);
+  assert.match(problemsOf(result, 'second'), /The report takes at most 1 flows/);
+  assert.match(problemsOf(result, 'c'), /kind must be "flow" or "step"/);
+
+  const accepted = flows.acceptedItems();
+  assert.deepEqual(accepted.map((item) => [item.kind, item.id]), [['flow', 'start'], ['step', 'one'], ['step', 'two']]);
+  assert.ok(accepted.every((item) => item.claim.source === 'inferred' && item.claim.runId === 'run-1'));
+});

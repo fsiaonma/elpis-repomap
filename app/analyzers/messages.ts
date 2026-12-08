@@ -26,6 +26,12 @@ export interface Messages {
   agentProducedNothing(ended: AgentRunEnd, rejected: number, error?: string): string;
   /** What the architect agent is asked to do. Sent to the model. */
   architectTask(): string;
+  /** What the flow tracer agent is asked to do. Sent to the model. */
+  flowTracerTask(): string;
+  /** The flow tracer finished and submitted nothing: it found nowhere to start from. */
+  noEntryPoint(): string;
+  /** Flows were submitted, but none can be shown from its first step on. */
+  noCompleteFlow(incomplete: number, rejected: number): string;
 }
 
 const en: Messages = {
@@ -72,6 +78,16 @@ const en: Messages = {
   architectTask() {
     return 'Work out the architecture of this repository and submit it with submit-claims. Write every label and text in English.';
   },
+  flowTracerTask() {
+    return 'Trace the core flows of this repository from their entry points and submit them with submit-flow. Write every label and text in English.';
+  },
+  noEntryPoint() {
+    return 'The model that read this repository found no entry point to trace a flow from: no route, command, event handler, main function or exported operation with steps to follow. That is the model\'s judgement, not a checked fact; the replay of its run shows what it looked at.';
+  },
+  noCompleteFlow(incomplete, rejected) {
+    const flows = `${incomplete} ${incomplete === 1 ? 'flow was' : 'flows were'} submitted, but ${incomplete === 1 ? 'its' : 'their'} first step, or all but one step, did not pass the check.`;
+    return `${flows} A flow is only shown from its entry point on.${rejected > 0 ? ` ${rejected} submitted ${rejected === 1 ? 'claim was' : 'claims were'} rejected.` : ''}`;
+  },
 };
 
 const zh: Messages = {
@@ -117,6 +133,15 @@ const zh: Messages = {
   },
   architectTask() {
     return 'Work out the architecture of this repository and submit it with submit-claims. Write every label and text in Simplified Chinese (简体中文); keep ids in English.';
+  },
+  flowTracerTask() {
+    return 'Trace the core flows of this repository from their entry points and submit them with submit-flow. Write every label and text in Simplified Chinese (简体中文); keep ids in English.';
+  },
+  noEntryPoint() {
+    return '阅读这个仓库的模型没有找到可以开始追踪的入口：没有路由、命令、事件处理、主函数，也没有包含多个步骤的对外操作。这是模型的判断，不是经过校验的事实；它看过哪些内容，可以在运行回放里查看。';
+  },
+  noCompleteFlow(incomplete, rejected) {
+    return `模型提交了 ${incomplete} 条流程，但它们的第一步没有通过校验，或者通过校验的步骤不足两步。流程只从入口开始展示。${rejected > 0 ? `有 ${rejected} 条提交的结论被拒绝。` : ''}`;
   },
 };
 

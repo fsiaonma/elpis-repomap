@@ -88,6 +88,14 @@
             </template>
           </section>
 
+          <section class="section">
+            <h2>
+              Core business flows
+              <span v-if="report.sections.flows.status === 'ready'" class="source-tag" data-source="inferred">inferred</span>
+            </h2>
+            <flows-section ref="flowsRef" :report="report" @select="onSelect" />
+          </section>
+
           <section class="section muted" v-for="key in laterSections" :key="key">
             <h2>{{ sectionTitles[key] }}</h2>
             <p class="unavailable">{{ report.sections[key]?.reason || 'Not available yet.' }}</p>
@@ -117,6 +125,7 @@ import $curl from '$elpisCommon/curl.js';
 import ArchitectureSection from './architecture-section.vue';
 import DepGraph from './dep-graph.vue';
 import EvidencePanel from './evidence-panel.vue';
+import FlowsSection from './flows-section.vue';
 import StackSection from './stack-section.vue';
 import StructureSection from './structure-section.vue';
 
@@ -130,12 +139,12 @@ const selection = ref(null);
 let timer = null;
 
 const architectureRef = ref(null);
+const flowsRef = ref(null);
 // Used by verification scripts to select a node or an edge without a mouse.
-defineExpose({ architectureRef });
+defineExpose({ architectureRef, flowsRef });
 
-const laterSections = ['flows', 'setup'];
+const laterSections = ['setup'];
 const sectionTitles = {
-  flows: 'Core business flows',
   setup: 'Setup guide',
 };
 

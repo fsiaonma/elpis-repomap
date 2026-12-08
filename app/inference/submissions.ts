@@ -13,7 +13,18 @@ import { EvidenceLimits, EvidenceSource, validateClaims } from '../evidence/vali
  * submitted again under the same id a limited number of times.
  */
 
-export type SubmittedKind = 'component' | 'relation';
+/**
+ * Architecture: `component` and `relation` (between two accepted components).
+ * Flows: `flow` (what it is and where it starts) and `step` (one step of an accepted flow).
+ */
+export type SubmittedKind = 'component' | 'relation' | 'flow' | 'step';
+
+const KIND_TOTALS: Record<SubmittedKind, string> = {
+  component: 'components',
+  relation: 'relations',
+  flow: 'flows',
+  step: 'steps',
+};
 
 export interface AcceptedComponent {
   kind: 'component';
@@ -32,13 +43,34 @@ export interface AcceptedRelation {
   claim: Claim;
 }
 
-export type AcceptedItem = AcceptedComponent | AcceptedRelation;
+export interface AcceptedFlow {
+  kind: 'flow';
+  id: string;
+  /** Title of the flow. */
+  label: string;
+  claim: Claim;
+}
+
+export interface AcceptedStep {
+  kind: 'step';
+  id: string;
+  /** Id of the flow the step belongs to. */
+  flow: string;
+  /** Position in the flow, from 1. */
+  order: number;
+  label: string;
+  claim: Claim;
+}
+
+export type AcceptedItem = AcceptedComponent | AcceptedRelation | AcceptedFlow | AcceptedStep;
 
 export interface SubmissionLimits {
   /** Times one claim may be submitted, the first one included. */
   maxAttempts: number;
   maxComponents: number;
   maxRelations: number;
+  maxFlows: number;
+  maxStepsPerFlow: number;
   /** Evidence entries per claim. */
   maxEvidence: number;
   /** Claims per call. */
@@ -49,6 +81,8 @@ export const DEFAULT_SUBMISSION_LIMITS: SubmissionLimits = {
   maxAttempts: 3,
   maxComponents: 20,
   maxRelations: 40,
+  maxFlows: 5,
+  maxStepsPerFlow: 12,
   maxEvidence: 5,
   maxBatch: 40,
 };
@@ -62,6 +96,8 @@ export interface SubmissionOptions {
   /** Put before the model's ids, so they cannot collide with ids of other parts of the report. */
   idPrefix: string;
   section: SectionKey;
+  /** The kinds of claim this part of the report takes. Components and relations when not given. */
+  kinds?: readonly SubmittedKind[];
   source: EvidenceSource;
   evidenceLimits?: Partial<EvidenceLimits>;
   limits?: Partial<SubmissionLimits>;
@@ -71,7 +107,8 @@ export interface SubmissionOptions {
 export interface SubmitResult {
   accepted: string[];
   rejected: { id?: string; problems: string[]; attemptsLeft?: number }[];
-  totals: { components: number; relations: number };
+  /** Accepted so far, by kind: `components` and `relations`, or `flows` and `steps`. */
+  totals: Record<string, number>;
   note?: string;
 }
 
@@ -82,6 +119,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** The claims one agent has submitted during one analysis. */
 export class Submissions {
   private readonly limits: SubmissionLimits;
+  private readonly kinds: readonly SubmittedKind[];
   private readonly accepted = new Map<string, AcceptedItem>();
   private readonly attempts = new Map<string, number>();
   /** The latest rejection of each id that has not been accepted. */
@@ -93,6 +131,7 @@ export class Submissions {
 
   constructor(private readonly options: SubmissionOptions) {
     this.limits = { ...DEFAULT_SUBMISSION_LIMITS, ...options.limits };
+    this.kinds = options.kinds ?? ['component', 'relation'];
   }
 
   /** Check a batch and record the outcome. `input` is what the model sent, untrusted. */
@@ -113,11 +152,9 @@ export class Submissions {
       return result;
     }
 
-    // Components first, so that a relation may refer to one from the same call.
-    const ordered = [
-      ...items.filter((item) => isRecord(item) && item.kind === 'component'),
-      ...items.filter((item) => !isRecord(item) || item.kind !== 'component'),
-    ];
+    // Components and flows first, so that a relation or a step may refer to one from the same call.
+    const first = (item: unknown): boolean => isRecord(item) && (item.kind === 'component' || item.kind === 'flow');
+    const ordered = [...items.filter(first), ...items.filter((item) => !first(item))];
     for (const item of ordered) {
       await this.submitOne(item, runId, result);
     }
@@ -187,13 +224,22 @@ export class Submissions {
 
     const problems: Rejection[] = [];
     const kind = item.kind;
-    if (kind !== 'component' && kind !== 'relation') {
-      problems.push({ code: 'MALFORMED', message: 'kind must be "component" or "relation".' });
+    if (!this.kinds.includes(kind as SubmittedKind)) {
+      problems.push({
+        code: 'MALFORMED',
+        message: `kind must be ${this.kinds.map((name) => `"${name}"`).join(' or ')}.`,
+      });
     }
 
     const label = typeof item.label === 'string' ? item.label.trim() : '';
     if (kind === 'component' && label === '') {
       problems.push({ code: 'MALFORMED', message: 'label is required for a component: its name as shown in the diagram.' });
+    }
+    if (kind === 'flow' && label === '') {
+      problems.push({ code: 'MALFORMED', message: 'label is required for a flow: its title.' });
+    }
+    if (kind === 'step' && label === '') {
+      problems.push({ code: 'MALFORMED', message: 'label is required for a step: a few words shown in its box.' });
     }
     if (label.length > MAX_LABEL_LENGTH) {
       problems.push({ code: 'MALFORMED', message: `label is too long; the limit is ${MAX_LABEL_LENGTH} characters.` });
@@ -232,6 +278,36 @@ export class Submissions {
       }
     } else if (kind === 'component' && this.count('component') >= this.limits.maxComponents) {
       problems.push({ code: 'LIMIT_REACHED', message: `The report takes at most ${this.limits.maxComponents} components.` });
+    } else if (kind === 'flow' && this.count('flow') >= this.limits.maxFlows) {
+      problems.push({ code: 'LIMIT_REACHED', message: `The report takes at most ${this.limits.maxFlows} flows.` });
+    }
+
+    let flow = '';
+    let order = 0;
+    if (kind === 'step') {
+      flow = typeof item.flow === 'string' ? item.flow.trim() : '';
+      order = typeof item.order === 'number' ? item.order : Number.NaN;
+      const siblings = this.stepsOf(flow);
+      if (this.accepted.get(flow)?.kind !== 'flow') {
+        const flows = [...this.accepted.values()].filter((entry) => entry.kind === 'flow').map((entry) => entry.id);
+        problems.push({
+          code: 'ENDPOINT_NOT_FOUND',
+          message: `flow must be the id of an accepted flow. Accepted flows: ${flows.join(', ') || 'none yet'}.`,
+        });
+      } else if (siblings.length >= this.limits.maxStepsPerFlow) {
+        problems.push({ code: 'LIMIT_REACHED', message: `A flow takes at most ${this.limits.maxStepsPerFlow} steps.` });
+      }
+      if (!Number.isInteger(order) || order < 1 || order > this.limits.maxStepsPerFlow) {
+        problems.push({
+          code: 'MALFORMED',
+          message: `order must be a whole number from 1 to ${this.limits.maxStepsPerFlow}: the position of the step in its flow.`,
+        });
+      } else {
+        const taken = siblings.find((step) => step.order === order);
+        if (taken) {
+          problems.push({ code: 'MALFORMED', message: `order ${order} of flow "${flow}" is already taken by step "${taken.id}".` });
+        }
+      }
     }
 
     // Built from known fields only. Whatever the model wrote in `source` or `runId` is not used.
@@ -253,8 +329,10 @@ export class Submissions {
     }
 
     this.pending.delete(id);
-    if (kind === 'component') {
+    if (kind === 'component' || kind === 'flow') {
       this.accepted.set(id, { kind, id, label, claim });
+    } else if (kind === 'step') {
+      this.accepted.set(id, { kind, id, flow, order, label, claim });
     } else {
       this.accepted.set(id, { kind: 'relation', id, from, to, ...(label !== '' ? { label } : {}), claim });
     }
@@ -279,8 +357,12 @@ export class Submissions {
     return [...this.accepted.values()].filter((item) => item.kind === 'component').map((item) => item.id);
   }
 
+  private stepsOf(flow: string): AcceptedStep[] {
+    return [...this.accepted.values()].filter((item): item is AcceptedStep => item.kind === 'step' && item.flow === flow);
+  }
+
   private totals(): SubmitResult['totals'] {
-    return { components: this.count('component'), relations: this.count('relation') };
+    return Object.fromEntries(this.kinds.map((kind) => [KIND_TOTALS[kind], this.count(kind)]));
   }
 
   /** Accepted items, in the order they were accepted. */

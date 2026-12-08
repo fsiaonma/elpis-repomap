@@ -4,10 +4,11 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { after, afterEach, before, test } from 'node:test';
 import type { ConfigService } from '@fsiaonma/elpis/nest';
-import type { ArchitectureData } from '../../evidence/types';
+import type { ArchitectureData, FlowsData } from '../../evidence/types';
 import { RepoError } from '../../repo/errors';
 import readFile from '../../skills/read-file.skill';
 import submitClaims from '../../skills/submit-claims.skill';
+import submitFlow from '../../skills/submit-flow.skill';
 import { AgentRunner, AgentRunOutcome, AgentRunRequest } from './agent-runner';
 import { AnalysisService } from './analysis.service';
 import { AnalysisMeta, AnalysisStore } from './analysis.store';
@@ -210,12 +211,16 @@ test('ids that are not analysis ids never reach the file system', async () => {
  * Stands in for the model: runs a script that calls the real skills the way
  * elpis does, with the run context the pipeline passed.
  */
+type Script = (call: (skill: typeof readFile, input: unknown) => Promise<unknown>) => Promise<Partial<AgentRunOutcome>>;
+
 class ScriptedRunner extends AgentRunner {
   readonly requests: AgentRunRequest[] = [];
 
   constructor(
-    private readonly script: (call: (skill: typeof readFile, input: unknown) => Promise<unknown>) => Promise<Partial<AgentRunOutcome>>,
+    private readonly script: Script,
     private readonly ready = true,
+    /** What the flow tracer does. By default it looks and submits nothing. */
+    private readonly flowScript: Script = async () => ({}),
   ) {
     super();
   }
@@ -226,8 +231,9 @@ class ScriptedRunner extends AgentRunner {
 
   async run(request: AgentRunRequest): Promise<AgentRunOutcome> {
     this.requests.push(request);
-    const ctx = { runId: 'run-42', agentName: request.agent, context: request.context };
-    const result = await this.script((skill, input) => skill.execute(input, ctx));
+    const flows = request.agent === 'flow-tracer';
+    const ctx = { runId: flows ? 'run-43' : 'run-42', agentName: request.agent, context: request.context };
+    const result = await (flows ? this.flowScript : this.script)((skill, input) => skill.execute(input, ctx));
     return { ended: 'completed', durationMs: 5, modelCalls: 3, skillCalls: 4, ...result };
   }
 }
@@ -283,7 +289,7 @@ test('with a model, the report gets an architecture graph in which every node an
   assert.deepEqual(settled.claims, { static: 1, inferred: 3, verified: 0, rejected: 1 });
 
   // The model is told what to do, and nothing about the repository: it has to read it.
-  assert.equal(runner.requests.length, 1);
+  assert.deepEqual(runner.requests.map((request) => request.agent), ['architect', 'flow-tracer']);
   assert.equal(runner.requests[0]?.agent, 'architect');
   assert.deepEqual(runner.requests[0]?.context, { analysisId: created.id });
   assert.ok(!runner.requests[0]?.input.includes(project));
@@ -463,4 +469,179 @@ test('limits from the configuration reach the skills', async () => {
 
   assert.equal((seen[0] as { endLine: number }).endLine, 1);
   assert.match(JSON.stringify(seen[1]), /cites 2 lines; the limit is 1/);
+});
+
+// ---- flows ----
+
+const quoteA = [{ file: 'a.ts', startLine: 2, endLine: 2, quote: 'export const a = b;' }];
+const quoteImport = [{ file: 'a.ts', startLine: 1, endLine: 1, quote: "import { b } from './b';" }];
+const quoteB = [{ file: 'b.ts', startLine: 1, endLine: 1, quote: 'export const b = 1;' }];
+const flowA = { kind: 'flow', id: 'load', label: 'Load a', text: 'Starts where a is exported.', evidence: quoteA };
+const step = (id: string, order: number, evidence: unknown) => ({
+  kind: 'step',
+  id,
+  flow: 'load',
+  order,
+  label: `Step ${id}`,
+  text: `What happens in ${id}.`,
+  evidence,
+});
+const invented = [{ file: 'b.ts', startLine: 1, endLine: 1, quote: 'await database.save(b);' }];
+
+async function reportWithFlows(flowScript: Script) {
+  process.env.IP = '127.0.0.1';
+  const runner = new ScriptedRunner(async () => ({ runId: 'run-42' }), true, flowScript);
+  const { store, service } = setup({}, runner);
+  const created = await service.create(project);
+  const settled = await waitUntilSettled(store, created.id);
+  assert.equal(settled.status, 'done');
+  const report = await store.getReport(created.id);
+  assert.ok(report);
+  return { report, runner, settled };
+}
+
+test('a traced flow starts at its entry, and every step and arrow has checked evidence', async () => {
+  const { report, runner, settled } = await reportWithFlows(async (call) => {
+    // Steps before their flow in the same call, and out of order: both are sorted out.
+    await call(submitFlow, {
+      claims: [step('use', 2, quoteImport), step('entry', 1, quoteA), flowA, step('define', 3, quoteB), step('store', 4, invented)],
+    });
+    return { runId: 'run-43', usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 } };
+  });
+
+  assert.equal(runner.requests[1]?.agent, 'flow-tracer');
+  assert.match(runner.requests[1]?.input ?? '', /Trace the core flows/);
+
+  const section = report.sections.flows;
+  assert.equal(section.status, 'ready');
+  const data = section.data as FlowsData;
+  assert.deepEqual(data.flows, [{ id: 'load', graphId: 'flow:load', title: 'Load a', claimId: 'flow:load', steps: 3, gaps: 0 }]);
+  assert.equal(data.incomplete, 0);
+  assert.deepEqual(data.submissions, { submitted: 5, accepted: 4, rejected: 1, corrected: 0 });
+  assert.equal(data.run.agent, 'flow-tracer');
+  assert.equal(data.run.runId, 'run-43');
+
+  const graph = report.graphs.find((candidate) => candidate.id === 'flow:load');
+  assert.ok(graph);
+  assert.equal(graph.kind, 'flow');
+  assert.deepEqual(graph.nodes.map((node) => node.label), ['1. Step entry', '2. Step use', '3. Step define']);
+  // An arrow rests on the claim of the step it points to.
+  assert.deepEqual(
+    graph.edges.map((edge) => [edge.from, edge.to, edge.claimId]),
+    [
+      ['s:load:entry', 's:load:use', 'flow:use'],
+      ['s:load:use', 's:load:define', 'flow:define'],
+    ],
+  );
+
+  const claims = new Map(report.claims.map((claim) => [claim.id, claim]));
+  for (const claimId of ['flow:load', ...graph.nodes.map((node) => node.claimId), ...graph.edges.map((edge) => edge.claimId)]) {
+    const claim = claims.get(claimId ?? '');
+    assert.ok(claim, `claim ${claimId} is in the report`);
+    assert.equal(claim.source, 'inferred');
+    assert.equal(claim.runId, 'run-43');
+    for (const evidence of claim.evidence) {
+      assert.ok(
+        report.snippets.some(
+          (snippet) =>
+            snippet.file === evidence.file &&
+            snippet.startLine <= (evidence.startLine ?? 0) &&
+            snippet.endLine >= (evidence.endLine ?? 0),
+        ),
+        `the code of ${claimId} is embedded`,
+      );
+    }
+  }
+
+  // The invented step is nowhere in the report as a fact, and is counted.
+  assert.ok(!claims.has('flow:store'));
+  assert.deepEqual(
+    report.rejected.map((item) => [item.id, item.section, item.reasons[0]?.code]),
+    [['flow:store', 'flows', 'QUOTE_MISMATCH']],
+  );
+  assert.equal(report.stats.rejected, 1);
+  assert.equal(settled.claims?.rejected, 1);
+  assert.deepEqual(report.stats.usage, { inputTokens: 10, outputTokens: 5, totalTokens: 15 });
+});
+
+test('no arrow is drawn across a step that was rejected', async () => {
+  const { report } = await reportWithFlows(async (call) => {
+    await call(submitFlow, { claims: [flowA, step('entry', 1, quoteA), step('made-up', 2, invented), step('define', 3, quoteB)] });
+    return { runId: 'run-43' };
+  });
+
+  const data = report.sections.flows.data as FlowsData;
+  assert.equal(data.flows[0]?.steps, 2);
+  assert.equal(data.flows[0]?.gaps, 1);
+  const graph = report.graphs.find((candidate) => candidate.id === 'flow:load');
+  assert.deepEqual(graph?.nodes.map((node) => node.label), ['1. Step entry', '3. Step define']);
+  assert.deepEqual(graph?.edges, []);
+});
+
+test('a flow whose first step was rejected is not shown, and the part says why', async () => {
+  const { report } = await reportWithFlows(async (call) => {
+    await call(submitFlow, { claims: [flowA, step('entry', 1, invented), step('use', 2, quoteImport), step('define', 3, quoteB)] });
+    return { runId: 'run-43' };
+  });
+
+  const section = report.sections.flows;
+  assert.equal(section.status, 'failed');
+  assert.match(section.reason ?? '', /1 flow was submitted, but its first step/);
+  assert.match(section.reason ?? '', /1 submitted claim was rejected/);
+  assert.deepEqual(section.graphIds, []);
+  assert.deepEqual(section.claimIds, []);
+  assert.ok(!report.graphs.some((graph) => graph.kind === 'flow'));
+  assert.ok(!report.claims.some((claim) => claim.id.startsWith('flow:')), 'none of its claims is in the report');
+  assert.equal((section.data as FlowsData).incomplete, 1);
+});
+
+test('a repository with nothing to trace gets a stated reason, not a flow', async () => {
+  const { report } = await reportWithFlows(async (call) => {
+    await call(readFile, { path: 'a.ts' });
+    return { runId: 'run-43' };
+  });
+
+  const section = report.sections.flows;
+  assert.equal(section.status, 'unavailable');
+  assert.match(section.reason ?? '', /found no entry point/);
+  assert.match(section.reason ?? '', /judgement, not a checked fact/);
+  assert.deepEqual(section.graphIds, []);
+  assert.ok(!report.graphs.some((graph) => graph.kind === 'flow'));
+  assert.equal(report.stats.claims.inferred, 0);
+  // The run that looked can still be replayed.
+  assert.equal((section.data as FlowsData).run.runId, 'run-43');
+});
+
+test('a flow tracer that fails leaves the architecture standing', async () => {
+  process.env.IP = '127.0.0.1';
+  const runner = new ScriptedRunner(
+    async (call) => {
+      await call(submitClaims, { claims: [componentA, componentB, aImportsB] });
+      return { runId: 'run-42' };
+    },
+    true,
+    async () => ({ ended: 'error', error: '429 quota exceeded' }),
+  );
+  const { store, service } = setup({}, runner);
+  const created = await service.create(project);
+  await waitUntilSettled(store, created.id);
+  const report = await store.getReport(created.id);
+  assert.ok(report);
+
+  assert.equal(report.sections.architecture.status, 'ready');
+  assert.equal(report.sections.flows.status, 'failed');
+  assert.match(report.sections.flows.reason ?? '', /The model run failed: 429 quota exceeded/);
+  assert.equal(report.stats.claims.inferred, 3);
+});
+
+test('each agent can only submit its own kinds of claim', async () => {
+  const answers: unknown[] = [];
+  const { report } = await reportWithFlows(async (call) => {
+    answers.push(await call(submitFlow, { claims: [componentA] }));
+    return { runId: 'run-43' };
+  });
+
+  assert.match(JSON.stringify(answers[0]), /kind must be \\"flow\\" or \\"step\\"/);
+  assert.equal(report.sections.flows.status, 'failed');
+  assert.ok(!report.claims.some((claim) => claim.source === 'inferred'));
 });

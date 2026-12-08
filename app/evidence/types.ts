@@ -331,12 +331,36 @@ export interface ArchitectureData {
   submissions: SubmissionStats;
 }
 
+/** One traced flow. Its graph has a node for each step, in order. */
+export interface FlowInfo {
+  /** The id the model chose. */
+  id: string;
+  graphId: string;
+  title: string;
+  /** The claim that says what the flow is and where it starts. */
+  claimId: string;
+  steps: number;
+  /**
+   * Places where a step in between was not accepted. No arrow is drawn
+   * across them: nothing checked says the two steps follow each other.
+   */
+  gaps: number;
+}
+
+export interface FlowsData {
+  flows: FlowInfo[];
+  /** Flows left out because their first step, or all but one step, did not pass the check. */
+  incomplete: number;
+  run: AgentRunInfo;
+  submissions: SubmissionStats;
+}
+
 export interface ReportSections {
   stack: ReportSection<StackData>;
   structure: ReportSection<StructureData>;
   architecture: ReportSection<ArchitectureData>;
   dependencies: ReportSection<DependenciesData>;
-  flows: ReportSection;
+  flows: ReportSection<FlowsData>;
   setup: ReportSection;
 }
 

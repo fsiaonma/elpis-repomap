@@ -3,7 +3,7 @@ import type { EvidenceLimits } from '../evidence/validator';
 import type { SnapshotReader } from '../repo/snapshot-reader';
 import type { StaticFacts } from './facts';
 import { buildDirectoryIndex, DEFAULT_READING_LIMITS, DirectoryIndex, ReadingLimits } from './reading';
-import { SubmissionLimits, Submissions } from './submissions';
+import { SubmissionLimits, Submissions, SubmittedKind } from './submissions';
 
 /**
  * What the skills need to know about the analysis they are called for.
@@ -16,8 +16,9 @@ import { SubmissionLimits, Submissions } from './submissions';
  */
 
 /** Which part of the report each agent writes, and the prefix of its claim ids. */
-const AGENT_SECTIONS: Record<string, { section: SectionKey; idPrefix: string }> = {
-  architect: { section: 'architecture', idPrefix: 'arch' },
+const AGENT_SECTIONS: Record<string, { section: SectionKey; idPrefix: string; kinds: readonly SubmittedKind[] }> = {
+  architect: { section: 'architecture', idPrefix: 'arch', kinds: ['component', 'relation'] },
+  'flow-tracer': { section: 'flows', idPrefix: 'flow', kinds: ['flow', 'step'] },
 };
 
 export interface SessionInit {
@@ -59,6 +60,7 @@ export class AnalysisSession {
       submissions = new Submissions({
         idPrefix: target.idPrefix,
         section: target.section,
+        kinds: target.kinds,
         source: this.snapshot,
         evidenceLimits: this.init.evidence,
         limits: this.init.submissions,
