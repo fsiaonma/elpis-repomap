@@ -29,6 +29,8 @@ export interface SnapshotReader {
   readonly manifest: SnapshotManifest;
   /** The manifest entry for a path, or undefined when the snapshot has no such file. */
   file(relativePath: string): SnapshotFile | undefined;
+  /** Whether the snapshot has files below this path. */
+  isDirectory(relativePath: string): boolean;
   /** The lines of a text file. Rejects for any path that is not a text file of this snapshot. */
   readLines(relativePath: string): Promise<string[]>;
 }
@@ -49,14 +51,25 @@ export async function openSnapshot(snapshotDir: string): Promise<SnapshotReader>
   }
 
   const byPath = new Map<string, SnapshotFile>();
+  const directories = new Set<string>();
   for (const file of manifest.files) {
     byPath.set(file.path, file);
+    let slash = file.path.lastIndexOf('/');
+    while (slash > 0) {
+      const directory = file.path.slice(0, slash);
+      if (directories.has(directory)) {
+        break;
+      }
+      directories.add(directory);
+      slash = directory.lastIndexOf('/');
+    }
   }
   const filesDir = path.join(snapshotDir, SNAPSHOT_FILES_DIR);
 
   return {
     manifest,
     file: (relativePath) => byPath.get(relativePath),
+    isDirectory: (relativePath) => directories.has(relativePath),
     async readLines(relativePath) {
       const entry = byPath.get(relativePath);
       if (!entry || entry.kind !== 'text') {

@@ -17,12 +17,12 @@
     "dev:web": "node ./build.js --dev"
   },
   "dependencies": {
-    "@fsiaonma/elpis": "^2.0.0"
+    "@fsiaonma/elpis": "^2.0.0",
+    "typescript": "^6.0.3"
   },
   "devDependencies": {
     "@types/node": "^22",
     "concurrently": "^9.2.1",
-    "nodemon": "^3.1.9",
-    "typescript": "^6"
+    "nodemon": "^3.1.9"
   }
 }

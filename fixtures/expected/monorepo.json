@@ -1,0 +1,1130 @@
+{
+  "sections": {
+    "stack": {
+      "status": "ready",
+      "claimIds": [
+        "stack-typescript",
+        "stack-fastapi",
+        "stack-nextjs",
+        "stack-react",
+        "stack-pytest",
+        "stack-ruff",
+        "stack-pip",
+        "stack-workspaces",
+        "stack-turborepo",
+        "stack-redis",
+        "stack-sqlalchemy",
+        "stack-pydantic",
+        "stack-uvicorn",
+        "stack-express"
+      ],
+      "graphIds": [],
+      "data": {
+        "languages": [
+          {
+            "name": "JSON",
+            "type": "data",
+            "files": 8,
+            "lines": 73,
+            "bytes": 1179,
+            "share": 0
+          },
+          {
+            "name": "TypeScript",
+            "type": "programming",
+            "files": 6,
+            "lines": 31,
+            "bytes": 813,
+            "share": 0.6889
+          },
+          {
+            "name": "TOML",
+            "type": "data",
+            "files": 1,
+            "lines": 13,
+            "bytes": 187,
+            "share": 0
+          },
+          {
+            "name": "Python",
+            "type": "programming",
+            "files": 1,
+            "lines": 8,
+            "bytes": 127,
+            "share": 0.1778
+          },
+          {
+            "name": "JavaScript",
+            "type": "programming",
+            "files": 1,
+            "lines": 6,
+            "bytes": 174,
+            "share": 0.1333
+          },
+          {
+            "name": "Text",
+            "type": "prose",
+            "files": 1,
+            "lines": 5,
+            "bytes": 151,
+            "share": 0
+          }
+        ],
+        "items": [
+          {
+            "id": "typescript",
+            "name": "TypeScript",
+            "category": "language",
+            "scope": "primary",
+            "locations": 2,
+            "claimId": "stack-typescript",
+            "version": "^5.4.0"
+          },
+          {
+            "id": "fastapi",
+            "name": "FastAPI",
+            "category": "framework",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-fastapi",
+            "version": "==0.110.0"
+          },
+          {
+            "id": "nextjs",
+            "name": "Next.js",
+            "category": "framework",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-nextjs",
+            "version": "^14.2.0"
+          },
+          {
+            "id": "react",
+            "name": "React",
+            "category": "framework",
+            "scope": "primary",
+            "locations": 2,
+            "claimId": "stack-react",
+            "version": "^18.3.0"
+          },
+          {
+            "id": "pytest",
+            "name": "pytest",
+            "category": "test",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-pytest",
+            "version": ">=8"
+          },
+          {
+            "id": "ruff",
+            "name": "Ruff",
+            "category": "lint",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-ruff"
+          },
+          {
+            "id": "pip",
+            "name": "pip",
+            "category": "package-manager",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-pip"
+          },
+          {
+            "id": "workspaces",
+            "name": "package.json workspaces",
+            "category": "monorepo",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-workspaces"
+          },
+          {
+            "id": "turborepo",
+            "name": "Turborepo",
+            "category": "monorepo",
+            "scope": "primary",
+            "locations": 2,
+            "claimId": "stack-turborepo",
+            "version": "^2.0.0"
+          },
+          {
+            "id": "redis",
+            "name": "Redis",
+            "category": "database",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-redis"
+          },
+          {
+            "id": "sqlalchemy",
+            "name": "SQLAlchemy",
+            "category": "database",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-sqlalchemy",
+            "version": ">=2.0,<3"
+          },
+          {
+            "id": "pydantic",
+            "name": "Pydantic",
+            "category": "api",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-pydantic",
+            "version": ">=2"
+          },
+          {
+            "id": "uvicorn",
+            "name": "Uvicorn",
+            "category": "infra",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-uvicorn",
+            "version": ">=0.29"
+          },
+          {
+            "id": "express",
+            "name": "Express",
+            "category": "framework",
+            "scope": "auxiliary",
+            "locations": 1,
+            "claimId": "stack-express",
+            "version": "^4.19.0"
+          }
+        ],
+        "manifests": [
+          {
+            "file": "package.json",
+            "ecosystem": "npm",
+            "name": "acme"
+          },
+          {
+            "file": "apps/web/package.json",
+            "ecosystem": "npm",
+            "name": "web"
+          },
+          {
+            "file": "packages/shared/package.json",
+            "ecosystem": "npm",
+            "name": "@acme/shared"
+          },
+          {
+            "file": "packages/ui/package.json",
+            "ecosystem": "npm",
+            "name": "@acme/ui"
+          },
+          {
+            "file": "services/worker/pyproject.toml",
+            "ecosystem": "python",
+            "name": "worker"
+          },
+          {
+            "file": "services/worker/requirements.txt",
+            "ecosystem": "python"
+          },
+          {
+            "file": "examples/demo/package.json",
+            "ecosystem": "npm",
+            "name": "demo"
+          }
+        ],
+        "manifestCount": 7
+      }
+    },
+    "structure": {
+      "status": "ready",
+      "claimIds": [],
+      "graphIds": [],
+      "data": {
+        "root": {
+          "name": "",
+          "path": "",
+          "type": "directory",
+          "files": 18,
+          "lines": 136,
+          "children": [
+            {
+              "name": "apps",
+              "path": "apps",
+              "type": "directory",
+              "files": 4,
+              "lines": 36,
+              "children": [
+                {
+                  "name": "web",
+                  "path": "apps/web",
+                  "type": "directory",
+                  "files": 4,
+                  "lines": 36,
+                  "children": [
+                    {
+                      "name": "lib",
+                      "path": "apps/web/lib",
+                      "type": "directory",
+                      "files": 1,
+                      "lines": 3,
+                      "children": [
+                        {
+                          "name": "format.ts",
+                          "path": "apps/web/lib/format.ts",
+                          "type": "file",
+                          "lines": 3,
+                          "language": "TypeScript"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "pages",
+                      "path": "apps/web/pages",
+                      "type": "directory",
+                      "files": 1,
+                      "lines": 17,
+                      "children": [
+                        {
+                          "name": "index.tsx",
+                          "path": "apps/web/pages/index.tsx",
+                          "type": "file",
+                          "lines": 17,
+                          "language": "TypeScript"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "package.json",
+                      "path": "apps/web/package.json",
+                      "type": "file",
+                      "lines": 10,
+                      "language": "JSON"
+                    },
+                    {
+                      "name": "tsconfig.json",
+                      "path": "apps/web/tsconfig.json",
+                      "type": "file",
+                      "lines": 6,
+                      "language": "JSON"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "examples",
+              "path": "examples",
+              "type": "directory",
+              "files": 2,
+              "lines": 14,
+              "children": [
+                {
+                  "name": "demo",
+                  "path": "examples/demo",
+                  "type": "directory",
+                  "files": 2,
+                  "lines": 14,
+                  "children": [
+                    {
+                      "name": "index.js",
+                      "path": "examples/demo/index.js",
+                      "type": "file",
+                      "lines": 6,
+                      "language": "JavaScript"
+                    },
+                    {
+                      "name": "package.json",
+                      "path": "examples/demo/package.json",
+                      "type": "file",
+                      "lines": 8,
+                      "language": "JSON"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "packages",
+              "path": "packages",
+              "type": "directory",
+              "files": 6,
+              "lines": 34,
+              "children": [
+                {
+                  "name": "shared",
+                  "path": "packages/shared",
+                  "type": "directory",
+                  "files": 3,
+                  "lines": 10,
+                  "children": [
+                    {
+                      "name": "src",
+                      "path": "packages/shared/src",
+                      "type": "directory",
+                      "files": 2,
+                      "lines": 4,
+                      "children": [
+                        {
+                          "name": "index.ts",
+                          "path": "packages/shared/src/index.ts",
+                          "type": "file",
+                          "lines": 1,
+                          "language": "TypeScript"
+                        },
+                        {
+                          "name": "math.ts",
+                          "path": "packages/shared/src/math.ts",
+                          "type": "file",
+                          "lines": 3,
+                          "language": "TypeScript"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "package.json",
+                      "path": "packages/shared/package.json",
+                      "type": "file",
+                      "lines": 6,
+                      "language": "JSON"
+                    }
+                  ]
+                },
+                {
+                  "name": "ui",
+                  "path": "packages/ui",
+                  "type": "directory",
+                  "files": 3,
+                  "lines": 24,
+                  "children": [
+                    {
+                      "name": "src",
+                      "path": "packages/ui/src",
+                      "type": "directory",
+                      "files": 2,
+                      "lines": 7,
+                      "children": [
+                        {
+                          "name": "button.tsx",
+                          "path": "packages/ui/src/button.tsx",
+                          "type": "file",
+                          "lines": 6,
+                          "language": "TypeScript"
+                        },
+                        {
+                          "name": "index.ts",
+                          "path": "packages/ui/src/index.ts",
+                          "type": "file",
+                          "lines": 1,
+                          "language": "TypeScript"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "package.json",
+                      "path": "packages/ui/package.json",
+                      "type": "file",
+                      "lines": 17,
+                      "language": "JSON"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "services",
+              "path": "services",
+              "type": "directory",
+              "files": 3,
+              "lines": 26,
+              "children": [
+                {
+                  "name": "worker",
+                  "path": "services/worker",
+                  "type": "directory",
+                  "files": 3,
+                  "lines": 26,
+                  "children": [
+                    {
+                      "name": "main.py",
+                      "path": "services/worker/main.py",
+                      "type": "file",
+                      "lines": 8,
+                      "language": "Python"
+                    },
+                    {
+                      "name": "pyproject.toml",
+                      "path": "services/worker/pyproject.toml",
+                      "type": "file",
+                      "lines": 13,
+                      "language": "TOML"
+                    },
+                    {
+                      "name": "requirements.txt",
+                      "path": "services/worker/requirements.txt",
+                      "type": "file",
+                      "lines": 5,
+                      "language": "Text"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "package.json",
+              "path": "package.json",
+              "type": "file",
+              "lines": 12,
+              "language": "JSON"
+            },
+            {
+              "name": "tsconfig.base.json",
+              "path": "tsconfig.base.json",
+              "type": "file",
+              "lines": 9,
+              "language": "JSON"
+            },
+            {
+              "name": "turbo.json",
+              "path": "turbo.json",
+              "type": "file",
+              "lines": 5,
+              "language": "JSON"
+            }
+          ]
+        },
+        "totals": {
+          "directories": 13,
+          "files": 18,
+          "lines": 136
+        }
+      }
+    },
+    "dependencies": {
+      "status": "ready",
+      "claimIds": [
+        "dep-1",
+        "dep-2",
+        "dep-3",
+        "dep-4",
+        "dep-5",
+        "dep-6",
+        "dep-7"
+      ],
+      "graphIds": [
+        "dependencies"
+      ],
+      "data": {
+        "graphId": "dependencies",
+        "adapters": [
+          "js-ts-vue"
+        ],
+        "files": 7,
+        "imports": {
+          "internal": 8,
+          "external": 4,
+          "builtin": 0,
+          "unresolved": 1
+        },
+        "externals": [
+          {
+            "name": "react",
+            "importers": 2
+          },
+          {
+            "name": "express",
+            "importers": 1
+          },
+          {
+            "name": "next",
+            "importers": 1
+          }
+        ],
+        "unresolved": [
+          {
+            "file": "apps/web/pages/index.tsx",
+            "line": 7,
+            "specifier": "./missing-file"
+          }
+        ]
+      }
+    }
+  },
+  "claims": [
+    {
+      "id": "stack-typescript",
+      "text": "TypeScript: listed in devDependencies of `package.json`; `apps/web/tsconfig.json` is present",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "package.json",
+          "startLine": 10,
+          "endLine": 10
+        },
+        {
+          "file": "apps/web/tsconfig.json"
+        }
+      ]
+    },
+    {
+      "id": "stack-fastapi",
+      "text": "FastAPI: listed in `services/worker/requirements.txt`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "services/worker/requirements.txt",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "id": "stack-nextjs",
+      "text": "Next.js: listed in dependencies of `apps/web/package.json`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "apps/web/package.json",
+          "startLine": 7,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "id": "stack-react",
+      "text": "React: listed in dependencies of `apps/web/package.json`; listed in peerDependencies of `packages/ui/package.json`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "apps/web/package.json",
+          "startLine": 8,
+          "endLine": 8
+        },
+        {
+          "file": "packages/ui/package.json",
+          "startLine": 15,
+          "endLine": 15
+        }
+      ]
+    },
+    {
+      "id": "stack-pytest",
+      "text": "pytest: listed in optional-dependencies.dev of `services/worker/pyproject.toml`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "services/worker/pyproject.toml",
+          "startLine": 10,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "id": "stack-ruff",
+      "text": "Ruff: listed in optional-dependencies.dev of `services/worker/pyproject.toml`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "services/worker/pyproject.toml",
+          "startLine": 10,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "id": "stack-pip",
+      "text": "pip: `services/worker/requirements.txt` is present",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "services/worker/requirements.txt"
+        }
+      ]
+    },
+    {
+      "id": "stack-workspaces",
+      "text": "package.json workspaces: `workspaces` is set in `package.json`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "package.json",
+          "startLine": 4,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "id": "stack-turborepo",
+      "text": "Turborepo: listed in devDependencies of `package.json`; `turbo.json` is present",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "package.json",
+          "startLine": 9,
+          "endLine": 9
+        },
+        {
+          "file": "turbo.json"
+        }
+      ]
+    },
+    {
+      "id": "stack-redis",
+      "text": "Redis: listed in dependencies of `services/worker/pyproject.toml`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "services/worker/pyproject.toml",
+          "startLine": 6,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "id": "stack-sqlalchemy",
+      "text": "SQLAlchemy: listed in `services/worker/requirements.txt`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "services/worker/requirements.txt",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "id": "stack-pydantic",
+      "text": "Pydantic: listed in dependencies of `services/worker/pyproject.toml`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "services/worker/pyproject.toml",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "id": "stack-uvicorn",
+      "text": "Uvicorn: listed in `services/worker/requirements.txt`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "services/worker/requirements.txt",
+          "startLine": 4,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "id": "stack-express",
+      "text": "Express: listed in dependencies of `examples/demo/package.json`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "examples/demo/package.json",
+          "startLine": 6,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "id": "dep-1",
+      "text": "`apps/web/pages/index.tsx` imports `apps/web/lib/format.ts`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "apps/web/pages/index.tsx",
+          "startLine": 4,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "id": "dep-2",
+      "text": "`apps/web/pages/index.tsx` imports `packages/shared/src/index.ts`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "apps/web/pages/index.tsx",
+          "startLine": 1,
+          "endLine": 1
+        },
+        {
+          "file": "apps/web/pages/index.tsx",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "id": "dep-3",
+      "text": "`apps/web/pages/index.tsx` imports `packages/ui/src/button.tsx`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "apps/web/pages/index.tsx",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "id": "dep-4",
+      "text": "`examples/demo/index.js` requires `packages/shared/src/index.ts`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "examples/demo/index.js",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "id": "dep-5",
+      "text": "`packages/shared/src/index.ts` re-exports from `packages/shared/src/math.ts`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "packages/shared/src/index.ts",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "dep-6",
+      "text": "`packages/ui/src/button.tsx` imports `packages/shared/src/index.ts`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "packages/ui/src/button.tsx",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "dep-7",
+      "text": "`packages/ui/src/index.ts` re-exports from `packages/ui/src/button.tsx`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "packages/ui/src/index.ts",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    }
+  ],
+  "rejected": [],
+  "graphs": [
+    {
+      "id": "dependencies",
+      "kind": "dependencies",
+      "nodes": [
+        {
+          "id": "d:apps",
+          "label": "apps",
+          "path": "apps",
+          "kind": "directory"
+        },
+        {
+          "id": "d:apps/web",
+          "label": "web",
+          "path": "apps/web",
+          "kind": "directory",
+          "parent": "d:apps"
+        },
+        {
+          "id": "d:apps/web/lib",
+          "label": "lib",
+          "path": "apps/web/lib",
+          "kind": "directory",
+          "parent": "d:apps/web"
+        },
+        {
+          "id": "d:apps/web/pages",
+          "label": "pages",
+          "path": "apps/web/pages",
+          "kind": "directory",
+          "parent": "d:apps/web"
+        },
+        {
+          "id": "d:examples",
+          "label": "examples",
+          "path": "examples",
+          "kind": "directory"
+        },
+        {
+          "id": "d:examples/demo",
+          "label": "demo",
+          "path": "examples/demo",
+          "kind": "directory",
+          "parent": "d:examples"
+        },
+        {
+          "id": "d:packages",
+          "label": "packages",
+          "path": "packages",
+          "kind": "directory"
+        },
+        {
+          "id": "d:packages/shared",
+          "label": "shared",
+          "path": "packages/shared",
+          "kind": "directory",
+          "parent": "d:packages"
+        },
+        {
+          "id": "d:packages/shared/src",
+          "label": "src",
+          "path": "packages/shared/src",
+          "kind": "directory",
+          "parent": "d:packages/shared"
+        },
+        {
+          "id": "d:packages/ui",
+          "label": "ui",
+          "path": "packages/ui",
+          "kind": "directory",
+          "parent": "d:packages"
+        },
+        {
+          "id": "d:packages/ui/src",
+          "label": "src",
+          "path": "packages/ui/src",
+          "kind": "directory",
+          "parent": "d:packages/ui"
+        },
+        {
+          "id": "f:apps/web/lib/format.ts",
+          "label": "format.ts",
+          "path": "apps/web/lib/format.ts",
+          "kind": "file",
+          "parent": "d:apps/web/lib"
+        },
+        {
+          "id": "f:apps/web/pages/index.tsx",
+          "label": "index.tsx",
+          "path": "apps/web/pages/index.tsx",
+          "kind": "file",
+          "parent": "d:apps/web/pages"
+        },
+        {
+          "id": "f:examples/demo/index.js",
+          "label": "index.js",
+          "path": "examples/demo/index.js",
+          "kind": "file",
+          "parent": "d:examples/demo"
+        },
+        {
+          "id": "f:packages/shared/src/index.ts",
+          "label": "index.ts",
+          "path": "packages/shared/src/index.ts",
+          "kind": "file",
+          "parent": "d:packages/shared/src"
+        },
+        {
+          "id": "f:packages/shared/src/math.ts",
+          "label": "math.ts",
+          "path": "packages/shared/src/math.ts",
+          "kind": "file",
+          "parent": "d:packages/shared/src"
+        },
+        {
+          "id": "f:packages/ui/src/button.tsx",
+          "label": "button.tsx",
+          "path": "packages/ui/src/button.tsx",
+          "kind": "file",
+          "parent": "d:packages/ui/src"
+        },
+        {
+          "id": "f:packages/ui/src/index.ts",
+          "label": "index.ts",
+          "path": "packages/ui/src/index.ts",
+          "kind": "file",
+          "parent": "d:packages/ui/src"
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "f:apps/web/pages/index.tsx",
+          "to": "f:apps/web/lib/format.ts",
+          "claimId": "dep-1"
+        },
+        {
+          "id": "e2",
+          "from": "f:apps/web/pages/index.tsx",
+          "to": "f:packages/shared/src/index.ts",
+          "claimId": "dep-2"
+        },
+        {
+          "id": "e3",
+          "from": "f:apps/web/pages/index.tsx",
+          "to": "f:packages/ui/src/button.tsx",
+          "claimId": "dep-3"
+        },
+        {
+          "id": "e4",
+          "from": "f:examples/demo/index.js",
+          "to": "f:packages/shared/src/index.ts",
+          "claimId": "dep-4"
+        },
+        {
+          "id": "e5",
+          "from": "f:packages/shared/src/index.ts",
+          "to": "f:packages/shared/src/math.ts",
+          "claimId": "dep-5"
+        },
+        {
+          "id": "e6",
+          "from": "f:packages/ui/src/button.tsx",
+          "to": "f:packages/shared/src/index.ts",
+          "claimId": "dep-6"
+        },
+        {
+          "id": "e7",
+          "from": "f:packages/ui/src/index.ts",
+          "to": "f:packages/ui/src/button.tsx",
+          "claimId": "dep-7"
+        }
+      ]
+    }
+  ],
+  "snippets": [
+    {
+      "file": "apps/web/package.json",
+      "startLine": 5,
+      "endLine": 10,
+      "lines": [
+        "    \"@acme/shared\": \"workspace:*\",",
+        "    \"@acme/ui\": \"workspace:*\",",
+        "    \"next\": \"^14.2.0\",",
+        "    \"react\": \"^18.3.0\"",
+        "  }",
+        "}"
+      ]
+    },
+    {
+      "file": "apps/web/pages/index.tsx",
+      "startLine": 1,
+      "endLine": 6,
+      "lines": [
+        "import { add } from '@acme/shared';",
+        "import { Button } from '@acme/ui/button';",
+        "import * as shared from '#shared';",
+        "import { formatCount } from 'apps/web/lib/format';",
+        "import Link from 'next/link';",
+        "import React from 'react';"
+      ]
+    },
+    {
+      "file": "examples/demo/index.js",
+      "startLine": 1,
+      "endLine": 4,
+      "lines": [
+        "const express = require('express');",
+        "const { add } = require('@acme/shared');",
+        "",
+        "express()"
+      ]
+    },
+    {
+      "file": "examples/demo/package.json",
+      "startLine": 4,
+      "endLine": 8,
+      "lines": [
+        "  \"dependencies\": {",
+        "    \"@acme/shared\": \"workspace:*\",",
+        "    \"express\": \"^4.19.0\"",
+        "  }",
+        "}"
+      ]
+    },
+    {
+      "file": "package.json",
+      "startLine": 2,
+      "endLine": 12,
+      "lines": [
+        "  \"name\": \"acme\",",
+        "  \"private\": true,",
+        "  \"workspaces\": [",
+        "    \"packages/*\",",
+        "    \"apps/*\"",
+        "  ],",
+        "  \"devDependencies\": {",
+        "    \"turbo\": \"^2.0.0\",",
+        "    \"typescript\": \"^5.4.0\"",
+        "  }",
+        "}"
+      ]
+    },
+    {
+      "file": "packages/shared/src/index.ts",
+      "startLine": 1,
+      "endLine": 1,
+      "lines": [
+        "export * from './math';"
+      ]
+    },
+    {
+      "file": "packages/ui/package.json",
+      "startLine": 13,
+      "endLine": 17,
+      "lines": [
+        "  },",
+        "  \"peerDependencies\": {",
+        "    \"react\": \"^18.0.0\"",
+        "  }",
+        "}"
+      ]
+    },
+    {
+      "file": "packages/ui/src/button.tsx",
+      "startLine": 1,
+      "endLine": 3,
+      "lines": [
+        "import { add } from '@acme/shared';",
+        "import React from 'react';",
+        ""
+      ]
+    },
+    {
+      "file": "packages/ui/src/index.ts",
+      "startLine": 1,
+      "endLine": 1,
+      "lines": [
+        "export { Button } from './button';"
+      ]
+    },
+    {
+      "file": "services/worker/pyproject.toml",
+      "startLine": 3,
+      "endLine": 12,
+      "lines": [
+        "version = \"0.1.0\"",
+        "dependencies = [",
+        "    \"pydantic>=2\",",
+        "    \"redis\",",
+        "]",
+        "",
+        "[project.optional-dependencies]",
+        "dev = [\"pytest>=8\", \"ruff\"]",
+        "",
+        "[tool.ruff]"
+      ]
+    },
+    {
+      "file": "services/worker/requirements.txt",
+      "startLine": 1,
+      "endLine": 5,
+      "lines": [
+        "# Runtime dependencies of the worker.",
+        "-r base.txt",
+        "fastapi==0.110.0",
+        "uvicorn[standard]>=0.29  # ASGI server",
+        "SQLAlchemy>=2.0,<3 ; python_version >= \"3.9\""
+      ]
+    }
+  ]
+}

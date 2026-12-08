@@ -1,0 +1,1632 @@
+{
+  "sections": {
+    "stack": {
+      "status": "ready",
+      "claimIds": [
+        "stack-typescript",
+        "stack-nodejs",
+        "stack-express",
+        "stack-vue",
+        "stack-element-plus",
+        "stack-pinia",
+        "stack-vite",
+        "stack-vitest",
+        "stack-eslint",
+        "stack-pnpm",
+        "stack-axios",
+        "stack-github-actions",
+        "stack-docker"
+      ],
+      "graphIds": [],
+      "data": {
+        "languages": [
+          {
+            "name": "TypeScript",
+            "type": "programming",
+            "files": 9,
+            "lines": 101,
+            "bytes": 2484,
+            "share": 0.4742
+          },
+          {
+            "name": "Vue",
+            "type": "programming",
+            "files": 3,
+            "lines": 62,
+            "bytes": 1208,
+            "share": 0.2911
+          },
+          {
+            "name": "JSON",
+            "type": "data",
+            "files": 3,
+            "lines": 45,
+            "bytes": 891,
+            "share": 0
+          },
+          {
+            "name": "JavaScript",
+            "type": "programming",
+            "files": 4,
+            "lines": 34,
+            "bytes": 929,
+            "share": 0.1596
+          },
+          {
+            "name": "YAML",
+            "type": "data",
+            "files": 2,
+            "lines": 9,
+            "bytes": 187,
+            "share": 0
+          },
+          {
+            "name": "HTML",
+            "type": "markup",
+            "files": 1,
+            "lines": 7,
+            "bytes": 130,
+            "share": 0.0329
+          },
+          {
+            "name": "Dockerfile",
+            "type": "programming",
+            "files": 1,
+            "lines": 5,
+            "bytes": 143,
+            "share": 0.0235
+          },
+          {
+            "name": "CSS",
+            "type": "markup",
+            "files": 1,
+            "lines": 4,
+            "bytes": 49,
+            "share": 0.0188
+          },
+          {
+            "name": "Markdown",
+            "type": "prose",
+            "files": 1,
+            "lines": 4,
+            "bytes": 128,
+            "share": 0
+          }
+        ],
+        "items": [
+          {
+            "id": "typescript",
+            "name": "TypeScript",
+            "category": "language",
+            "scope": "primary",
+            "locations": 2,
+            "claimId": "stack-typescript",
+            "version": "^5.4.0"
+          },
+          {
+            "id": "nodejs",
+            "name": "Node.js",
+            "category": "runtime",
+            "scope": "primary",
+            "locations": 2,
+            "claimId": "stack-nodejs",
+            "version": ">=20"
+          },
+          {
+            "id": "express",
+            "name": "Express",
+            "category": "framework",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-express",
+            "version": "^4.19.0"
+          },
+          {
+            "id": "vue",
+            "name": "Vue",
+            "category": "framework",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-vue",
+            "version": "^3.4.0"
+          },
+          {
+            "id": "element-plus",
+            "name": "Element Plus",
+            "category": "ui",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-element-plus",
+            "version": "^2.7.0"
+          },
+          {
+            "id": "pinia",
+            "name": "Pinia",
+            "category": "state",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-pinia",
+            "version": "^2.1.7"
+          },
+          {
+            "id": "vite",
+            "name": "Vite",
+            "category": "build",
+            "scope": "primary",
+            "locations": 2,
+            "claimId": "stack-vite",
+            "version": "^5.2.0"
+          },
+          {
+            "id": "vitest",
+            "name": "Vitest",
+            "category": "test",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-vitest",
+            "version": "^1.5.0"
+          },
+          {
+            "id": "eslint",
+            "name": "ESLint",
+            "category": "lint",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-eslint",
+            "version": "^9.0.0"
+          },
+          {
+            "id": "pnpm",
+            "name": "pnpm",
+            "category": "package-manager",
+            "scope": "primary",
+            "locations": 2,
+            "claimId": "stack-pnpm",
+            "version": "9.1.0"
+          },
+          {
+            "id": "axios",
+            "name": "Axios",
+            "category": "api",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-axios",
+            "version": "^1.7.0"
+          },
+          {
+            "id": "github-actions",
+            "name": "GitHub Actions",
+            "category": "ci",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-github-actions"
+          },
+          {
+            "id": "docker",
+            "name": "Docker",
+            "category": "container",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-docker"
+          }
+        ],
+        "manifests": [
+          {
+            "file": "package.json",
+            "ecosystem": "npm",
+            "name": "js-app"
+          }
+        ],
+        "manifestCount": 1
+      }
+    },
+    "structure": {
+      "status": "ready",
+      "claimIds": [],
+      "graphIds": [],
+      "data": {
+        "root": {
+          "name": "",
+          "path": "",
+          "type": "directory",
+          "files": 27,
+          "lines": 272,
+          "children": [
+            {
+              "name": ".github",
+              "path": ".github",
+              "type": "directory",
+              "files": 1,
+              "lines": 8,
+              "children": [
+                {
+                  "name": "workflows",
+                  "path": ".github/workflows",
+                  "type": "directory",
+                  "files": 1,
+                  "lines": 8,
+                  "children": [
+                    {
+                      "name": "ci.yml",
+                      "path": ".github/workflows/ci.yml",
+                      "type": "file",
+                      "lines": 8,
+                      "language": "YAML"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "server",
+              "path": "server",
+              "type": "directory",
+              "files": 2,
+              "lines": 22,
+              "children": [
+                {
+                  "name": "index.cjs",
+                  "path": "server/index.cjs",
+                  "type": "file",
+                  "lines": 13,
+                  "language": "JavaScript"
+                },
+                {
+                  "name": "routes.cjs",
+                  "path": "server/routes.cjs",
+                  "type": "file",
+                  "lines": 9,
+                  "language": "JavaScript"
+                }
+              ]
+            },
+            {
+              "name": "src",
+              "path": "src",
+              "type": "directory",
+              "files": 15,
+              "lines": 159,
+              "children": [
+                {
+                  "name": "api",
+                  "path": "src/api",
+                  "type": "directory",
+                  "files": 3,
+                  "lines": 22,
+                  "children": [
+                    {
+                      "name": "client.ts",
+                      "path": "src/api/client.ts",
+                      "type": "file",
+                      "lines": 10,
+                      "language": "TypeScript"
+                    },
+                    {
+                      "name": "index.ts",
+                      "path": "src/api/index.ts",
+                      "type": "file",
+                      "lines": 8,
+                      "language": "TypeScript"
+                    },
+                    {
+                      "name": "types.ts",
+                      "path": "src/api/types.ts",
+                      "type": "file",
+                      "lines": 4,
+                      "language": "TypeScript"
+                    }
+                  ]
+                },
+                {
+                  "name": "assets",
+                  "path": "src/assets",
+                  "type": "directory",
+                  "files": 1,
+                  "lines": 0,
+                  "children": [
+                    {
+                      "name": "logo.png",
+                      "path": "src/assets/logo.png",
+                      "type": "file",
+                      "lines": 0,
+                      "kind": "binary"
+                    }
+                  ]
+                },
+                {
+                  "name": "components",
+                  "path": "src/components",
+                  "type": "directory",
+                  "files": 1,
+                  "lines": 22,
+                  "children": [
+                    {
+                      "name": "UserList.vue",
+                      "path": "src/components/UserList.vue",
+                      "type": "file",
+                      "lines": 22,
+                      "language": "Vue"
+                    }
+                  ]
+                },
+                {
+                  "name": "router",
+                  "path": "src/router",
+                  "type": "directory",
+                  "files": 1,
+                  "lines": 12,
+                  "children": [
+                    {
+                      "name": "index.ts",
+                      "path": "src/router/index.ts",
+                      "type": "file",
+                      "lines": 12,
+                      "language": "TypeScript"
+                    }
+                  ]
+                },
+                {
+                  "name": "stores",
+                  "path": "src/stores",
+                  "type": "directory",
+                  "files": 1,
+                  "lines": 13,
+                  "children": [
+                    {
+                      "name": "user.ts",
+                      "path": "src/stores/user.ts",
+                      "type": "file",
+                      "lines": 13,
+                      "language": "TypeScript"
+                    }
+                  ]
+                },
+                {
+                  "name": "styles",
+                  "path": "src/styles",
+                  "type": "directory",
+                  "files": 1,
+                  "lines": 4,
+                  "children": [
+                    {
+                      "name": "main.css",
+                      "path": "src/styles/main.css",
+                      "type": "file",
+                      "lines": 4,
+                      "language": "CSS"
+                    }
+                  ]
+                },
+                {
+                  "name": "utils",
+                  "path": "src/utils",
+                  "type": "directory",
+                  "files": 3,
+                  "lines": 33,
+                  "children": [
+                    {
+                      "name": "format.ts",
+                      "path": "src/utils/format.ts",
+                      "type": "file",
+                      "lines": 21,
+                      "language": "TypeScript"
+                    },
+                    {
+                      "name": "lazy.js",
+                      "path": "src/utils/lazy.js",
+                      "type": "file",
+                      "lines": 1,
+                      "language": "JavaScript"
+                    },
+                    {
+                      "name": "legacy.js",
+                      "path": "src/utils/legacy.js",
+                      "type": "file",
+                      "lines": 11,
+                      "language": "JavaScript"
+                    }
+                  ]
+                },
+                {
+                  "name": "views",
+                  "path": "src/views",
+                  "type": "directory",
+                  "files": 1,
+                  "lines": 20,
+                  "children": [
+                    {
+                      "name": "Home.vue",
+                      "path": "src/views/Home.vue",
+                      "type": "file",
+                      "lines": 20,
+                      "language": "Vue"
+                    }
+                  ]
+                },
+                {
+                  "name": "App.vue",
+                  "path": "src/App.vue",
+                  "type": "file",
+                  "lines": 20,
+                  "language": "Vue"
+                },
+                {
+                  "name": "config.json",
+                  "path": "src/config.json",
+                  "type": "file",
+                  "lines": 3,
+                  "language": "JSON"
+                },
+                {
+                  "name": "main.ts",
+                  "path": "src/main.ts",
+                  "type": "file",
+                  "lines": 10,
+                  "language": "TypeScript"
+                }
+              ]
+            },
+            {
+              "name": "tests",
+              "path": "tests",
+              "type": "directory",
+              "files": 1,
+              "lines": 8,
+              "children": [
+                {
+                  "name": "user.test.ts",
+                  "path": "tests/user.test.ts",
+                  "type": "file",
+                  "lines": 8,
+                  "language": "TypeScript"
+                }
+              ]
+            },
+            {
+              "name": ".nvmrc",
+              "path": ".nvmrc",
+              "type": "file",
+              "lines": 1
+            },
+            {
+              "name": "Dockerfile",
+              "path": "Dockerfile",
+              "type": "file",
+              "lines": 5,
+              "language": "Dockerfile"
+            },
+            {
+              "name": "README.md",
+              "path": "README.md",
+              "type": "file",
+              "lines": 4,
+              "language": "Markdown"
+            },
+            {
+              "name": "index.html",
+              "path": "index.html",
+              "type": "file",
+              "lines": 7,
+              "language": "HTML"
+            },
+            {
+              "name": "package.json",
+              "path": "package.json",
+              "type": "file",
+              "lines": 29,
+              "language": "JSON"
+            },
+            {
+              "name": "pnpm-lock.yaml",
+              "path": "pnpm-lock.yaml",
+              "type": "file",
+              "lines": 1,
+              "language": "YAML"
+            },
+            {
+              "name": "tsconfig.json",
+              "path": "tsconfig.json",
+              "type": "file",
+              "lines": 13,
+              "language": "JSON"
+            },
+            {
+              "name": "vite.config.ts",
+              "path": "vite.config.ts",
+              "type": "file",
+              "lines": 15,
+              "language": "TypeScript"
+            }
+          ]
+        },
+        "totals": {
+          "directories": 13,
+          "files": 27,
+          "lines": 272
+        }
+      }
+    },
+    "dependencies": {
+      "status": "ready",
+      "claimIds": [
+        "dep-1",
+        "dep-2",
+        "dep-3",
+        "dep-4",
+        "dep-5",
+        "dep-6",
+        "dep-7",
+        "dep-8",
+        "dep-9",
+        "dep-10",
+        "dep-11",
+        "dep-12",
+        "dep-13",
+        "dep-14",
+        "dep-15",
+        "dep-16",
+        "dep-17",
+        "dep-18",
+        "dep-19",
+        "dep-20",
+        "dep-21",
+        "dep-22"
+      ],
+      "graphIds": [
+        "dependencies"
+      ],
+      "data": {
+        "graphId": "dependencies",
+        "adapters": [
+          "js-ts-vue"
+        ],
+        "files": 16,
+        "imports": {
+          "internal": 23,
+          "external": 12,
+          "builtin": 4,
+          "unresolved": 2
+        },
+        "externals": [
+          {
+            "name": "vue",
+            "importers": 3
+          },
+          {
+            "name": "express",
+            "importers": 2
+          },
+          {
+            "name": "pinia",
+            "importers": 2
+          },
+          {
+            "name": "@vitejs/plugin-vue",
+            "importers": 1
+          },
+          {
+            "name": "axios",
+            "importers": 1
+          },
+          {
+            "name": "element-plus",
+            "importers": 1
+          },
+          {
+            "name": "vite",
+            "importers": 1
+          },
+          {
+            "name": "vitest",
+            "importers": 1
+          }
+        ],
+        "unresolved": [
+          {
+            "file": "src/router/index.ts",
+            "line": 1,
+            "specifier": "~/format"
+          },
+          {
+            "file": "src/router/index.ts",
+            "line": 5,
+            "specifier": "../views/About.vue"
+          }
+        ]
+      }
+    }
+  },
+  "claims": [
+    {
+      "id": "stack-typescript",
+      "text": "TypeScript: listed in devDependencies of `package.json`; `tsconfig.json` is present",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "package.json",
+          "startLine": 25,
+          "endLine": 25
+        },
+        {
+          "file": "tsconfig.json"
+        }
+      ]
+    },
+    {
+      "id": "stack-nodejs",
+      "text": "Node.js: `engines.node` is set in `package.json`; `.nvmrc` is present",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "package.json",
+          "startLine": 7,
+          "endLine": 7
+        },
+        {
+          "file": ".nvmrc"
+        }
+      ]
+    },
+    {
+      "id": "stack-express",
+      "text": "Express: listed in dependencies of `package.json`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "package.json",
+          "startLine": 18,
+          "endLine": 18
+        }
+      ]
+    },
+    {
+      "id": "stack-vue",
+      "text": "Vue: listed in dependencies of `package.json`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "package.json",
+          "startLine": 20,
+          "endLine": 20
+        }
+      ]
+    },
+    {
+      "id": "stack-element-plus",
+      "text": "Element Plus: listed in dependencies of `package.json`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "package.json",
+          "startLine": 17,
+          "endLine": 17
+        }
+      ]
+    },
+    {
+      "id": "stack-pinia",
+      "text": "Pinia: listed in dependencies of `package.json`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "package.json",
+          "startLine": 19,
+          "endLine": 19
+        }
+      ]
+    },
+    {
+      "id": "stack-vite",
+      "text": "Vite: listed in devDependencies of `package.json`; `vite.config.ts` is present",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "package.json",
+          "startLine": 26,
+          "endLine": 26
+        },
+        {
+          "file": "vite.config.ts"
+        }
+      ]
+    },
+    {
+      "id": "stack-vitest",
+      "text": "Vitest: listed in devDependencies of `package.json`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "package.json",
+          "startLine": 27,
+          "endLine": 27
+        }
+      ]
+    },
+    {
+      "id": "stack-eslint",
+      "text": "ESLint: listed in devDependencies of `package.json`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "package.json",
+          "startLine": 24,
+          "endLine": 24
+        }
+      ]
+    },
+    {
+      "id": "stack-pnpm",
+      "text": "pnpm: `packageManager` is set in `package.json`; `pnpm-lock.yaml` is present",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "package.json",
+          "startLine": 5,
+          "endLine": 5
+        },
+        {
+          "file": "pnpm-lock.yaml"
+        }
+      ]
+    },
+    {
+      "id": "stack-axios",
+      "text": "Axios: listed in dependencies of `package.json`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "package.json",
+          "startLine": 16,
+          "endLine": 16
+        }
+      ]
+    },
+    {
+      "id": "stack-github-actions",
+      "text": "GitHub Actions: `.github/workflows/ci.yml` is present",
+      "source": "static",
+      "evidence": [
+        {
+          "file": ".github/workflows/ci.yml"
+        }
+      ]
+    },
+    {
+      "id": "stack-docker",
+      "text": "Docker: `Dockerfile` is present",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "Dockerfile"
+        }
+      ]
+    },
+    {
+      "id": "dep-1",
+      "text": "`server/index.cjs` requires `package.json`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "server/index.cjs",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "id": "dep-2",
+      "text": "`server/index.cjs` requires `server/routes.cjs`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "server/index.cjs",
+          "startLine": 4,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "id": "dep-3",
+      "text": "`src/App.vue` imports `src/components/UserList.vue`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/App.vue",
+          "startLine": 9,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "id": "dep-4",
+      "text": "`src/App.vue` imports `src/stores/user.ts`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/App.vue",
+          "startLine": 10,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "id": "dep-5",
+      "text": "`src/api/client.ts` imports types from `src/api/types.ts`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/api/client.ts",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "id": "dep-6",
+      "text": "`src/api/client.ts` imports `src/config.json`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/api/client.ts",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "id": "dep-7",
+      "text": "`src/api/index.ts` re-exports from `src/api/client.ts`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/api/index.ts",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "dep-8",
+      "text": "`src/api/index.ts` imports types from `src/api/types.ts`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/api/index.ts",
+          "startLine": 2,
+          "endLine": 2
+        },
+        {
+          "file": "src/api/index.ts",
+          "startLine": 4,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "id": "dep-9",
+      "text": "`src/components/UserList.vue` imports `src/api/index.ts`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/components/UserList.vue",
+          "startLine": 9,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "id": "dep-10",
+      "text": "`src/main.ts` imports `src/App.vue`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/main.ts",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "id": "dep-11",
+      "text": "`src/main.ts` imports types from `src/api/index.ts`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/main.ts",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "id": "dep-12",
+      "text": "`src/main.ts` imports `src/router/index.ts`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/main.ts",
+          "startLine": 4,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "id": "dep-13",
+      "text": "`src/main.ts` imports `src/styles/main.css`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/main.ts",
+          "startLine": 6,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "id": "dep-14",
+      "text": "`src/router/index.ts` dynamically imports `src/views/Home.vue`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/router/index.ts",
+          "startLine": 4,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "id": "dep-15",
+      "text": "`src/stores/user.ts` imports `src/api/index.ts`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/stores/user.ts",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "id": "dep-16",
+      "text": "`src/stores/user.ts` imports `src/utils/legacy.js`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/stores/user.ts",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "id": "dep-17",
+      "text": "`src/utils/format.ts` imports `src/api/index.ts`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/utils/format.ts",
+          "startLine": 13,
+          "endLine": 13
+        }
+      ]
+    },
+    {
+      "id": "dep-18",
+      "text": "`src/utils/legacy.js` dynamically imports `src/utils/lazy.js`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/utils/legacy.js",
+          "startLine": 8,
+          "endLine": 8
+        }
+      ]
+    },
+    {
+      "id": "dep-19",
+      "text": "`src/views/Home.vue` imports types from `src/api/types.ts`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/views/Home.vue",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "id": "dep-20",
+      "text": "`src/views/Home.vue` imports `src/assets/logo.png`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/views/Home.vue",
+          "startLine": 11,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "id": "dep-21",
+      "text": "`src/views/Home.vue` imports `src/stores/user.ts`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/views/Home.vue",
+          "startLine": 12,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "id": "dep-22",
+      "text": "`tests/user.test.ts` imports `src/api/index.ts`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "tests/user.test.ts",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    }
+  ],
+  "rejected": [],
+  "graphs": [
+    {
+      "id": "dependencies",
+      "kind": "dependencies",
+      "nodes": [
+        {
+          "id": "d:server",
+          "label": "server",
+          "path": "server",
+          "kind": "directory"
+        },
+        {
+          "id": "d:src",
+          "label": "src",
+          "path": "src",
+          "kind": "directory"
+        },
+        {
+          "id": "d:src/api",
+          "label": "api",
+          "path": "src/api",
+          "kind": "directory",
+          "parent": "d:src"
+        },
+        {
+          "id": "d:src/assets",
+          "label": "assets",
+          "path": "src/assets",
+          "kind": "directory",
+          "parent": "d:src"
+        },
+        {
+          "id": "d:src/components",
+          "label": "components",
+          "path": "src/components",
+          "kind": "directory",
+          "parent": "d:src"
+        },
+        {
+          "id": "d:src/router",
+          "label": "router",
+          "path": "src/router",
+          "kind": "directory",
+          "parent": "d:src"
+        },
+        {
+          "id": "d:src/stores",
+          "label": "stores",
+          "path": "src/stores",
+          "kind": "directory",
+          "parent": "d:src"
+        },
+        {
+          "id": "d:src/styles",
+          "label": "styles",
+          "path": "src/styles",
+          "kind": "directory",
+          "parent": "d:src"
+        },
+        {
+          "id": "d:src/utils",
+          "label": "utils",
+          "path": "src/utils",
+          "kind": "directory",
+          "parent": "d:src"
+        },
+        {
+          "id": "d:src/views",
+          "label": "views",
+          "path": "src/views",
+          "kind": "directory",
+          "parent": "d:src"
+        },
+        {
+          "id": "d:tests",
+          "label": "tests",
+          "path": "tests",
+          "kind": "directory"
+        },
+        {
+          "id": "f:package.json",
+          "label": "package.json",
+          "path": "package.json",
+          "kind": "file"
+        },
+        {
+          "id": "f:server/index.cjs",
+          "label": "index.cjs",
+          "path": "server/index.cjs",
+          "kind": "file",
+          "parent": "d:server"
+        },
+        {
+          "id": "f:server/routes.cjs",
+          "label": "routes.cjs",
+          "path": "server/routes.cjs",
+          "kind": "file",
+          "parent": "d:server"
+        },
+        {
+          "id": "f:src/App.vue",
+          "label": "App.vue",
+          "path": "src/App.vue",
+          "kind": "file",
+          "parent": "d:src"
+        },
+        {
+          "id": "f:src/api/client.ts",
+          "label": "client.ts",
+          "path": "src/api/client.ts",
+          "kind": "file",
+          "parent": "d:src/api"
+        },
+        {
+          "id": "f:src/api/index.ts",
+          "label": "index.ts",
+          "path": "src/api/index.ts",
+          "kind": "file",
+          "parent": "d:src/api"
+        },
+        {
+          "id": "f:src/api/types.ts",
+          "label": "types.ts",
+          "path": "src/api/types.ts",
+          "kind": "file",
+          "parent": "d:src/api"
+        },
+        {
+          "id": "f:src/assets/logo.png",
+          "label": "logo.png",
+          "path": "src/assets/logo.png",
+          "kind": "file",
+          "parent": "d:src/assets"
+        },
+        {
+          "id": "f:src/components/UserList.vue",
+          "label": "UserList.vue",
+          "path": "src/components/UserList.vue",
+          "kind": "file",
+          "parent": "d:src/components"
+        },
+        {
+          "id": "f:src/config.json",
+          "label": "config.json",
+          "path": "src/config.json",
+          "kind": "file",
+          "parent": "d:src"
+        },
+        {
+          "id": "f:src/main.ts",
+          "label": "main.ts",
+          "path": "src/main.ts",
+          "kind": "file",
+          "parent": "d:src"
+        },
+        {
+          "id": "f:src/router/index.ts",
+          "label": "index.ts",
+          "path": "src/router/index.ts",
+          "kind": "file",
+          "parent": "d:src/router"
+        },
+        {
+          "id": "f:src/stores/user.ts",
+          "label": "user.ts",
+          "path": "src/stores/user.ts",
+          "kind": "file",
+          "parent": "d:src/stores"
+        },
+        {
+          "id": "f:src/styles/main.css",
+          "label": "main.css",
+          "path": "src/styles/main.css",
+          "kind": "file",
+          "parent": "d:src/styles"
+        },
+        {
+          "id": "f:src/utils/format.ts",
+          "label": "format.ts",
+          "path": "src/utils/format.ts",
+          "kind": "file",
+          "parent": "d:src/utils"
+        },
+        {
+          "id": "f:src/utils/lazy.js",
+          "label": "lazy.js",
+          "path": "src/utils/lazy.js",
+          "kind": "file",
+          "parent": "d:src/utils"
+        },
+        {
+          "id": "f:src/utils/legacy.js",
+          "label": "legacy.js",
+          "path": "src/utils/legacy.js",
+          "kind": "file",
+          "parent": "d:src/utils"
+        },
+        {
+          "id": "f:src/views/Home.vue",
+          "label": "Home.vue",
+          "path": "src/views/Home.vue",
+          "kind": "file",
+          "parent": "d:src/views"
+        },
+        {
+          "id": "f:tests/user.test.ts",
+          "label": "user.test.ts",
+          "path": "tests/user.test.ts",
+          "kind": "file",
+          "parent": "d:tests"
+        },
+        {
+          "id": "f:vite.config.ts",
+          "label": "vite.config.ts",
+          "path": "vite.config.ts",
+          "kind": "file"
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "f:server/index.cjs",
+          "to": "f:package.json",
+          "claimId": "dep-1"
+        },
+        {
+          "id": "e2",
+          "from": "f:server/index.cjs",
+          "to": "f:server/routes.cjs",
+          "claimId": "dep-2"
+        },
+        {
+          "id": "e3",
+          "from": "f:src/App.vue",
+          "to": "f:src/components/UserList.vue",
+          "claimId": "dep-3"
+        },
+        {
+          "id": "e4",
+          "from": "f:src/App.vue",
+          "to": "f:src/stores/user.ts",
+          "claimId": "dep-4"
+        },
+        {
+          "id": "e5",
+          "from": "f:src/api/client.ts",
+          "to": "f:src/api/types.ts",
+          "claimId": "dep-5"
+        },
+        {
+          "id": "e6",
+          "from": "f:src/api/client.ts",
+          "to": "f:src/config.json",
+          "claimId": "dep-6"
+        },
+        {
+          "id": "e7",
+          "from": "f:src/api/index.ts",
+          "to": "f:src/api/client.ts",
+          "claimId": "dep-7"
+        },
+        {
+          "id": "e8",
+          "from": "f:src/api/index.ts",
+          "to": "f:src/api/types.ts",
+          "claimId": "dep-8"
+        },
+        {
+          "id": "e9",
+          "from": "f:src/components/UserList.vue",
+          "to": "f:src/api/index.ts",
+          "claimId": "dep-9"
+        },
+        {
+          "id": "e10",
+          "from": "f:src/main.ts",
+          "to": "f:src/App.vue",
+          "claimId": "dep-10"
+        },
+        {
+          "id": "e11",
+          "from": "f:src/main.ts",
+          "to": "f:src/api/index.ts",
+          "claimId": "dep-11"
+        },
+        {
+          "id": "e12",
+          "from": "f:src/main.ts",
+          "to": "f:src/router/index.ts",
+          "claimId": "dep-12"
+        },
+        {
+          "id": "e13",
+          "from": "f:src/main.ts",
+          "to": "f:src/styles/main.css",
+          "claimId": "dep-13"
+        },
+        {
+          "id": "e14",
+          "from": "f:src/router/index.ts",
+          "to": "f:src/views/Home.vue",
+          "claimId": "dep-14"
+        },
+        {
+          "id": "e15",
+          "from": "f:src/stores/user.ts",
+          "to": "f:src/api/index.ts",
+          "claimId": "dep-15"
+        },
+        {
+          "id": "e16",
+          "from": "f:src/stores/user.ts",
+          "to": "f:src/utils/legacy.js",
+          "claimId": "dep-16"
+        },
+        {
+          "id": "e17",
+          "from": "f:src/utils/format.ts",
+          "to": "f:src/api/index.ts",
+          "claimId": "dep-17"
+        },
+        {
+          "id": "e18",
+          "from": "f:src/utils/legacy.js",
+          "to": "f:src/utils/lazy.js",
+          "claimId": "dep-18"
+        },
+        {
+          "id": "e19",
+          "from": "f:src/views/Home.vue",
+          "to": "f:src/api/types.ts",
+          "claimId": "dep-19"
+        },
+        {
+          "id": "e20",
+          "from": "f:src/views/Home.vue",
+          "to": "f:src/assets/logo.png",
+          "claimId": "dep-20"
+        },
+        {
+          "id": "e21",
+          "from": "f:src/views/Home.vue",
+          "to": "f:src/stores/user.ts",
+          "claimId": "dep-21"
+        },
+        {
+          "id": "e22",
+          "from": "f:tests/user.test.ts",
+          "to": "f:src/api/index.ts",
+          "claimId": "dep-22"
+        }
+      ]
+    }
+  ],
+  "snippets": [
+    {
+      "file": "package.json",
+      "startLine": 3,
+      "endLine": 9,
+      "lines": [
+        "  \"version\": \"1.0.0\",",
+        "  \"private\": true,",
+        "  \"packageManager\": \"pnpm@9.1.0\",",
+        "  \"engines\": {",
+        "    \"node\": \">=20\"",
+        "  },",
+        "  \"scripts\": {"
+      ]
+    },
+    {
+      "file": "package.json",
+      "startLine": 14,
+      "endLine": 29,
+      "lines": [
+        "  },",
+        "  \"dependencies\": {",
+        "    \"axios\": \"^1.7.0\",",
+        "    \"element-plus\": \"^2.7.0\",",
+        "    \"express\": \"^4.19.0\",",
+        "    \"pinia\": \"^2.1.7\",",
+        "    \"vue\": \"^3.4.0\"",
+        "  },",
+        "  \"devDependencies\": {",
+        "    \"@vitejs/plugin-vue\": \"^5.0.0\",",
+        "    \"eslint\": \"^9.0.0\",",
+        "    \"typescript\": \"^5.4.0\",",
+        "    \"vite\": \"^5.2.0\",",
+        "    \"vitest\": \"^1.5.0\"",
+        "  }",
+        "}"
+      ]
+    },
+    {
+      "file": "server/index.cjs",
+      "startLine": 2,
+      "endLine": 7,
+      "lines": [
+        "const path = require('path');",
+        "const express = require('express');",
+        "const routes = require('./routes.cjs');",
+        "const pkg = require('../package.json');",
+        "",
+        "const app = express();"
+      ]
+    },
+    {
+      "file": "src/App.vue",
+      "startLine": 7,
+      "endLine": 12,
+      "lines": [
+        "<script setup lang=\"ts\">",
+        "import { onMounted } from 'vue';",
+        "import UserList from '@/components/UserList.vue';",
+        "import { useUserStore } from '@/stores/user';",
+        "",
+        "const store = useUserStore();"
+      ]
+    },
+    {
+      "file": "src/api/client.ts",
+      "startLine": 1,
+      "endLine": 5,
+      "lines": [
+        "import axios from 'axios';",
+        "import config from '../config.json';",
+        "import type { User } from './types';",
+        "",
+        "const http = axios.create({ baseURL: config.apiBase });"
+      ]
+    },
+    {
+      "file": "src/api/index.ts",
+      "startLine": 1,
+      "endLine": 6,
+      "lines": [
+        "export * from './client';",
+        "export type { User } from './types';",
+        "",
+        "import type { User } from './types';",
+        "",
+        "export function describeUser(user: User): string {"
+      ]
+    },
+    {
+      "file": "src/components/UserList.vue",
+      "startLine": 7,
+      "endLine": 14,
+      "lines": [
+        "<script lang=\"ts\">",
+        "import { defineComponent } from 'vue';",
+        "import {",
+        "  type User,",
+        "  describeUser,",
+        "} from '../api/index.js';",
+        "",
+        "export default defineComponent({"
+      ]
+    },
+    {
+      "file": "src/main.ts",
+      "startLine": 1,
+      "endLine": 8,
+      "lines": [
+        "import { createPinia } from 'pinia';",
+        "import { createApp } from 'vue';",
+        "import App from './App.vue';",
+        "import { router } from '@/router';",
+        "import type { User } from '@/api';",
+        "import './styles/main.css';",
+        "",
+        "const initialUsers: User[] = [];"
+      ]
+    },
+    {
+      "file": "src/router/index.ts",
+      "startLine": 2,
+      "endLine": 6,
+      "lines": [
+        "",
+        "export const routes = [",
+        "  { path: '/', component: () => import('../views/Home.vue') },",
+        "  { path: '/about', component: () => import('../views/About.vue') },",
+        "];"
+      ]
+    },
+    {
+      "file": "src/stores/user.ts",
+      "startLine": 1,
+      "endLine": 5,
+      "lines": [
+        "import { defineStore } from 'pinia';",
+        "import { fetchUsers, type User } from '@/api';",
+        "import { legacyDelay } from '../utils/legacy';",
+        "",
+        "export const useUserStore = defineStore('user', {"
+      ]
+    },
+    {
+      "file": "src/utils/format.ts",
+      "startLine": 11,
+      "endLine": 15,
+      "lines": [
+        "  //",
+        "  describeUser,",
+        "} from '../api';",
+        "",
+        "export function formatName(name: string): string {"
+      ]
+    },
+    {
+      "file": "src/utils/legacy.js",
+      "startLine": 6,
+      "endLine": 10,
+      "lines": [
+        "",
+        "function legacyDelay(ms) {",
+        "  return wait(ms).then(() => import('./lazy.js'));",
+        "}",
+        ""
+      ]
+    },
+    {
+      "file": "src/views/Home.vue",
+      "startLine": 1,
+      "endLine": 4,
+      "lines": [
+        "<script lang=\"ts\">",
+        "import type { User } from '../api/types';",
+        "",
+        "export interface HomeProps {"
+      ]
+    },
+    {
+      "file": "src/views/Home.vue",
+      "startLine": 9,
+      "endLine": 14,
+      "lines": [
+        "<script setup lang=\"ts\">",
+        "import { ElButton } from 'element-plus';",
+        "import logo from '@/assets/logo.png';",
+        "import { useUserStore } from '@/stores/user';",
+        "",
+        "const store = useUserStore();"
+      ]
+    },
+    {
+      "file": "tests/user.test.ts",
+      "startLine": 1,
+      "endLine": 4,
+      "lines": [
+        "import { describe, expect, it } from 'vitest';",
+        "import { describeUser } from '../src/api';",
+        "",
+        "describe('describeUser', () => {"
+      ]
+    }
+  ]
+}

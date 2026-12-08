@@ -26,6 +26,12 @@ export interface EvidenceSource {
   readLines(relativePath: string): Promise<string[]>;
 }
 
+/** What graph pruning needs to check nodes that stand for a path. `SnapshotReader` satisfies it. */
+export interface PathSource {
+  file(relativePath: string): unknown;
+  isDirectory(relativePath: string): boolean;
+}
+
 export interface EvidenceLimits {
   /** Most lines one evidence entry may cite. Stops "see the whole file". */
   maxLines: number;
@@ -112,11 +118,16 @@ async function validateEvidence(
   if (typeof input.file !== 'string' || input.file.trim() === '') {
     return { rejections: [reject('MALFORMED', 'file must be a non-empty string.')] };
   }
-  if (!Number.isInteger(startLine) || !Number.isInteger(endLine)) {
+  // Only a claim produced by code may cite a file as a whole ("this file exists").
+  const wholeFile = claimSource === 'static' && startLine === undefined && endLine === undefined;
+  if (!wholeFile && (!Number.isInteger(startLine) || !Number.isInteger(endLine))) {
     return { rejections: [reject('MALFORMED', 'startLine and endLine must be whole numbers.')] };
   }
   if (quote !== undefined && typeof quote !== 'string') {
     return { rejections: [reject('MALFORMED', 'quote must be a string.')] };
+  }
+  if (wholeFile && quote !== undefined) {
+    return { rejections: [reject('MALFORMED', 'a quote needs startLine and endLine.')] };
   }
   const start = startLine as number;
   const end = endLine as number;
@@ -137,6 +148,10 @@ async function validateEvidence(
         ),
       ],
     };
+  }
+  if (wholeFile) {
+    // Existence is all that is claimed, so binary and oversized files qualify too.
+    return { evidence: { file }, rejections: [] };
   }
   if (entry.kind !== 'text') {
     return {
@@ -350,14 +365,40 @@ export interface PrunedGraph {
 }
 
 /**
- * Remove what a graph may not show: nodes and edges whose claim was not
- * accepted, and edges left without one of their ends. A node whose parent was
- * removed stays, at the top level.
+ * Remove what a graph may not show:
+ * - nodes backed by a claim that was not accepted;
+ * - nodes that stand for a path the snapshot does not have (or have neither a
+ *   claim nor a path, or both);
+ * - edges whose claim was not accepted, and edges left without one of their ends.
+ *
+ * A node whose parent was removed stays, at the top level.
  */
-export function pruneGraph(graph: Graph, acceptedClaimIds: ReadonlySet<string>): PrunedGraph {
+export function pruneGraph(
+  graph: Graph,
+  acceptedClaimIds: ReadonlySet<string>,
+  paths?: PathSource,
+): PrunedGraph {
+  const backed = (node: Graph['nodes'][number]): boolean => {
+    const byClaim = node.claimId !== undefined;
+    const byPath = node.path !== undefined;
+    if (byClaim === byPath) {
+      return false;
+    }
+    if (byClaim) {
+      return acceptedClaimIds.has(node.claimId as string);
+    }
+    if (!paths || isSensitivePath(node.path as string)) {
+      return false;
+    }
+    if (node.kind === 'file') {
+      return paths.file(node.path as string) !== undefined;
+    }
+    return node.kind === 'directory' && paths.isDirectory(node.path as string);
+  };
+
   const seenNodes = new Set<string>();
   const nodes = graph.nodes.filter((node) => {
-    if (!acceptedClaimIds.has(node.claimId) || seenNodes.has(node.id)) {
+    if (seenNodes.has(node.id) || !backed(node)) {
       return false;
     }
     seenNodes.add(node.id);

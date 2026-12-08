@@ -4,6 +4,7 @@ import {
   ReportLanguage,
   ReportRepo,
   ReportSection,
+  ReportSections,
   SECTION_KEYS,
   SectionKey,
 } from './types';
@@ -36,7 +37,7 @@ export function createReport(init: ReportInit): Report {
     createdAt: init.createdAt,
     language: init.language,
     repo: init.repo,
-    sections,
+    sections: sections as ReportSections,
     claims: [],
     rejected: [],
     graphs: [],

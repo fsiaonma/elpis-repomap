@@ -45,6 +45,7 @@
 | T1 | 完成 | ① 把源文件拷到没有同级 elpis 的临时目录，`npm ci` 后 `npm start`，首页 302 到分析列表、页面 200、列表接口正常；② 该过程使用 npm 上的 elpis 2.0.0，无 MySQL、无 `npm link`；③ 监听地址为 `127.0.0.1:8080`，从局域网地址连接被拒绝；④ 两项待验证的结论见 plan「T1 结论」。另：`npm link` 模式下同样通过；前端构建失败时 `npm start` 以非 0 退出，不会带着坏的构建启动 |
 | T2 | 完成 | ① 经接口提交本地路径 `../elpis` 与 `https://github.com/expressjs/express`，两条都变为 `done`，记录的 commit 与 `git rev-parse HEAD`、`git ls-remote` 的结果逐字符一致，快照落在 `data/repos/<id>/`；② `npm test` 26 条全过，其中敏感文件相关：判定规则正反例、本地 git 仓库 / 普通目录 / 克隆仓库三种来源下密钥内容在整个快照目录中搜不到；③ 提交 `vercel/next.js` 得到 `failed`，原因写明「34875 个文件，上限 20000」及对应配置项，磁盘上不留快照；不存在的仓库、分支地址、非 GitHub 地址、不存在的路径、相对路径各有明确原因；④ 用 `scripts/measure-snapshot.js` 实测 12 个仓库（10 个 GitHub 仓库、2 个本地目录），数据与默认值写入 `config/config.default.js`。结论与未验证项见 plan「T2 结论」 |
 | T3 | 完成 | ① 类型在 `app/evidence/types.ts`；新建的报告带 `schemaVersion: 1`，写成 JSON 再读回内容不变，版本不符的文件被拒绝；② 五类用例各有测试并全部被拒绝：行号越界（含起始小于 1、起始大于结束）、文件不存在（含 `../`、绝对路径、大小写不同）、原文不匹配（含原文在所引范围外一行、在别的文件里、只差一个字符）、敏感文件（存在与否都拒绝，且未被读取）、行数超限（41 行拒绝、40 行通过）；③ 合法的 `inferred`、`static`、`verified` 结论通过，空白差异不影响；④ `npm test` 58 条全过，连跑 40 次无失败；把校验器规则逐一改坏的 27 种改法全部被测试发现。结论与临时值见 plan「T3 结论」 |
+| T4 | 完成 | ① `fixtures/{js-app,monorepo,no-code}` 的静态分析输出与 `fixtures/expected/<name>.json` 逐字节一致；② 每条依赖边的证据是 import 语句所在行，全部通过校验器，且报告内嵌了对应代码片段；③ 同一快照重复分析输出逐字节一致；④ 全程无模型调用。`npm test` 109 条全过。解析器选型与节点证据口径见 plan「T4 结论」 |
 
 ---
 

@@ -16,14 +16,21 @@ export const CLAIM_SOURCES = ['static', 'inferred', 'verified'] as const;
  */
 export type ClaimSource = (typeof CLAIM_SOURCES)[number];
 
-/** A location in the repository snapshot that supports a claim. */
+/**
+ * A location in the repository snapshot that supports a claim.
+ *
+ * Normally a line range. A `static` claim may leave both line numbers out to
+ * say "this file exists" (a lock file, a Dockerfile): the file list proves
+ * that, and there are no particular lines to point at. A model can never do
+ * this; `inferred` claims always cite lines.
+ */
 export interface Evidence {
   /** Path relative to the repository root, with `/` separators. */
   file: string;
   /** First cited line, counted from 1. */
-  startLine: number;
+  startLine?: number;
   /** Last cited line, inclusive. */
-  endLine: number;
+  endLine?: number;
   /**
    * Text copied from the cited lines. Required for `inferred` claims: it is
    * how a program can check that the model really read those lines.
@@ -78,11 +85,20 @@ export interface RejectedClaim {
 
 export type GraphKind = 'architecture' | 'dependencies' | 'flow';
 
+/**
+ * A node is backed by exactly one of two things:
+ * - `claimId`: a claim says this component exists (architecture, flows);
+ * - `path`: the node *is* a file or directory of the repository, which the
+ *   file list proves (dependency graph).
+ */
 export interface GraphNode {
   id: string;
   label: string;
-  /** The claim that says this node exists. */
-  claimId: string;
+  claimId?: string;
+  /** Path relative to the repository root, with `/` separators. */
+  path?: string;
+  /** Set together with `path`. */
+  kind?: 'file' | 'directory';
   /** Id of the node this one is nested in, for drill-down. */
   parent?: string;
 }
@@ -136,12 +152,126 @@ export type SectionKey = (typeof SECTION_KEYS)[number];
  */
 export type SectionStatus = 'pending' | 'ready' | 'unavailable' | 'failed';
 
-export interface ReportSection {
+export interface ReportSection<TData = unknown> {
   status: SectionStatus;
   /** Set for `unavailable` and `failed`. */
   reason?: string;
   claimIds: string[];
   graphIds: string[];
+  /** What the section shows besides claims and graphs. Set when `ready`. */
+  data?: TData;
+}
+
+// ---- section payloads ----
+
+/** `programming` and `markup` count towards language shares; `data` and `prose` do not. */
+export type LanguageType = 'programming' | 'markup' | 'data' | 'prose';
+
+export interface LanguageStat {
+  name: string;
+  type: LanguageType;
+  files: number;
+  lines: number;
+  bytes: number;
+  /** Share of lines among programming and markup languages, 0 to 1. Zero for other types. */
+  share: number;
+}
+
+export type StackCategory =
+  | 'language'
+  | 'runtime'
+  | 'framework'
+  | 'ui'
+  | 'state'
+  | 'build'
+  | 'test'
+  | 'lint'
+  | 'package-manager'
+  | 'monorepo'
+  | 'database'
+  | 'api'
+  | 'ai'
+  | 'ci'
+  | 'container'
+  | 'infra';
+
+export interface StackItem {
+  /** Stable key of the technology, e.g. `vite`. */
+  id: string;
+  name: string;
+  category: StackCategory;
+  /** As declared, e.g. `^5.0.0`. Taken from the most prominent manifest. */
+  version?: string;
+  /**
+   * `auxiliary` when the technology is only found under directories such as
+   * examples, tests, docs or fixtures.
+   */
+  scope: 'primary' | 'auxiliary';
+  /** How many places declare or configure it. The claim cites the first few. */
+  locations: number;
+  claimId: string;
+}
+
+export interface StackManifest {
+  file: string;
+  ecosystem: string;
+  /** The package's own name, when the manifest states one. */
+  name?: string;
+}
+
+export interface StackData {
+  /** Sorted by lines, largest first. */
+  languages: LanguageStat[];
+  items: StackItem[];
+  /** Dependency manifests, the most prominent first. A long list is cut; see `manifestCount`. */
+  manifests: StackManifest[];
+  /** How many manifests the repository has. */
+  manifestCount: number;
+}
+
+export interface TreeEntry {
+  name: string;
+  /** Path relative to the repository root. Empty for the root. */
+  path: string;
+  type: 'directory' | 'file';
+  /** Directories: files below, at any depth. */
+  files?: number;
+  /** Text lines; for directories, of all files below. */
+  lines: number;
+  /** Files: language by extension, when known. */
+  language?: string;
+  /** Files: set when the content was not read. */
+  kind?: 'binary' | 'oversized';
+  /** Directories first, then files, each sorted by name. */
+  children?: TreeEntry[];
+}
+
+export interface StructureData {
+  root: TreeEntry;
+  totals: { directories: number; files: number; lines: number };
+}
+
+export interface DependenciesData {
+  graphId: string;
+  /** Language adapters that found files to parse, e.g. `js-ts-vue`. */
+  adapters: string[];
+  /** Files parsed for imports. */
+  files: number;
+  /** Import statements by where they lead. */
+  imports: { internal: number; external: number; builtin: number; unresolved: number };
+  /** Packages imported from outside the repository, most imported first. */
+  externals: { name: string; importers: number }[];
+  /** Imports that could not be matched to a file or a package. The first few. */
+  unresolved: { file: string; line: number; specifier: string }[];
+}
+
+export interface ReportSections {
+  stack: ReportSection<StackData>;
+  structure: ReportSection<StructureData>;
+  architecture: ReportSection;
+  dependencies: ReportSection<DependenciesData>;
+  flows: ReportSection;
+  setup: ReportSection;
 }
 
 export interface ReportRepo {
@@ -173,7 +303,7 @@ export interface Report {
   createdAt: string;
   language: ReportLanguage;
   repo: ReportRepo;
-  sections: Record<SectionKey, ReportSection>;
+  sections: ReportSections;
   /** Only claims that passed validation. */
   claims: Claim[];
   rejected: RejectedClaim[];

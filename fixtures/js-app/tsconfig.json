@@ -1,0 +1,13 @@
+{
+  // Comments are allowed in tsconfig.json; the analyzer must cope with them.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "paths": {
+      "@/*": ["./src/*"],
+    },
+  },
+  "include": ["src", "tests"],
+}

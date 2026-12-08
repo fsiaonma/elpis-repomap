@@ -1,0 +1,130 @@
+{
+  "sections": {
+    "stack": {
+      "status": "ready",
+      "claimIds": [
+        "stack-make",
+        "stack-go-modules"
+      ],
+      "graphIds": [],
+      "data": {
+        "languages": [
+          {
+            "name": "Go",
+            "type": "programming",
+            "files": 1,
+            "lines": 7,
+            "bytes": 66,
+            "share": 0.7778
+          },
+          {
+            "name": "Makefile",
+            "type": "programming",
+            "files": 1,
+            "lines": 2,
+            "bytes": 28,
+            "share": 0.2222
+          }
+        ],
+        "items": [
+          {
+            "id": "make",
+            "name": "Make",
+            "category": "build",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-make"
+          },
+          {
+            "id": "go-modules",
+            "name": "Go modules",
+            "category": "package-manager",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-go-modules"
+          }
+        ],
+        "manifests": [
+          {
+            "file": "go.mod",
+            "ecosystem": "go",
+            "name": "example.com/hello"
+          }
+        ],
+        "manifestCount": 1
+      }
+    },
+    "structure": {
+      "status": "ready",
+      "claimIds": [],
+      "graphIds": [],
+      "data": {
+        "root": {
+          "name": "",
+          "path": "",
+          "type": "directory",
+          "files": 3,
+          "lines": 12,
+          "children": [
+            {
+              "name": "Makefile",
+              "path": "Makefile",
+              "type": "file",
+              "lines": 2,
+              "language": "Makefile"
+            },
+            {
+              "name": "go.mod",
+              "path": "go.mod",
+              "type": "file",
+              "lines": 3
+            },
+            {
+              "name": "main.go",
+              "path": "main.go",
+              "type": "file",
+              "lines": 7,
+              "language": "Go"
+            }
+          ]
+        },
+        "totals": {
+          "directories": 0,
+          "files": 3,
+          "lines": 12
+        }
+      }
+    },
+    "dependencies": {
+      "status": "unavailable",
+      "claimIds": [],
+      "graphIds": [],
+      "reason": "The dependency graph supports JavaScript, TypeScript, Vue. This repository has no files in those languages."
+    }
+  },
+  "claims": [
+    {
+      "id": "stack-make",
+      "text": "Make: `Makefile` is present",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "Makefile"
+        }
+      ]
+    },
+    {
+      "id": "stack-go-modules",
+      "text": "Go modules: `go.mod` is present",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "go.mod"
+        }
+      ]
+    }
+  ],
+  "rejected": [],
+  "graphs": [],
+  "snippets": []
+}

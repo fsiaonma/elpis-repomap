@@ -58,14 +58,16 @@ export class AnalysisController extends BaseController {
 
   /** Start an analysis. Returns at once; progress is read from the list. */
   @Post()
-  async create(@Body() body: { input?: unknown } | undefined) {
+  async create(@Body() body: { input?: unknown; language?: unknown } | undefined) {
     const input = body?.input;
     if (typeof input !== 'string') {
       return this.fail('Enter a GitHub repository URL or a local directory path.', BUSINESS_ERROR);
     }
+    // The language the report is written in. English unless Chinese is asked for.
+    const language = body?.language === 'zh' ? 'zh' : 'en';
 
     try {
-      return this.success(toRow(await this.analysisService.create(input)));
+      return this.success(toRow(await this.analysisService.create(input, language)));
     } catch (error) {
       if (error instanceof RepoError) {
         return { ...this.fail(error.message, BUSINESS_ERROR), errorCode: error.code };

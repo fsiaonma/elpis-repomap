@@ -3,11 +3,20 @@ import { ConfigService } from '@fsiaonma/elpis/nest';
 import { randomBytes } from 'crypto';
 import { promises as fs } from 'fs';
 import * as path from 'path';
+import { parseReport } from '../../evidence/report';
+import type { Report, ReportLanguage } from '../../evidence/types';
 
 export type AnalysisStatus = 'running' | 'done' | 'failed';
 
-/** Pipeline stages (sdd/part1-mvp/plan.md). Only `fetch` exists so far. */
-export type AnalysisStage = 'fetch';
+/**
+ * Pipeline stages (sdd/part1-mvp/plan.md), in the order they run:
+ * - `fetch`: take a snapshot of the repository;
+ * - `static`: technology stack, directory tree and dependency graph, without a model.
+ */
+export type AnalysisStage = 'fetch' | 'static';
+
+const META_FILE = 'meta.json';
+const REPORT_FILE = 'report.json';
 
 /** One analysis. Stored at <dataDir>/analyses/<id>/meta.json. */
 export interface AnalysisMeta {
@@ -16,6 +25,8 @@ export interface AnalysisMeta {
   input: string;
   repoName: string;
   source: 'github' | 'local';
+  /** Language the report is written in. */
+  language: ReportLanguage;
   /** Full commit SHA. Null until the snapshot exists, or when the directory is not a git repository. */
   commit: string | null;
   /** Whether a local working tree differs from `commit`; null when unknown. */
@@ -24,6 +35,8 @@ export interface AnalysisMeta {
   stage: AnalysisStage;
   /** Set when `status` is `failed`. */
   error?: { code: string; message: string };
+  /** Claims in the report by source, and how many were rejected. Set when `status` is `done`. */
+  claims?: { static: number; inferred: number; verified: number; rejected: number };
   createdAt: string;
   updatedAt: string;
 }
@@ -88,14 +101,34 @@ export class AnalysisStore {
     return ID_PATTERN.test(id) ? this.readMeta(id) : null;
   }
 
-  /** Write through a temporary file so a reader never sees a half-written meta. */
   async save(meta: AnalysisMeta): Promise<void> {
-    this.assertId(meta.id);
-    const dir = path.join(this.analysesDir, meta.id);
+    await this.write(meta.id, META_FILE, JSON.stringify(meta, null, 2));
+  }
+
+  async saveReport(report: Report): Promise<void> {
+    await this.write(report.id, REPORT_FILE, JSON.stringify(report));
+  }
+
+  /**
+   * The report of an analysis, or null when it has none (yet). Throws
+   * `ReportFormatError` for a report written by another schema version.
+   */
+  async getReport(id: string): Promise<Report | null> {
+    if (!ID_PATTERN.test(id)) {
+      return null;
+    }
+    const raw = await this.read(id, REPORT_FILE);
+    return raw === null ? null : parseReport(JSON.parse(raw));
+  }
+
+  /** Write through a temporary file so a reader never sees a half-written file. */
+  private async write(id: string, name: string, content: string): Promise<void> {
+    this.assertId(id);
+    const dir = path.join(this.analysesDir, id);
     await fs.mkdir(dir, { recursive: true });
-    const file = path.join(dir, 'meta.json');
+    const file = path.join(dir, name);
     const temporary = `${file}.${randomBytes(4).toString('hex')}.tmp`;
-    await fs.writeFile(temporary, JSON.stringify(meta, null, 2));
+    await fs.writeFile(temporary, content);
     await fs.rename(temporary, file);
   }
 
@@ -106,10 +139,13 @@ export class AnalysisStore {
   }
 
   private async readMeta(id: string): Promise<AnalysisMeta | null> {
-    const file = path.join(this.analysesDir, id, 'meta.json');
-    let raw: string;
+    const raw = await this.read(id, META_FILE);
+    return raw === null ? null : (JSON.parse(raw) as AnalysisMeta);
+  }
+
+  private async read(id: string, name: string): Promise<string | null> {
     try {
-      raw = await fs.readFile(file, 'utf-8');
+      return await fs.readFile(path.join(this.analysesDir, id, name), 'utf-8');
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
       if (code === 'ENOENT' || code === 'ENOTDIR') {
@@ -117,6 +153,5 @@ export class AnalysisStore {
       }
       throw error;
     }
-    return JSON.parse(raw) as AnalysisMeta;
   }
 }

@@ -1,0 +1,8 @@
+{
+  "name": "demo",
+  "private": true,
+  "dependencies": {
+    "@acme/shared": "workspace:*",
+    "express": "^4.19.0"
+  }
+}

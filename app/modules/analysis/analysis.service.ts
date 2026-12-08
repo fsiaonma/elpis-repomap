@@ -1,7 +1,12 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@fsiaonma/elpis/nest';
+import { messagesFor } from '../../analyzers/messages';
+import { runStaticAnalysis } from '../../analyzers/static';
+import { createReport } from '../../evidence/report';
+import type { Report, ReportLanguage, ReportRepo } from '../../evidence/types';
 import { RepoError } from '../../repo/errors';
-import { createSnapshot, SnapshotLimits } from '../../repo/snapshot';
+import { createSnapshot, SnapshotLimits, SnapshotManifest } from '../../repo/snapshot';
+import { openSnapshot } from '../../repo/snapshot-reader';
 import { assertLocalPathAllowed, parseRepoInput, RepoSource } from '../../repo/source';
 import { AnalysisMeta, AnalysisStore } from './analysis.store';
 
@@ -17,9 +22,26 @@ function positiveNumber(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
+function reportRepo(manifest: SnapshotManifest): ReportRepo {
+  const repo: ReportRepo = {
+    source: manifest.source.kind,
+    name: manifest.repoName,
+    commit: manifest.commit,
+    dirty: manifest.dirty,
+    contentDigest: manifest.contentDigest,
+  };
+  if (manifest.source.kind === 'github') {
+    repo.url = manifest.source.url;
+  } else {
+    repo.path = manifest.source.path;
+  }
+  return repo;
+}
+
 /**
- * Creates analyses and runs their pipeline. For now the pipeline is the
- * `fetch` stage only: take a snapshot of the repository.
+ * Creates analyses and runs their pipeline: take a snapshot of the repository
+ * (`fetch`), then produce the parts of the report that need no model
+ * (`static`).
  */
 @Injectable()
 export class AnalysisService implements OnModuleInit {
@@ -51,7 +73,7 @@ export class AnalysisService implements OnModuleInit {
    * Validate the input, record the analysis and start it in the background.
    * Rejects with a `RepoError` when the input is not acceptable.
    */
-  async create(input: string): Promise<AnalysisMeta> {
+  async create(input: string, language: ReportLanguage = 'en'): Promise<AnalysisMeta> {
     const source = await parseRepoInput(input);
     if (source.kind === 'local') {
       await assertLocalPathAllowed(source.path, {
@@ -70,6 +92,7 @@ export class AnalysisService implements OnModuleInit {
           ? `${source.owner}/${source.repo}`
           : (source.path.split(/[\\/]/).pop() ?? source.path),
       source: source.kind,
+      language,
       commit: null,
       dirty: null,
       status: 'running',
@@ -83,10 +106,18 @@ export class AnalysisService implements OnModuleInit {
     return meta;
   }
 
-  private async run(meta: AnalysisMeta, source: RepoSource): Promise<void> {
+  private async run(initial: AnalysisMeta, source: RepoSource): Promise<void> {
+    const startedAt = Date.now();
+    let meta = initial;
+    const update = async (changes: Partial<AnalysisMeta>): Promise<void> => {
+      meta = { ...meta, ...changes, updatedAt: new Date().toISOString() };
+      await this.store.save(meta);
+    };
+
     try {
+      const snapshotDir = this.store.snapshotDir(meta.id);
       const manifest = await createSnapshot(source, {
-        destDir: this.store.snapshotDir(meta.id),
+        destDir: snapshotDir,
         limits: this.limits(),
         cloneTimeoutMs: positiveNumber(
           this.configService.get('repomap.cloneTimeoutMs'),
@@ -94,13 +125,37 @@ export class AnalysisService implements OnModuleInit {
         ),
         githubToken: this.githubToken(),
       });
-      await this.store.save({
-        ...meta,
-        commit: manifest.commit,
-        dirty: manifest.dirty,
-        status: 'done',
-        updatedAt: new Date().toISOString(),
+      await update({ commit: manifest.commit, dirty: manifest.dirty, stage: 'static' });
+
+      const analysis = await runStaticAnalysis(await openSnapshot(snapshotDir), meta.language);
+      const report: Report = createReport({
+        id: meta.id,
+        createdAt: meta.createdAt,
+        language: meta.language,
+        repo: reportRepo(manifest),
       });
+      Object.assign(report.sections, analysis.sections);
+      // The stages that need a model or a sandbox do not exist yet. Saying so
+      // is better than leaving them "pending" in a finished report.
+      const notImplemented = messagesFor(meta.language).notImplemented();
+      for (const section of Object.values(report.sections)) {
+        if (section.status === 'pending') {
+          section.status = 'unavailable';
+          section.reason = notImplemented;
+        }
+      }
+      report.claims = analysis.claims;
+      report.rejected = analysis.rejected;
+      report.graphs = analysis.graphs;
+      report.snippets = analysis.snippets;
+      for (const claim of report.claims) {
+        report.stats.claims[claim.source] += 1;
+      }
+      report.stats.rejected = report.rejected.length;
+      report.stats.durationMs = Date.now() - startedAt;
+      await this.store.saveReport(report);
+
+      await update({ status: 'done', claims: { ...report.stats.claims, rejected: report.stats.rejected } });
     } catch (error) {
       const known = error instanceof RepoError;
       if (!known) {

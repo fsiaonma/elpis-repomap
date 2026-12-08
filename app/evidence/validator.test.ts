@@ -467,3 +467,89 @@ test('a graph with nothing accepted is empty', () => {
   assert.deepEqual([pruned.nodes, pruned.edges], [[], []]);
   assert.deepEqual(dropped, { nodes: 1, edges: 1 });
 });
+
+// ---- whole-file evidence ----
+
+function staticClaim(evidence: unknown) {
+  return { id: 's1', text: 'The repository has this file.', source: 'static', evidence: [evidence] };
+}
+
+test('a static claim may cite a file as a whole, including files that cannot be read', async () => {
+  for (const file of ['src/server.ts', 'logo.png', 'big.txt', './src/config.ts']) {
+    const result = await validate([staticClaim({ file })]);
+    assert.deepEqual(result.rejected, [], file);
+    assert.deepEqual(result.accepted[0]?.evidence, [{ file: file.replace(/^\.\//, '') }]);
+    assert.deepEqual(reads, [], 'existence is checked against the file list alone');
+  }
+});
+
+test('whole-file evidence still has to name a file of the snapshot that is not a secrets file', async () => {
+  await expectRejected(staticClaim({ file: 'src/missing.ts' }), ['FILE_NOT_FOUND']);
+  await expectRejected(staticClaim({ file: 'src' }), ['FILE_NOT_FOUND']);
+  await expectRejected(staticClaim({ file: '../repo/src/server.ts' }), ['FILE_NOT_FOUND']);
+  await expectRejected(staticClaim({ file: '.env' }), ['SENSITIVE_FILE']);
+  await expectRejected(staticClaim({ file: 'config/secrets.yml' }), ['SENSITIVE_FILE']);
+});
+
+test('only static claims may leave the line numbers out', async () => {
+  // A model must always point at lines: "see this file" proves nothing about what it read.
+  await expectRejected(inferred({ file: 'src/server.ts', quote: 'const app = express();' }), ['MALFORMED']);
+  await expectRejected(inferred({ file: 'src/server.ts' }), ['MALFORMED']);
+  await expectRejected(
+    { id: 'v1', text: 'The server starts.', source: 'verified', evidence: [{ file: 'src/server.ts' }] },
+    ['MALFORMED'],
+  );
+});
+
+test('whole-file evidence is all or nothing: one line number or a quote is malformed', async () => {
+  await expectRejected(staticClaim({ file: 'src/server.ts', startLine: 1 }), ['MALFORMED']);
+  await expectRejected(staticClaim({ file: 'src/server.ts', endLine: 1 }), ['MALFORMED']);
+  await expectRejected(staticClaim({ file: 'src/server.ts', quote: 'const app = express();' }), ['MALFORMED']);
+});
+
+// ---- graph nodes that stand for a path ----
+
+test('a node that stands for a path is kept only when the snapshot has that path', () => {
+  const graph: Graph = {
+    id: 'dependencies',
+    kind: 'dependencies',
+    nodes: [
+      { id: 'd:src', label: 'src', path: 'src', kind: 'directory' },
+      { id: 'f:src/server.ts', label: 'server.ts', path: 'src/server.ts', kind: 'file', parent: 'd:src' },
+      { id: 'f:src/config.ts', label: 'config.ts', path: 'src/config.ts', kind: 'file', parent: 'd:src' },
+      { id: 'f:logo.png', label: 'logo.png', path: 'logo.png', kind: 'file' }, // binary, but it exists
+      { id: 'f:src/ghost.ts', label: 'ghost.ts', path: 'src/ghost.ts', kind: 'file' }, // no such file
+      { id: 'f:.env', label: '.env', path: '.env', kind: 'file' }, // secrets file
+      { id: 'd:lib', label: 'lib', path: 'lib', kind: 'directory' }, // no such directory
+      { id: 'x:src', label: 'src', path: 'src', kind: 'file' }, // a directory, not a file
+      { id: 'y:src/server.ts', label: 'server.ts', path: 'src/server.ts', kind: 'directory' }, // a file, not a directory
+      { id: 'no-kind', label: 'server.ts', path: 'src/server.ts' },
+      { id: 'both', label: 'both', path: 'src/server.ts', kind: 'file', claimId: 'c-ok' },
+      { id: 'neither', label: 'neither' },
+    ],
+    edges: [
+      { id: 'e1', from: 'f:src/server.ts', to: 'f:src/config.ts', claimId: 'c-ok' },
+      { id: 'e2', from: 'f:src/server.ts', to: 'f:src/ghost.ts', claimId: 'c-ok' },
+      { id: 'e3', from: 'f:src/config.ts', to: 'f:src/server.ts', claimId: 'c-rejected' },
+    ],
+  };
+
+  const { graph: pruned, dropped } = pruneGraph(graph, new Set(['c-ok']), snapshot);
+
+  assert.deepEqual(
+    pruned.nodes.map((node) => node.id),
+    ['d:src', 'f:src/server.ts', 'f:src/config.ts', 'f:logo.png'],
+  );
+  assert.deepEqual(pruned.edges.map((edge) => edge.id), ['e1']);
+  assert.deepEqual(dropped, { nodes: 8, edges: 2 });
+});
+
+test('without a snapshot to check against, nodes that stand for a path are dropped', () => {
+  const graph: Graph = {
+    id: 'dependencies',
+    kind: 'dependencies',
+    nodes: [{ id: 'f:src/server.ts', label: 'server.ts', path: 'src/server.ts', kind: 'file' }],
+    edges: [],
+  };
+  assert.deepEqual(pruneGraph(graph, new Set()).graph.nodes, []);
+});

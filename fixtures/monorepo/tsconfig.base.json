@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "baseUrl": ".",
+    "paths": {
+      "#shared": ["packages/shared/src/index.ts"]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+[project]
+name = "worker"
+version = "0.1.0"
+dependencies = [
+    "pydantic>=2",
+    "redis",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff"]
+
+[tool.ruff]
+line-length = 100
