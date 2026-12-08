@@ -214,7 +214,7 @@ Skill 清单：
 | E5 | 步骤和结果里没有模型用量；运行不可取消 | 步骤记录用量并在结果中汇总；`run` 的 options 接受取消信号 | 纯新增字段 |
 | E6 | `model/index.js:63-64,79` 用含 `/` 的正则匹配绝对路径：Windows 分隔符下匹配不到；克隆路径里更早出现 `/model/` 时取错 | 改为基于相对 model 根目录的路径分段来取 model 与 project 的 key，不依赖分隔符 | 现有目录结构下取到的 key 不变 |
 | E7 | `app/pages/dashboard/dashboard.vue:2,14` 写死中文语言包；`table-panel.vue` 等写死中文提示 | 语言由配置决定，内置中文与英文两套文案；Element Plus 语言包随之切换 | 不配置时仍为中文 |
-| E8 | `app/vite/libs/blank.js` 写的是 `module.exports = {}`。业务仓没有提供五个扩展配置文件中的任意一个时，`vite.base.js:32-49` 把对应别名指到它；开发模式下浏览器直接加载该文件，拿不到 `default` 导出，页面白屏。生产构建会转换 CommonJS，所以不受影响 | 改为 `export default {}`。**已完成**（未提交）：开发模式页面恢复，生产构建在临时目录重新构建并打开页面确认正常。自动化测试留到 T6 补 | 五处使用方都是默认导入，拿到的仍是空对象 |
+| E8 | `app/vite/libs/blank.js` 写的是 `module.exports = {}`。业务仓没有提供五个扩展配置文件中的任意一个时，`vite.base.js:32-49` 把对应别名指到它；开发模式下浏览器直接加载该文件，拿不到 `default` 导出，页面白屏。生产构建会转换 CommonJS，所以不受影响 | 改为 `export default {}`。开发模式页面恢复，生产构建重新构建并打开页面确认正常；T6 补了测试 | 五处使用方都是默认导入，拿到的仍是空对象 |
 
 **只记录、本 Part 不改：**
 
@@ -228,9 +228,10 @@ Skill 清单：
 | Agent 没有输出 schema 原语 | — | 本 Part 用 `submit-claims` Skill 解决，够用后再考虑上升为框架能力 |
 | `frontendBuild` 不返回 Promise，构建出错只打印、进程仍以 0 退出 | `app/vite/prod.js:5-16` | T1 发现。本仓库在 `build.js` 里检查产物并自行置退出码 |
 | Vite 开发服务器监听所有网卡 | `app/vite/config/vite.dev.js:5` | T1 发现。只影响开发模式，最终用户用不到 |
-| 前端只在错误码为 50000 时显示后端给的原因，其余一律显示写死的中文提示 | `app/pages/common/curl.js:52-61` | T2 发现。本仓库的业务错误统一用 50000；写死的中文提示在 T6 做 E7 时一并处理 |
-| elpis 自身的 `npm test` 目前 4 条通过、3 条失败 | `test/controller/project.test.js:94,169,195`，都是项目列表接口的断言 | 改 E8 时发现。测试不加载任何前端文件，与 E8 无关；原因未查，T6 要求测试通过，届时先处理 |
+| 前端只在错误码为 50000 时显示后端给的原因，其余一律显示写死的中文提示 | `app/pages/common/curl.js:52-61` | T2 发现。本仓库的业务错误统一用 50000。写死的中文提示已在 T6 的 E7 中改为随语言配置切换；「只有 50000 才显示后端原因」这条规则没有动 |
+| elpis 自身的 `npm test` 曾有 3 条失败 | `test/controller/project.test.js` | **T6 已查明并修复，不是框架缺陷。** 测试把服务起在 `0.0.0.0:8080`，而本机当时有本仓库的开发服务监听 `127.0.0.1:8080`，测试请求打到了后者，拿到的是本仓库的项目列表。测试改为使用空闲端口 |
 | `npm link` 模式下，业务仓的测试进程找不到 `@nestjs/common` | `app/elpis.module.ts:15-24` 只在服务启动时补查找路径 | T2 发现。本仓库用 `scripts/test-setup.js` 在测试前做同样的事 |
+| `npm link` 模式下，业务页面直接 `import 'vue-router'` 时生产构建失败 | `app/vite/config/vite.base.js:63-86` 只对 `vue`、`element-plus` 做了统一解析 | T6 验证时发现，改动前的 elpis 同样如此。链接模式下 `vue-router` 只在 elpis 自己的 `node_modules` 里，从业务仓的文件出发找不到；开发模式因依赖预构建而不受影响，正常 `npm install`（依赖被提升到业务仓）也不受影响。本仓库的报告页用到了 `vue-router`，所以**链接模式下 `npm run build:web` 目前会失败**。处理方式待所有者决定，见 tasks「需要仓库所有者决定或操作的事」 |
 
 ---
 
@@ -307,6 +308,21 @@ Skill 清单：
 - **页面：** 分析列表（schema）+ 新建抽屉（自定义 `newAnalysis` 组件，提交后跳报告页）+ 报告页（custom，`/view/dashboard/report?id=`）。报告接口 `GET /api/proj/analysis/:id` 返回 meta 与 report。
 - **证据面板：** 点依赖边打开；显示来源标签、claim 文本、带行号的代码片段（所引行高亮）。GitHub 源用 `…/blob/<commit>/<file>#L…` 永久链接。
 - **进行中的分析：** 报告页每 1.5 秒轮询，直到 `done` / `failed`。
+
+### T6 结论
+
+elpis `feature/roadmap` 分支，提交 `afabda0`…`c278def`，已推送。
+
+- **E1 结果回填配置。** Skill / Tool 定义新增可选的 `result`：`compact: false` 原样回填，`maxTextLength`、`maxPayloadLength` 放宽上限。默认规则除了 60 字符，还有一条「整体超过 2400 字符只留 id」，读文件类 Skill 两条都要放开。不配置时的输出与改动前逐字符一致（8 万组随机输入对比旧实现，无差异）。
+- **E2 运行上下文。** Skill 的 `ctx` 为 `{ runId, agentName, context, signal? }`。`run` / `streamRun` 第三个参数可传 `{ threadId, context, signal }`，传字符串仍按 `threadId` 处理。被委派的 Agent 里 `runId`、`agentName` 是子运行的，`context` 沿用调用方的。
+- **E3 公开导出。** `@fsiaonma/elpis/nest` 导出 `LangGraphOrchestratorService`、`ToolRegistryService` 及相关类型。业务代码用 `moduleRef.get(类, { strict: false })` 取实例（已在启动后的应用上验证）。没有导出 `AiModule`：构造函数注入的写法未验证，T7 需要时再评估。
+- **E4 模板缺失。** 未配置 `homePage`，或缺的就是 `homePage` 所在页面的模板时，返回 500 说明页；其余情况仍 302 到 `homePage`。本仓库在未构建前端时访问首页，实测得到说明页而不是循环重定向。
+- **E5 用量与取消。** 模型服务返回用量时，`plan` 步骤带 `usage`，`RunResult.usage` 为合计（含被委派的 Agent）；不返回时两处都没有该字段，结果的字段集合与改动前相同。取消后在下一次规划或执行前停止，抛 `AgentRunAbortedError`；信号同时传给模型请求和 Skill。
+- **E6 model 加载。** 按相对 model 根目录的路径分段取 key。elpis-demo 的 5 个 model、8 个 project 取到的 key 与改动前一致。Windows 上未实测，只用反斜杠路径测了取 key 的函数。
+- **E7 界面语言。** `serverStart({ locale: 'en' })` 切到英文，不配置为中文。本仓库已设为 `en`，页面上「操作 / 暂无数据 / 共 0 条 / 不能为空」变为「Actions / No Data / Total 0 / Required」；去掉该配置后仍是中文。开发模式与生产构建各看过一次。
+- **E8** 补了测试。
+- **未做的验证：** 没有在 elpis-demo 里用真实模型跑 Agent。demo 配有模型密钥，使用它需要所有者同意。「调用结果字段不变」目前由不连模型的编排器测试保证（按脚本给出规划结果，其余走真实代码）。demo 本身实测可以启动，登录拦截正常。
+- **T5 遗留项已补：** 报告页的生产构建在「依赖已提升」的目录布局下构建通过，页面正常（express：138 个节点、154 条边）。链接模式下的构建失败见上方「只记录」。
 
 ---
 
