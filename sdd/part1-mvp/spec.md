@@ -14,7 +14,7 @@
 
 > 我刚接手一个陌生项目。给我一份报告，告诉我它用了什么、怎么组织、怎么跑起来，并且让我能自己核对每一句话，而不是只能相信模型。
 
-**对外一句话（英文草稿）：** Onboarding reports you can verify: every arrow cites a line of code, every setup step was actually run.
+**对外一句话（英文草稿）：** Onboarding reports you can verify: every arrow cites a line of code, every setup step shows where it was read.
 
 **三个项目目标与本 Part 的对应：**
 
@@ -199,7 +199,7 @@
 - 面向管理者或产品经理的视图
 - 报告内问答聊天
 - 仓库更新后的增量重算
-- JS/TS/Vue 与 Python 之外语言的依赖图（其余五项对任何语言都可用）
+- JS/TS/Vue 与 Python 之外语言的依赖图（技术栈、目录结构、架构图、业务流程对任何语言都可用；启动指南目前只覆盖 Node.js 项目）
 - 页面上的私有仓库授权流程
 
 ---

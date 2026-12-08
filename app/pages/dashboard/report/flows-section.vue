@@ -7,6 +7,9 @@
       show-icon
       :closable="false"
     />
+    <p v-else-if="section.status === 'pending'" class="unavailable" data-pending>
+      A model is writing this part. It appears here when it is ready.
+    </p>
     <p v-else-if="section.status !== 'ready'" class="unavailable">
       {{ section.reason || section.status }}
     </p>

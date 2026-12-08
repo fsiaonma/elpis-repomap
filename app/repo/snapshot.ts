@@ -30,6 +30,8 @@ export interface SnapshotOptions {
   cloneTimeoutMs: number;
   /** GitHub token for private repositories. Passed to git through the environment only. */
   githubToken?: string;
+  /** Aborting it stops a clone that is under way. */
+  signal?: AbortSignal;
 }
 
 export type SnapshotFileKind = 'text' | 'binary' | 'oversized';
@@ -279,9 +281,16 @@ async function cloneGithub(
   try {
     await runGit(
       ['clone', '--depth', '1', '--single-branch', '--no-tags', '-q', '--', source.cloneUrl, cloneDir],
-      { timeoutMs: options.cloneTimeoutMs, env: tokenEnv(options.githubToken) },
+      {
+        timeoutMs: options.cloneTimeoutMs,
+        env: tokenEnv(options.githubToken),
+        ...(options.signal ? { signal: options.signal } : {}),
+      },
     );
   } catch (error) {
+    if (options.signal?.aborted) {
+      throw error;
+    }
     if (error instanceof GitCommandError) {
       const lines = error.stderr.trim().split('\n');
       let reason = lines[lines.length - 1] ?? 'unknown error';

@@ -14,6 +14,18 @@ export interface AgentRunRequest {
   context: Record<string, unknown>;
   /** The run is stopped after this long. */
   timeoutMs: number;
+  /** Aborting it stops the run. */
+  signal?: AbortSignal;
+  /** Called as the run goes on, with what it has done so far. */
+  onProgress?: (progress: AgentRunProgress) => void;
+}
+
+/** Counts and names only, never code. */
+export interface AgentRunProgress {
+  modelCalls: number;
+  skillCalls: number;
+  /** The latest thing the model asked for, e.g. `read-file src/app.ts`. */
+  action?: string;
 }
 
 export interface AgentRunOutcome {
@@ -69,6 +81,27 @@ export function describeRunError(error: unknown): string {
 interface StepLike {
   type?: unknown;
   usage?: Partial<ModelUsage>;
+  action?: unknown;
+}
+
+const MAX_ACTION_LENGTH = 120;
+
+/**
+ * What a planning step asked for, as one short line: the skill and the path
+ * or search text it was given. Undefined for any other step.
+ */
+export function describeAction(step: StepLike): string | undefined {
+  if (step.type !== 'plan' || typeof step.action !== 'object' || step.action === null) {
+    return undefined;
+  }
+  const action = step.action as { name?: unknown; args?: unknown };
+  if (typeof action.name !== 'string' || action.name === '') {
+    return undefined;
+  }
+  const args = (typeof action.args === 'object' && action.args !== null ? action.args : {}) as Record<string, unknown>;
+  const subject = [args.path, args.query].find((value) => typeof value === 'string' && value !== '');
+  const text = (typeof subject === 'string' ? `${action.name} ${subject}` : action.name).replace(/\s+/g, ' ');
+  return text.length > MAX_ACTION_LENGTH ? `${text.slice(0, MAX_ACTION_LENGTH)}…` : text;
 }
 
 /** Add up model calls, skill calls and token usage from the steps of a run. */
@@ -155,6 +188,13 @@ export class ElpisAgentRunner extends AgentRunner {
       timedOut = true;
       controller.abort();
     }, request.timeoutMs);
+    const onAbort = (): void => controller.abort();
+    if (request.signal?.aborted) {
+      onAbort();
+    } else {
+      request.signal?.addEventListener('abort', onAbort, { once: true });
+    }
+    const progress: AgentRunProgress = { modelCalls: 0, skillCalls: 0 };
 
     const steps: StepLike[] = [];
     let done: { runId: string; output: string; steps: StepLike[] } | undefined;
@@ -170,6 +210,20 @@ export class ElpisAgentRunner extends AgentRunner {
       for await (const event of events) {
         if (event.event === 'step') {
           steps.push(event.data);
+          const step = event.data as StepLike;
+          if (step.type === 'plan') {
+            progress.modelCalls += 1;
+            const action = describeAction(step);
+            if (action !== undefined) {
+              progress.action = action;
+            }
+          } else if (step.type === 'skill' || step.type === 'tool') {
+            progress.skillCalls += 1;
+          } else {
+            // Nothing a watcher would see change.
+            continue;
+          }
+          request.onProgress?.({ ...progress });
         } else if (event.event === 'done') {
           done = event.data;
         }
@@ -178,6 +232,7 @@ export class ElpisAgentRunner extends AgentRunner {
       failure = error;
     } finally {
       clearTimeout(timer);
+      request.signal?.removeEventListener('abort', onAbort);
     }
 
     const outcome: AgentRunOutcome = {

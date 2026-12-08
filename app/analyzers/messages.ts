@@ -37,6 +37,8 @@ export interface Messages {
   noSupportedLanguage(supported: string): string;
   /** For the parts of the report that a later version produces. */
   notImplemented(): string;
+  /** For the parts that were not written because the user stopped the analysis. */
+  stopped(): string;
   /** For the parts that need a model, when none is configured. */
   noModel(): string;
   /** A model run that left nothing that passed validation. */
@@ -77,6 +79,9 @@ const en: Messages = {
   },
   noSupportedLanguage(supported) {
     return `The dependency graph supports ${supported}. This repository has no files in those languages.`;
+  },
+  stopped() {
+    return 'The analysis was stopped before this part was written.';
   },
   notImplemented() {
     return 'This version of elpis-repomap does not produce this part yet.';
@@ -162,6 +167,9 @@ const zh: Messages = {
   },
   noSupportedLanguage(supported) {
     return `依赖图目前支持 ${supported}，这个仓库里没有这些语言的文件。`;
+  },
+  stopped() {
+    return '分析在写出这一部分之前被停止了。';
   },
   notImplemented() {
     return '当前版本的 elpis-repomap 还不产出这一部分。';

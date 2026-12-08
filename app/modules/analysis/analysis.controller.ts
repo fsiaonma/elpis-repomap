@@ -1,9 +1,25 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Req, Res } from '@nestjs/common';
 import { BaseController } from '@fsiaonma/elpis/nest';
 import { ReportFormatError } from '../../evidence/report';
 import { RepoError } from '../../repo/errors';
 import { AnalysisService } from './analysis.service';
 import { AnalysisMeta, AnalysisStore } from './analysis.store';
+import { ProgressEvent, ProgressHub } from './progress';
+
+/** How often a line is sent to a watcher when nothing happens, so that the connection is not taken for dead. */
+const KEEP_ALIVE_MS = 15_000;
+
+/** The parts of the request and response that the progress stream uses. */
+interface StreamRequest {
+  on(event: 'close', listener: () => void): unknown;
+}
+interface StreamResponse {
+  setHeader(name: string, value: string): unknown;
+  flushHeaders?(): void;
+  write(chunk: string): unknown;
+  end(): unknown;
+  json(body: unknown): unknown;
+}
 
 const DEFAULT_PAGE_SIZE = 50;
 
@@ -42,6 +58,7 @@ export class AnalysisController extends BaseController {
   constructor(
     private readonly analysisStore: AnalysisStore,
     private readonly analysisService: AnalysisService,
+    private readonly progress: ProgressHub,
   ) {
     super();
   }
@@ -84,6 +101,88 @@ export class AnalysisController extends BaseController {
     const run = await this.analysisStore.getRun(id, runId);
     // Null, not a failure: the page then looks for the elpis trace of an older run.
     return this.success(run);
+  }
+
+  /**
+   * Progress of an analysis as a stream of server-sent events, with the
+   * three event names elpis streams with: `step` (a stage changed state),
+   * `delta` (something happened inside the running stage), `done` (the
+   * analysis ended). It starts with where every stage stands now, so a page
+   * can join at any time. For an analysis that is over it sends the stages
+   * as recorded and `done`, then closes.
+   */
+  @Get(':id/events')
+  async events(@Param('id') id: string, @Req() request: StreamRequest, @Res() response: StreamResponse) {
+    const open = (): void => {
+      response.setHeader('Content-Type', 'text/event-stream');
+      response.setHeader('Cache-Control', 'no-cache, no-transform');
+      response.setHeader('Connection', 'keep-alive');
+      response.setHeader('X-Accel-Buffering', 'no');
+      response.flushHeaders?.();
+    };
+    const send = (event: ProgressEvent): void => {
+      response.write(`event: ${event.event}\ndata: ${JSON.stringify(event.data)}\n\n`);
+    };
+
+    // Looked at before anything is awaited: a running analysis cannot end between this and the subscription.
+    const live = this.progress.snapshot(id);
+    if (!live) {
+      const meta = await this.analysisStore.get(id);
+      if (!meta) {
+        response.json(this.fail('Analysis not found.', BUSINESS_ERROR));
+        return;
+      }
+      open();
+      for (const stage of meta.progress ?? []) {
+        send({ event: 'step', data: stage });
+      }
+      send({
+        event: 'done',
+        data: {
+          // "running" without being live: the record is about to be updated, or the server restarted.
+          status: meta.status === 'running' ? 'failed' : meta.status,
+          ...(meta.error ? { error: meta.error } : {}),
+        },
+      });
+      response.end();
+      return;
+    }
+
+    open();
+    for (const stage of live.stages) {
+      send({ event: 'step', data: stage });
+    }
+    if (live.activity) {
+      send({ event: 'delta', data: live.activity });
+    }
+    let closed = false;
+    const keepAlive = setInterval(() => response.write(': keep-alive\n\n'), KEEP_ALIVE_MS);
+    const close = (): void => {
+      if (closed) {
+        return;
+      }
+      closed = true;
+      clearInterval(keepAlive);
+      unsubscribe?.();
+      response.end();
+    };
+    const unsubscribe = this.progress.subscribe(id, (event) => {
+      send(event);
+      if (event.event === 'done') {
+        close();
+      }
+    });
+    request.on('close', close);
+  }
+
+  /** Stop a running analysis. What was ready by then is kept. */
+  @Post(':id/cancel')
+  async cancel(@Param('id') id: string) {
+    const meta = await this.analysisStore.get(id);
+    if (!meta) {
+      return this.fail('Analysis not found.', BUSINESS_ERROR);
+    }
+    return this.success({ stopping: this.analysisService.cancel(id), status: meta.status });
   }
 
   /** Start an analysis. Returns at once; progress is read from the list. */

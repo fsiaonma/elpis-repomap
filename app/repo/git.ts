@@ -4,6 +4,8 @@ import { RepoError } from './errors';
 export interface GitOptions {
   cwd?: string;
   timeoutMs?: number;
+  /** Aborting it kills git; the call then rejects with the reason of the abort. */
+  signal?: AbortSignal;
   /** Extra environment variables. Put credentials here, never in `args`. */
   env?: Record<string, string>;
 }
@@ -46,6 +48,15 @@ export function runGit(args: string[], options: GitOptions = {}): Promise<Buffer
     const stdout: Buffer[] = [];
     let stderr = '';
     let timedOut = false;
+    const signal = options.signal;
+    const onAbort = (): void => {
+      child.kill('SIGKILL');
+    };
+    if (signal?.aborted) {
+      onAbort();
+    } else {
+      signal?.addEventListener('abort', onAbort, { once: true });
+    }
 
     const timer =
       options.timeoutMs !== undefined
@@ -71,6 +82,11 @@ export function runGit(args: string[], options: GitOptions = {}): Promise<Buffer
 
     child.on('close', (code) => {
       clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+      if (signal?.aborted) {
+        reject(signal.reason instanceof Error ? signal.reason : new Error('git was stopped.'));
+        return;
+      }
       if (timedOut) {
         reject(
           new RepoError(

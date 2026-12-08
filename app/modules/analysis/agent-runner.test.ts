@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ModuleRef } from '@nestjs/core';
 import type { ConfigService } from '@fsiaonma/elpis/nest';
-import { describeRunError, ElpisAgentRunner, tallySteps } from './agent-runner';
+import { AgentRunProgress, describeAction, describeRunError, ElpisAgentRunner, tallySteps } from './agent-runner';
 
 function runnerWith(llm: unknown, orchestrator?: unknown): ElpisAgentRunner {
   const config = { get: (key: string) => (key === 'ai' ? { llm } : undefined) } as unknown as ConfigService;
@@ -116,4 +116,35 @@ test('a run is stopped at the time limit', async () => {
   assert.equal(outcome.error, undefined);
   assert.equal(outcome.modelCalls, 1);
   assert.ok(outcome.durationMs < 2000);
+});
+
+test('a run is stopped when its signal is aborted, and that is not a timeout', async () => {
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), 30);
+  const outcome = await runnerWith(llm, orchestratorYielding([plan], undefined, 10_000)).run({ ...request, signal: controller.signal });
+  assert.notEqual(outcome.ended, 'timeout');
+  assert.notEqual(outcome.ended, 'completed');
+  assert.ok(outcome.durationMs < 2000);
+});
+
+test('progress is reported after every step, as counts and the latest action', async () => {
+  const read = { event: 'step', data: { type: 'plan', action: { type: 'skill', name: 'read-file', args: { path: 'src/app.ts', startLine: 1 } } } };
+  const done = { event: 'done', data: { runId: 'run-1', output: 'Done.', steps: [] } };
+  const seen: AgentRunProgress[] = [];
+  const observe = { event: 'step', data: { type: 'observe' } };
+  await runnerWith(llm, orchestratorYielding([read, skill, observe, plan, done])).run({ ...request, onProgress: (progress) => seen.push(progress) });
+  assert.deepEqual(seen, [
+    { modelCalls: 1, skillCalls: 0, action: 'read-file src/app.ts' },
+    { modelCalls: 1, skillCalls: 1, action: 'read-file src/app.ts' },
+    { modelCalls: 2, skillCalls: 1, action: 'read-file src/app.ts' },
+  ]);
+});
+
+test('an action is described by the skill and what it was pointed at, never by content', () => {
+  assert.equal(describeAction({ type: 'plan', action: { name: 'search-code', args: { query: 'createServer' } } }), 'search-code createServer');
+  assert.equal(describeAction({ type: 'plan', action: { name: 'static-facts', args: { path: '' } } }), 'static-facts');
+  assert.equal(describeAction({ type: 'plan', action: { name: 'submit-claims', args: { claims: [{ text: 'secret thought' }] } } }), 'submit-claims');
+  assert.equal(describeAction({ type: 'skill', action: { name: 'read-file' } }), undefined);
+  assert.equal(describeAction({ type: 'plan', action: { type: 'final' } }), undefined);
+  assert.ok((describeAction({ type: 'plan', action: { name: 'read-file', args: { path: 'x'.repeat(500) } } }) ?? '').length <= 121);
 });

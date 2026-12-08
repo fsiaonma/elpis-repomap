@@ -13,6 +13,7 @@ import { AgentRunner, AgentRunOutcome, AgentRunRequest } from './agent-runner';
 import { AnalysisService } from './analysis.service';
 import type { SetupData } from '../../evidence/types';
 import { AnalysisMeta, AnalysisStore } from './analysis.store';
+import { ProgressEvent, ProgressHub } from './progress';
 
 let tmp: string;
 let project: string;
@@ -49,7 +50,8 @@ function setup(repomap: Record<string, unknown> = {}, runner?: AgentRunner) {
   }
   const config = { get: (key: string) => values[key] } as unknown as ConfigService;
   const store = new AnalysisStore(config);
-  return { dataDir, store, service: new AnalysisService(config, store, runner) };
+  const hub = new ProgressHub();
+  return { dataDir, store, hub, service: new AnalysisService(config, store, runner, hub) };
 }
 
 async function waitUntilSettled(store: AnalysisStore, id: string): Promise<AnalysisMeta> {
@@ -710,4 +712,210 @@ test('a repository without a package.json at the top has no setup guide, and the
   const report = await store.getReport(created.id);
   assert.equal(report?.sections.setup.status, 'unavailable');
   assert.match(report?.sections.setup.reason ?? '', /package\.json/);
+});
+
+// ---- progress, parts that fail, stopping ----
+
+/** Everything a page watching the analysis from its start would receive. */
+function watch(hub: ProgressHub, id: string): ProgressEvent[] {
+  const events: ProgressEvent[] = [];
+  assert.ok(hub.subscribe(id, (event) => events.push(event)), 'the analysis is tracked as soon as it is created');
+  return events;
+}
+
+const stageLine = (events: ProgressEvent[]): string[] =>
+  events.flatMap((event) => (event.event === 'step' ? [`${event.data.key}:${event.data.state}`] : event.event === 'done' ? [`done:${event.data.status}`] : []));
+
+test('every stage is announced as it starts and ends, and the record keeps where each one got', async () => {
+  process.env.IP = '127.0.0.1';
+  const runner = new ScriptedRunner(async (call) => {
+    await call(submitClaims, { claims: [componentA, componentB, aImportsB] });
+    return { runId: 'run-42' };
+  });
+  const { store, hub, service } = setup({}, runner);
+
+  const created = await service.create(project);
+  // A page that joins late is told where every stage stands.
+  assert.deepEqual(hub.snapshot(created.id)?.stages.map((stage) => stage.key), ['fetch', 'static', 'architecture', 'flows', 'assemble']);
+  const events = watch(hub, created.id);
+  const settled = await waitUntilSettled(store, created.id);
+
+  assert.deepEqual(stageLine(events).filter((line) => !line.startsWith('fetch:running')), [
+    'fetch:done',
+    'static:running',
+    'static:done',
+    'architecture:running',
+    'architecture:done',
+    'flows:running',
+    'flows:done',
+    'assemble:running',
+    'assemble:done',
+    'done:done',
+  ]);
+  assert.deepEqual(settled.progress?.map((stage) => stage.state), ['done', 'done', 'done', 'done', 'done']);
+  assert.ok(settled.progress?.every((stage) => stage.startedAt !== undefined && stage.endedAt !== undefined));
+  // The flow tracer found nothing to trace: the stage ended, and says so.
+  assert.match(settled.progress?.[3]?.detail ?? '', /entry point/i);
+  // Nothing is tracked once the analysis is over.
+  assert.equal(hub.snapshot(created.id), undefined);
+});
+
+test('the parts that need no model can be read while a model is still at work', async () => {
+  process.env.IP = '127.0.0.1';
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let reportDuringRun: Awaited<ReturnType<AnalysisStore['getReport']>> = null;
+  const holder: { store?: AnalysisStore; id?: string } = {};
+  const runner = new ScriptedRunner(async (call) => {
+    reportDuringRun = await holder.store!.getReport(holder.id!);
+    await gate;
+    await call(submitClaims, { claims: [componentA] });
+    return { runId: 'run-42' };
+  });
+  const { store, service } = setup({}, runner);
+  holder.store = store;
+  const created = await service.create(project);
+  holder.id = created.id;
+  release();
+  await waitUntilSettled(store, created.id);
+
+  const early = reportDuringRun as Awaited<ReturnType<AnalysisStore['getReport']>>;
+  assert.ok(early, 'a report exists before the model is done');
+  assert.equal(early.sections.dependencies.status, 'ready');
+  assert.equal(early.sections.stack.status, 'ready');
+  assert.equal(early.sections.architecture.status, 'pending');
+  assert.equal(early.stats.claims.static, 1);
+});
+
+test('what a model run is doing is passed on as counts and names', async () => {
+  process.env.IP = '127.0.0.1';
+  class Reporting extends ScriptedRunner {
+    override async run(request: AgentRunRequest): Promise<AgentRunOutcome> {
+      request.onProgress?.({ modelCalls: 1, skillCalls: 0, action: 'read-file a.ts' });
+      return super.run(request);
+    }
+  }
+  const { store, hub, service } = setup({}, new Reporting(async () => ({})));
+  const created = await service.create(project);
+  const events = watch(hub, created.id);
+  await waitUntilSettled(store, created.id);
+
+  const deltas = events.flatMap((event) => (event.event === 'delta' ? [event.data] : []));
+  assert.deepEqual(deltas, [
+    { stage: 'architecture', modelCalls: 1, skillCalls: 0, action: 'read-file a.ts' },
+    { stage: 'flows', modelCalls: 1, skillCalls: 0, action: 'read-file a.ts' },
+  ]);
+});
+
+test('one model run blowing up fails its own part only: the other parts are written and the analysis is done', async () => {
+  process.env.IP = '127.0.0.1';
+  const runner = new ScriptedRunner(
+    async () => {
+      throw new Error('the model service fell over');
+    },
+    true,
+    async (call) => {
+      await call(submitFlow, { claims: [flowA, step('entry', 1, quoteA), step('use', 2, quoteImport)] });
+      return { runId: 'run-43' };
+    },
+  );
+  const { store, hub, service } = setup({}, runner);
+  const created = await service.create(project);
+  const events = watch(hub, created.id);
+  const settled = await waitUntilSettled(store, created.id);
+
+  assert.equal(settled.status, 'done');
+  assert.deepEqual(settled.progress?.map((stage) => `${stage.key}:${stage.state}`), [
+    'fetch:done',
+    'static:done',
+    'architecture:failed',
+    'flows:done',
+    'assemble:done',
+  ]);
+  assert.ok(stageLine(events).includes('architecture:failed'));
+
+  const report = await store.getReport(created.id);
+  assert.equal(report?.sections.architecture.status, 'failed');
+  assert.ok((report?.sections.architecture.reason ?? '').length > 0);
+  // The reason shown is the one recorded for the stage.
+  assert.equal(settled.progress?.[2]?.detail, report?.sections.architecture.reason);
+  assert.equal(report?.sections.flows.status, 'ready');
+  assert.equal(report?.sections.dependencies.status, 'ready');
+  assert.equal(report?.sections.stack.status, 'ready');
+  // Nothing from the failed part leaked into the report.
+  assert.ok(report?.claims.every((claim) => !claim.id.startsWith('arch:')));
+});
+
+test('an analysis can be stopped: the model run is aborted, what was ready is kept, the rest says it was stopped', async () => {
+  process.env.IP = '127.0.0.1';
+  let started: () => void = () => undefined;
+  const running = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  const aborted: string[] = [];
+  class Slow extends ScriptedRunner {
+    override async run(request: AgentRunRequest): Promise<AgentRunOutcome> {
+      this.requests.push(request);
+      started();
+      // Like a real run: ends when its signal is aborted, with whatever it had.
+      await new Promise<void>((resolve) => request.signal?.addEventListener('abort', () => resolve(), { once: true }));
+      aborted.push(request.agent);
+      return { ended: 'error', error: 'aborted', durationMs: 5, modelCalls: 1, skillCalls: 0 };
+    }
+  }
+  const runner = new Slow(async () => ({}));
+  const { store, hub, service } = setup({}, runner);
+  const created = await service.create(project);
+  const events = watch(hub, created.id);
+  await running;
+
+  assert.equal(service.cancel(created.id), true);
+  const settled = await waitUntilSettled(store, created.id);
+
+  assert.equal(settled.status, 'cancelled');
+  assert.equal(settled.error, undefined);
+  assert.deepEqual(aborted, ['architect']);
+  assert.deepEqual(runner.requests.map((request) => request.agent), ['architect'], 'the next model run is never started');
+  assert.deepEqual(settled.progress?.map((stage) => `${stage.key}:${stage.state}`), [
+    'fetch:done',
+    'static:done',
+    'architecture:stopped',
+    'flows:stopped',
+    'assemble:stopped',
+  ]);
+  assert.equal(stageLine(events).at(-1), 'done:cancelled');
+
+  const report = await store.getReport(created.id);
+  assert.ok(report);
+  assert.equal(report.sections.dependencies.status, 'ready');
+  assert.equal(report.sections.architecture.status, 'unavailable');
+  assert.match(report.sections.architecture.reason ?? '', /stopped/);
+  assert.equal(report.sections.flows.status, 'unavailable');
+  assert.ok(Object.values(report.sections).every((section) => section.status !== 'pending'));
+
+  // Stopping what is not running does nothing.
+  assert.equal(service.cancel(created.id), false);
+  assert.equal(service.cancel('20260101-000000-abcdef'), false);
+});
+
+test('without a model the two stages that need one are skipped, with the reason', async () => {
+  process.env.IP = '127.0.0.1';
+  const { store, service } = setup();
+  const created = await service.create(project);
+  const settled = await waitUntilSettled(store, created.id);
+  assert.deepEqual(settled.progress?.map((stage) => `${stage.key}:${stage.state}`), [
+    'fetch:done',
+    'static:done',
+    'architecture:skipped',
+    'flows:skipped',
+    'assemble:done',
+  ]);
+  assert.match(settled.progress?.[2]?.detail ?? '', /no model is configured/i);
+  const report = await store.getReport(created.id);
+  assert.deepEqual(
+    (['stack', 'structure', 'dependencies'] as const).map((key) => report?.sections[key].status),
+    ['ready', 'ready', 'ready'],
+  );
 });

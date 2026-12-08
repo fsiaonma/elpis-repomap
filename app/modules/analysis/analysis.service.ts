@@ -28,7 +28,8 @@ import { createSnapshot, SnapshotLimits, SnapshotManifest } from '../../repo/sna
 import { openSnapshot, SnapshotReader } from '../../repo/snapshot-reader';
 import { assertLocalPathAllowed, parseRepoInput, RepoSource } from '../../repo/source';
 import { AgentRunner, AgentRunOutcome } from './agent-runner';
-import { AnalysisMeta, AnalysisStore } from './analysis.store';
+import { AnalysisMeta, AnalysisStage, AnalysisStore } from './analysis.store';
+import { ProgressHub, StageActivity, StageKey, StageState } from './progress';
 
 /** Used when the configuration has no value; config/config.default.js is the documented source. */
 const FALLBACK_LIMITS: SnapshotLimits = {
@@ -38,6 +39,32 @@ const FALLBACK_LIMITS: SnapshotLimits = {
 };
 const FALLBACK_CLONE_TIMEOUT_MS = 5 * 60 * 1000;
 const FALLBACK_AGENT_TIMEOUT_MS = 15 * 60 * 1000;
+
+/** The stage recorded on the analysis for each stage of the progress display. */
+const COARSE_STAGE: Partial<Record<StageKey, AnalysisStage>> = {
+  fetch: 'fetch',
+  static: 'static',
+  architecture: 'agents',
+  flows: 'agents',
+  // Writing the report out belongs to whatever came before it.
+};
+
+/** What the pipeline hands to its parts so that they can report and be stopped. */
+interface RunControl {
+  signal: AbortSignal;
+  stage(key: StageKey, state: StageState, detail?: string): Promise<void>;
+  activity(activity: StageActivity): void;
+}
+
+/** Count the claims of a report. Can be repeated: it starts from zero. */
+function countClaims(report: Report, startedAt: number): void {
+  report.stats.claims = { static: 0, inferred: 0, verified: 0 };
+  for (const claim of report.claims) {
+    report.stats.claims[claim.source] += 1;
+  }
+  report.stats.rejected = report.rejected.length;
+  report.stats.durationMs = Date.now() - startedAt;
+}
 
 const ARCHITECT = 'architect';
 const FLOW_TRACER = 'flow-tracer';
@@ -86,6 +113,11 @@ function reportRepo(manifest: SnapshotManifest): ReportRepo {
  * (`fetch`), produce the parts of the report that need no model (`static`),
  * then let a model write the parts that need one (`agents`).
  *
+ * The parts that need no model are saved as soon as they exist, so a page
+ * can show them while a model is still at work. A part that fails says so
+ * and leaves the others standing. An analysis can be stopped; what was ready
+ * by then is kept.
+ *
  * The order of the stages is fixed in code. A model works inside one stage;
  * it does not decide what runs.
  */
@@ -98,7 +130,24 @@ export class AnalysisService implements OnModuleInit {
     private readonly store: AnalysisStore,
     /** Absent in tests that only exercise the static part. */
     @Optional() private readonly agentRunner?: AgentRunner,
+    @Optional() private readonly progress: ProgressHub = new ProgressHub(),
   ) {}
+
+  /** The analyses running in this process, each with the means to stop it. */
+  private readonly running = new Map<string, AbortController>();
+
+  /**
+   * Ask a running analysis to stop. Returns false when it is not running
+   * here. The analysis ends shortly after, as `cancelled`.
+   */
+  cancel(id: string): boolean {
+    const controller = this.running.get(id);
+    if (!controller) {
+      return false;
+    }
+    controller.abort();
+    return true;
+  }
 
   /**
    * Analyses run inside this process, so one that is still `running` at
@@ -111,6 +160,13 @@ export class AnalysisService implements OnModuleInit {
           ...meta,
           status: 'failed',
           error: { code: 'INTERRUPTED', message: 'The server stopped before this analysis finished.' },
+          ...(meta.progress
+            ? {
+                progress: meta.progress.map((stage) =>
+                  stage.state === 'running' ? { ...stage, state: 'failed' as const } : stage,
+                ),
+              }
+            : {}),
           updatedAt: new Date().toISOString(),
         });
       }
@@ -162,7 +218,31 @@ export class AnalysisService implements OnModuleInit {
       await this.store.save(meta);
     };
 
+    const controller = new AbortController();
+    this.running.set(meta.id, controller);
+    this.progress.open(meta.id);
+    const control: RunControl = {
+      signal: controller.signal,
+      stage: async (key, state, detail) => {
+        const progress = this.progress.set(meta.id, key, state, detail);
+        const coarse = state === 'running' ? COARSE_STAGE[key] : undefined;
+        await update({ progress, ...(coarse !== undefined ? { stage: coarse } : {}) });
+      },
+      activity: (activity) => this.progress.activity(meta.id, activity),
+    };
+    const { signal } = control;
+
+    // Set once the parts that need no model exist; from then on there is something to keep.
+    let report: Report | undefined;
+    let snapshot: SnapshotReader | undefined;
+    let current: StageKey = 'fetch';
+    const enter = async (key: StageKey): Promise<void> => {
+      current = key;
+      await control.stage(key, 'running');
+    };
+
     try {
+      await enter('fetch');
       const snapshotDir = this.store.snapshotDir(meta.id);
       const manifest = await createSnapshot(source, {
         destDir: snapshotDir,
@@ -172,28 +252,42 @@ export class AnalysisService implements OnModuleInit {
           FALLBACK_CLONE_TIMEOUT_MS,
         ),
         githubToken: this.githubToken(),
+        signal,
       });
-      await update({ commit: manifest.commit, dirty: manifest.dirty, stage: 'static' });
+      signal.throwIfAborted();
+      await update({ commit: manifest.commit, dirty: manifest.dirty });
+      await control.stage('fetch', 'done');
 
-      const snapshot = await openSnapshot(snapshotDir);
+      await enter('static');
+      snapshot = await openSnapshot(snapshotDir);
       const analysis = await runStaticAnalysis(snapshot, meta.language);
-      const report: Report = createReport({
+      const draft: Report = createReport({
         id: meta.id,
         createdAt: meta.createdAt,
         language: meta.language,
         repo: reportRepo(manifest),
       });
-      Object.assign(report.sections, analysis.sections);
-      report.claims = analysis.claims;
-      report.rejected = analysis.rejected;
-      report.graphs = analysis.graphs;
-      report.snippets = analysis.snippets;
+      Object.assign(draft.sections, analysis.sections);
+      draft.claims = analysis.claims;
+      draft.rejected = analysis.rejected;
+      draft.graphs = analysis.graphs;
+      draft.snippets = analysis.snippets;
+      await this.writeSetupGuide(draft, snapshot);
+      signal.throwIfAborted();
 
-      await this.writeSetupGuide(report, snapshot);
-      await this.runAgents(report, snapshot, analysis, () => update({ stage: 'agents' }));
+      // Saved now, with the parts a model writes still pending: a page can show these while it waits.
+      countClaims(draft, startedAt);
+      await this.store.saveReport(draft);
+      report = draft;
+      await control.stage('static', 'done');
 
-      // The remaining parts do not exist yet. Saying so is better than
-      // leaving them "pending" in a finished report.
+      await this.runAgents(report, snapshot, analysis, control, (key) => {
+        current = key;
+      });
+      signal.throwIfAborted();
+
+      await enter('assemble');
+      // Nothing may stay "pending" in a finished report.
       const notImplemented = messagesFor(meta.language).notImplemented();
       for (const section of Object.values(report.sections)) {
         if (section.status === 'pending') {
@@ -201,32 +295,68 @@ export class AnalysisService implements OnModuleInit {
           section.reason = notImplemented;
         }
       }
-      for (const claim of report.claims) {
-        report.stats.claims[claim.source] += 1;
-      }
-      report.stats.rejected = report.rejected.length;
-      report.stats.durationMs = Date.now() - startedAt;
+      report.snippets = await buildSnippets(report.claims, snapshot);
+      countClaims(report, startedAt);
       await this.store.saveReport(report);
+      await control.stage('assemble', 'done');
 
       await update({ status: 'done', claims: { ...report.stats.claims, rejected: report.stats.rejected } });
+      this.progress.finish(meta.id, { status: 'done' });
     } catch (error) {
+      if (signal.aborted) {
+        await this.recordStopped(meta, report, snapshot, startedAt);
+        return;
+      }
       const known = error instanceof RepoError;
       if (!known) {
         this.logger.error(`Analysis ${meta.id} failed`, error instanceof Error ? error.stack : String(error));
       }
+      const failure = known
+        ? { code: error.code, message: error.message }
+        : { code: 'INTERNAL', message: 'Unexpected error. See the server log for details.' };
+      const progress = this.progress.set(meta.id, current, 'failed', failure.message);
       await this.store
-        .save({
-          ...meta,
-          status: 'failed',
-          error: known
-            ? { code: error.code, message: error.message }
-            : { code: 'INTERNAL', message: 'Unexpected error. See the server log for details.' },
-          updatedAt: new Date().toISOString(),
-        })
+        .save({ ...meta, status: 'failed', error: failure, progress, updatedAt: new Date().toISOString() })
         .catch((saveError) => {
           this.logger.error(`Could not record the failure of analysis ${meta.id}`, String(saveError));
         });
+      this.progress.finish(meta.id, { status: 'failed', error: failure });
+    } finally {
+      this.running.delete(meta.id);
     }
+  }
+
+  /**
+   * The user stopped the analysis. The parts that were ready are kept; the
+   * others say that the analysis was stopped. Never throws.
+   */
+  private async recordStopped(
+    meta: AnalysisMeta,
+    report: Report | undefined,
+    snapshot: SnapshotReader | undefined,
+    startedAt: number,
+  ): Promise<void> {
+    const progress = this.progress.stopRemaining(meta.id);
+    const stopped: AnalysisMeta = { ...meta, status: 'cancelled', progress, updatedAt: new Date().toISOString() };
+    try {
+      if (report && snapshot) {
+        const reason = messagesFor(meta.language).stopped();
+        for (const section of Object.values(report.sections)) {
+          if (section.status === 'pending') {
+            section.status = 'unavailable';
+            section.reason = reason;
+          }
+        }
+        report.snippets = await buildSnippets(report.claims, snapshot);
+        countClaims(report, startedAt);
+        await this.store.saveReport(report);
+        stopped.claims = { ...report.stats.claims, rejected: report.stats.rejected };
+      }
+      await this.store.save(stopped);
+    } catch (error) {
+      this.logger.error(`Could not record that analysis ${meta.id} was stopped`, String(error));
+    }
+    this.progress.finish(meta.id, { status: 'cancelled' });
   }
 
   /**
@@ -289,7 +419,8 @@ export class AnalysisService implements OnModuleInit {
     report: Report,
     snapshot: SnapshotReader,
     analysis: StaticAnalysis,
-    onStart: () => Promise<void>,
+    control: RunControl,
+    onStage: (key: StageKey) => void,
   ): Promise<void> {
     const messages = messagesFor(report.language);
     const sections = [report.sections.architecture, report.sections.flows];
@@ -299,10 +430,11 @@ export class AnalysisService implements OnModuleInit {
         section.status = 'unavailable';
         section.reason = messages.noModel();
       }
+      await control.stage('architecture', 'skipped', messages.noModel());
+      await control.stage('flows', 'skipped', messages.noModel());
       return;
     }
 
-    await onStart();
     const settings = (this.configService.get('repomap.agents') ?? {}) as AgentSettings;
     const session = openSession({
       analysisId: report.id,
@@ -315,11 +447,23 @@ export class AnalysisService implements OnModuleInit {
     });
     const timeoutMs = positiveNumber(settings.timeoutMs, FALLBACK_AGENT_TIMEOUT_MS);
     const usage: ModelUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
-    let usageReported = false;
 
     /** Run one agent and record the run. Its claims are in the session afterwards. */
-    const runAgent = async (agent: string, input: string): Promise<{ outcome: AgentRunOutcome; run: AgentRunInfo }> => {
-      const outcome = await this.agentRunner!.run({ agent, input, context: runContextFor(report.id), timeoutMs });
+    const runAgent = async (
+      agent: string,
+      input: string,
+      stage: StageKey,
+    ): Promise<{ outcome: AgentRunOutcome; run: AgentRunInfo }> => {
+      const outcome = await this.agentRunner!.run({
+        agent,
+        input,
+        context: runContextFor(report.id),
+        timeoutMs,
+        signal: control.signal,
+        onProgress: (progress) => control.activity({ stage, ...progress }),
+      });
+      // Stopped by the user: what the run left behind is not assembled.
+      control.signal.throwIfAborted();
       const run: AgentRunInfo = {
         agent,
         ended: outcome.ended,
@@ -349,29 +493,44 @@ export class AnalysisService implements OnModuleInit {
       }
       if (outcome.usage) {
         run.usage = outcome.usage;
-        usageReported = true;
         usage.inputTokens += outcome.usage.inputTokens;
         usage.outputTokens += outcome.usage.outputTokens;
         usage.totalTokens += outcome.usage.totalTokens;
+        report.stats.usage = { ...usage };
       }
       return { outcome, run };
     };
 
-    /** One part must not take the other down with it. */
-    const guarded = async (agent: string, section: ReportSection, work: () => Promise<void>): Promise<void> => {
+    /**
+     * One part must not take the other down with it: whatever goes wrong
+     * becomes the stated reason of that part. Only a stop by the user gets out.
+     */
+    const guarded = async (agent: string, stage: StageKey, section: ReportSection, work: () => Promise<void>): Promise<void> => {
+      control.signal.throwIfAborted();
+      onStage(stage);
+      await control.stage(stage, 'running');
       try {
         await work();
       } catch (error) {
+        if (control.signal.aborted) {
+          throw error;
+        }
         this.logger.error(`${agent} failed for analysis ${report.id}`, error instanceof Error ? error.stack : String(error));
         section.status = 'failed';
         section.reason = messages.agentProducedNothing('error', 0);
       }
+      // Saved after each part, so that a page can show it while the next one is written.
+      report.snippets = await buildSnippets(report.claims, snapshot);
+      await this.store.saveReport(report).catch((error) => {
+        this.logger.error(`Could not save the report of analysis ${report.id}`, String(error));
+      });
+      await control.stage(stage, section.status === 'failed' ? 'failed' : 'done', section.reason);
     };
 
     try {
-      await guarded(ARCHITECT, report.sections.architecture, async () => {
+      await guarded(ARCHITECT, 'architecture', report.sections.architecture, async () => {
         const section: ReportSection<ArchitectureData> = report.sections.architecture;
-        const { outcome, run } = await runAgent(ARCHITECT, messages.architectTask());
+        const { outcome, run } = await runAgent(ARCHITECT, messages.architectTask(), 'architecture');
         const draft = assembleArchitecture(session.submissionsOf(ARCHITECT));
 
         report.rejected.push(...draft.rejected);
@@ -396,9 +555,9 @@ export class AnalysisService implements OnModuleInit {
         section.graphIds = [draft.graph.id];
       });
 
-      await guarded(FLOW_TRACER, report.sections.flows, async () => {
+      await guarded(FLOW_TRACER, 'flows', report.sections.flows, async () => {
         const section: ReportSection<FlowsData> = report.sections.flows;
-        const { outcome, run } = await runAgent(FLOW_TRACER, messages.flowTracerTask());
+        const { outcome, run } = await runAgent(FLOW_TRACER, messages.flowTracerTask(), 'flows');
         const draft = assembleFlows(session.submissionsOf(FLOW_TRACER));
 
         report.rejected.push(...draft.rejected);
@@ -421,11 +580,6 @@ export class AnalysisService implements OnModuleInit {
           section.reason = messages.agentProducedNothing(outcome.ended, draft.rejected.length, outcome.error);
         }
       });
-
-      report.snippets = await buildSnippets(report.claims, snapshot);
-      if (usageReported) {
-        report.stats.usage = usage;
-      }
     } finally {
       closeSession(report.id);
     }

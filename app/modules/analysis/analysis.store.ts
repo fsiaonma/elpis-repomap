@@ -5,8 +5,10 @@ import { promises as fs } from 'fs';
 import * as path from 'path';
 import { parseReport } from '../../evidence/report';
 import type { Report, ReportLanguage } from '../../evidence/types';
+import type { StageProgress } from './progress';
 
-export type AnalysisStatus = 'running' | 'done' | 'failed';
+/** `cancelled`: stopped by the user. What was ready by then is kept. */
+export type AnalysisStatus = 'running' | 'done' | 'failed' | 'cancelled';
 
 /**
  * Pipeline stages (sdd/part1-mvp/plan.md), in the order they run:
@@ -34,6 +36,8 @@ export interface AnalysisMeta {
   dirty: boolean | null;
   status: AnalysisStatus;
   stage: AnalysisStage;
+  /** Every stage of the pipeline and how far it got. Absent in records written before stages were tracked. */
+  progress?: StageProgress[];
   /** Set when `status` is `failed`. */
   error?: { code: string; message: string };
   /** Claims in the report by source, and how many were rejected. Set when `status` is `done`. */
