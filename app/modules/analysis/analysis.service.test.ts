@@ -11,6 +11,7 @@ import submitClaims from '../../skills/submit-claims.skill';
 import submitFlow from '../../skills/submit-flow.skill';
 import { AgentRunner, AgentRunOutcome, AgentRunRequest } from './agent-runner';
 import { AnalysisService } from './analysis.service';
+import type { SetupData } from '../../evidence/types';
 import { AnalysisMeta, AnalysisStore } from './analysis.store';
 
 let tmp: string;
@@ -644,4 +645,69 @@ test('each agent can only submit its own kinds of claim', async () => {
   assert.match(JSON.stringify(answers[0]), /kind must be \\"flow\\" or \\"step\\"/);
   assert.equal(report.sections.flows.status, 'failed');
   assert.ok(!report.claims.some((claim) => claim.source === 'inferred'));
+});
+
+// ---- the setup guide ----
+
+async function nodeProject(): Promise<string> {
+  counter += 1;
+  const dir = path.join(tmp, `node-project${counter}`);
+  await fs.mkdir(dir);
+  await fs.writeFile(path.join(dir, 'package.json'), '{\n  "name": "sample",\n  "scripts": {\n    "build": "tsc"\n  }\n}\n');
+  await fs.writeFile(path.join(dir, 'package-lock.json'), '{ "lockfileVersion": 3 }\n');
+  await fs.writeFile(path.join(dir, 'index.js'), 'module.exports = 1;\n');
+  await fs.writeFile(path.join(dir, 'logo.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 1]));
+  await fs.writeFile(path.join(dir, '.env'), 'API_KEY=real-secret\n');
+  await fs.writeFile(path.join(dir, '.npmrc'), '//registry.npmjs.org/:_authToken=real-token\n');
+  await fs.writeFile(path.join(dir, '.env.example'), 'API_KEY=\n');
+  return dir;
+}
+
+test('the setup guide lists what the repository declares, each step with where it was read', async () => {
+  process.env.IP = '127.0.0.1';
+  const dir = await nodeProject();
+  const { store, service } = setup();
+  const created = await service.create(dir, 'zh');
+  await waitUntilSettled(store, created.id);
+  const report = await store.getReport(created.id);
+  assert.ok(report);
+
+  const section = report.sections.setup;
+  assert.equal(section.status, 'ready');
+  const data = section.data as SetupData;
+  assert.equal(data.packageManager, 'npm');
+  assert.deepEqual(
+    data.steps.map((step) => [step.id, step.command, step.claimId]),
+    [
+      ['env', 'cp .env.example .env', 'setup:env'],
+      ['install', 'npm ci', 'setup:install'],
+      ['build', 'npm run build', 'setup:build'],
+    ],
+  );
+  assert.match(data.steps[0]?.note ?? '', /只有你才有的值/);
+
+  const claims = new Map(report.claims.map((claim) => [claim.id, claim]));
+  assert.deepEqual(claims.get('setup:install')?.evidence, [{ file: 'package-lock.json' }]);
+  assert.deepEqual(claims.get('setup:build')?.evidence, [{ file: 'package.json', startLine: 4, endLine: 4 }]);
+  assert.ok(section.claimIds?.every((id) => claims.get(id)?.source === 'static'));
+  assert.deepEqual(section.claimIds, ['setup:env', 'setup:install', 'setup:build']);
+  assert.equal(report.stats.claims.verified, 0);
+
+  // Nothing is said about running, and no secret reaches the report.
+  const text = JSON.stringify(report.sections.setup) + JSON.stringify(report.claims);
+  assert.ok(!/docker|not-run|未执行|未验证|real-secret|real-token/i.test(text));
+});
+
+test('a repository without a package.json at the top has no setup guide, and the report says why', async () => {
+  process.env.IP = '127.0.0.1';
+  counter += 1;
+  const dir = path.join(tmp, `docs-only${counter}`);
+  await fs.mkdir(dir);
+  await fs.writeFile(path.join(dir, 'README.md'), '# docs\n');
+  const { store, service } = setup();
+  const created = await service.create(dir);
+  await waitUntilSettled(store, created.id);
+  const report = await store.getReport(created.id);
+  assert.equal(report?.sections.setup.status, 'unavailable');
+  assert.match(report?.sections.setup.reason ?? '', /package\.json/);
 });

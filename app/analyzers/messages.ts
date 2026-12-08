@@ -14,6 +14,23 @@ export interface StackReason {
   detail?: string;
 }
 
+/** Texts of the setup guide. */
+export interface SetupMessages {
+  /** The repository is not one this version writes a guide for. */
+  unsupported(): string;
+  title(kind: 'env' | 'install' | 'build' | 'start' | 'test', script?: string): string;
+  /** Claim: why this is the install command. */
+  installClaim(command: string, manager: string, basis: 'packageManager' | 'lockfile' | 'default', file: string): string;
+  /** Claim: a script declared in package.json. */
+  scriptClaim(script: string, body: string): string;
+  /** Claim: the repository ships a template of its environment file. */
+  envClaim(template: string, target: string): string;
+  /** What is left for the reader after copying the template. */
+  envNote(target: string): string;
+  /** The guide could not be produced. */
+  failed(): string;
+}
+
 export interface Messages {
   importEdge(from: string, to: string, kinds: ReadonlySet<ImportKind>): string;
   stackItem(name: string, reasons: StackReason[], more: number): string;
@@ -32,6 +49,7 @@ export interface Messages {
   noEntryPoint(): string;
   /** Flows were submitted, but none can be shown from its first step on. */
   noCompleteFlow(incomplete: number, rejected: number): string;
+  setup: SetupMessages;
 }
 
 const en: Messages = {
@@ -88,6 +106,35 @@ const en: Messages = {
     const flows = `${incomplete} ${incomplete === 1 ? 'flow was' : 'flows were'} submitted, but ${incomplete === 1 ? 'its' : 'their'} first step, or all but one step, did not pass the check.`;
     return `${flows} A flow is only shown from its entry point on.${rejected > 0 ? ` ${rejected} submitted ${rejected === 1 ? 'claim was' : 'claims were'} rejected.` : ''}`;
   },
+  setup: {
+    unsupported() {
+      return 'This version writes a setup guide for Node.js projects with a package.json at the top of the repository. This repository has none there.';
+    },
+    title(kind, script) {
+      if (kind === 'env') return 'Create your environment file';
+      if (kind === 'install') return 'Install dependencies';
+      if (kind === 'build') return 'Build';
+      if (kind === 'test') return 'Run the tests';
+      return script === 'dev' ? 'Start in development mode' : 'Start';
+    },
+    installClaim(command, manager, basis, file) {
+      if (basis === 'packageManager') return `Dependencies are installed with \`${command}\`: \`${file}\` names ${manager} in its \`packageManager\` field.`;
+      if (basis === 'lockfile') return `Dependencies are installed with \`${command}\`: the repository has the ${manager} lock file \`${file}\`.`;
+      return `Dependencies are installed with \`${command}\`: \`${file}\` is present and there is no lock file of another package manager.`;
+    },
+    scriptClaim(script, body) {
+      return `\`package.json\` declares the script \`${script}\`: \`${body}\`.`;
+    },
+    envClaim(template, target) {
+      return `The repository has \`${template}\`, a template for \`${target}\`.`;
+    },
+    envNote(target) {
+      return `Then fill in \`${target}\`: it holds values only you have (keys, addresses, passwords).`;
+    },
+    failed() {
+      return 'The setup guide could not be produced because of an internal error.';
+    },
+  },
 };
 
 const zh: Messages = {
@@ -142,6 +189,35 @@ const zh: Messages = {
   },
   noCompleteFlow(incomplete, rejected) {
     return `模型提交了 ${incomplete} 条流程，但它们的第一步没有通过校验，或者通过校验的步骤不足两步。流程只从入口开始展示。${rejected > 0 ? `有 ${rejected} 条提交的结论被拒绝。` : ''}`;
+  },
+  setup: {
+    unsupported() {
+      return '当前版本只为仓库顶层有 package.json 的 Node.js 项目生成启动指南，这个仓库的顶层没有。';
+    },
+    title(kind, script) {
+      if (kind === 'env') return '创建环境变量文件';
+      if (kind === 'install') return '安装依赖';
+      if (kind === 'build') return '构建';
+      if (kind === 'test') return '运行测试';
+      return script === 'dev' ? '以开发模式启动' : '启动';
+    },
+    installClaim(command, manager, basis, file) {
+      if (basis === 'packageManager') return `用 \`${command}\` 安装依赖：\`${file}\` 的 \`packageManager\` 字段指定了 ${manager}。`;
+      if (basis === 'lockfile') return `用 \`${command}\` 安装依赖：仓库里有 ${manager} 的锁文件 \`${file}\`。`;
+      return `用 \`${command}\` 安装依赖：仓库里有 \`${file}\`，且没有其他包管理器的锁文件。`;
+    },
+    scriptClaim(script, body) {
+      return `\`package.json\` 声明了脚本 \`${script}\`：\`${body}\`。`;
+    },
+    envClaim(template, target) {
+      return `仓库里有 \`${template}\`，它是 \`${target}\` 的模板。`;
+    },
+    envNote(target) {
+      return `然后填写 \`${target}\`：里面是只有你才有的值（密钥、地址、密码）。`;
+    },
+    failed() {
+      return '因为内部错误，没能生成启动指南。';
+    },
   },
 };
 

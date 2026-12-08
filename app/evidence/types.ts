@@ -138,10 +138,6 @@ export interface Snippet {
   lines: string[];
 }
 
-/** Outcome of one setup step. The three names are fixed by the spec. */
-export const SETUP_STEP_STATUSES = ['verified', 'failed', 'not-run'] as const;
-export type SetupStepStatus = (typeof SETUP_STEP_STATUSES)[number];
-
 export const SECTION_KEYS = [
   'stack',
   'structure',
@@ -355,13 +351,35 @@ export interface FlowsData {
   submissions: SubmissionStats;
 }
 
+export type SetupStepKind = 'env' | 'install' | 'build' | 'start' | 'test';
+
+export interface SetupStep {
+  id: string;
+  kind: SetupStepKind;
+  title: string;
+  /** What a reader types. */
+  command: string;
+  /** Something the reader has to do by hand for this step. */
+  note?: string;
+  /** The claim that says why this is the command: where the repository declares it. */
+  claimId: string;
+}
+
+export interface SetupData {
+  ecosystem: 'node';
+  packageManager: string;
+  /** `engines.node` or the version file, as written. */
+  nodeRequirement?: string;
+  steps: SetupStep[];
+}
+
 export interface ReportSections {
   stack: ReportSection<StackData>;
   structure: ReportSection<StructureData>;
   architecture: ReportSection<ArchitectureData>;
   dependencies: ReportSection<DependenciesData>;
   flows: ReportSection<FlowsData>;
-  setup: ReportSection;
+  setup: ReportSection<SetupData>;
 }
 
 export interface ReportRepo {

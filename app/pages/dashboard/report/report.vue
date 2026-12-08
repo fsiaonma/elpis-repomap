@@ -37,8 +37,10 @@
         {{ report.stats.claims.static }} read from the code by a program
         <span class="source-tag" data-source="inferred">inferred</span>
         {{ report.stats.claims.inferred }} concluded by a model, each citing code that a program checked
-        <span class="source-tag" data-source="verified">verified</span>
-        {{ report.stats.claims.verified }} confirmed by running
+        <template v-if="report.stats.claims.verified > 0">
+          <span class="source-tag" data-source="verified">verified</span>
+          {{ report.stats.claims.verified }} confirmed by running
+        </template>
         <span v-if="report.stats.rejected > 0" class="legend-rejected">
           · {{ report.stats.rejected }} rejected, not shown as fact
         </span>
@@ -96,9 +98,12 @@
             <flows-section ref="flowsRef" :report="report" @select="onSelect" />
           </section>
 
-          <section class="section muted" v-for="key in laterSections" :key="key">
-            <h2>{{ sectionTitles[key] }}</h2>
-            <p class="unavailable">{{ report.sections[key]?.reason || 'Not available yet.' }}</p>
+          <section class="section">
+            <h2>
+              Setup guide
+              <span v-if="report.sections.setup.status === 'ready'" class="source-tag" data-source="static">static</span>
+            </h2>
+            <setup-section :report="report" @select="onSelect" />
           </section>
         </main>
 
@@ -126,6 +131,7 @@ import ArchitectureSection from './architecture-section.vue';
 import DepGraph from './dep-graph.vue';
 import EvidencePanel from './evidence-panel.vue';
 import FlowsSection from './flows-section.vue';
+import SetupSection from './setup-section.vue';
 import StackSection from './stack-section.vue';
 import StructureSection from './structure-section.vue';
 
@@ -142,11 +148,6 @@ const architectureRef = ref(null);
 const flowsRef = ref(null);
 // Used by verification scripts to select a node or an edge without a mouse.
 defineExpose({ architectureRef, flowsRef });
-
-const laterSections = ['setup'];
-const sectionTitles = {
-  setup: 'Setup guide',
-};
 
 const shortCommit = computed(() => (meta.value?.commit ? meta.value.commit.slice(0, 7) : ''));
 const statusType = computed(() => {

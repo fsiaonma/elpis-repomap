@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createReport, parseReport, ReportFormatError } from './report';
-import { CLAIM_SOURCES, REPORT_SCHEMA_VERSION, SECTION_KEYS, SETUP_STEP_STATUSES } from './types';
+import { CLAIM_SOURCES, REPORT_SCHEMA_VERSION, SECTION_KEYS } from './types';
 
 const INIT = {
   id: '20261208-101500-a1b2c3',
@@ -19,7 +19,6 @@ const INIT = {
 
 test('the names fixed by the spec have not changed', () => {
   assert.deepEqual([...CLAIM_SOURCES], ['static', 'inferred', 'verified']);
-  assert.deepEqual([...SETUP_STEP_STATUSES], ['verified', 'failed', 'not-run']);
   assert.deepEqual([...SECTION_KEYS], ['stack', 'structure', 'architecture', 'dependencies', 'flows', 'setup']);
   assert.equal(REPORT_SCHEMA_VERSION, 1);
 });

@@ -40,7 +40,7 @@ elpis-repomap/
   server.js                    启动入口：serverStart()
   build.js                     前端构建入口：frontendBuild()
   config/
-    config.default.js          ai.llm / ai.runtime / 分析上限 / 沙箱配置
+    config.default.js          ai.llm / ai.runtime / 分析上限
     config.local.js            用户本地：模型 key、GitHub token（不进 git）
   model/repomap/               dashboard 模型：分析列表（schema）+ 报告页（custom）
   app/
@@ -50,12 +50,12 @@ elpis-repomap/
       stack/                   技术栈识别
       tree/                    目录树
       deps/                    依赖图，按语言分适配器
+      setup.ts                 启动指南：从 package.json、lock 文件读出步骤
     evidence/                  claim 类型、证据校验器、片段抽取
     inference/                 模型参与的部分的底座（不依赖 Nest）：路径检查、读取与搜索、静态事实摘要、
                                结论提交与校验、一次分析的会话、架构图组装、流程图组装
-    sandbox/                   Docker 执行器
     skills/                    Agent 可调用的能力（见下）
-    agents/                    architect · flow-tracer · setup-guide
+    agents/                    architect · flow-tracer
     prompts/
     eval/                      评测用例
     pages/dashboard/report/    报告页与证据面板
@@ -83,15 +83,14 @@ elpis-repomap/
 ```
 1 fetch      克隆或解析本地路径 → 快照（文件清单、敏感文件过滤、规模检查），记录 commit SHA
 2 index      语言统计
-3 static     技术栈 · 目录树 · 依赖图（并行，纯代码）
-4 agents     architect · flow-tracer · setup-guide（并行，经 Orchestrator）
+3 static     技术栈 · 目录树 · 依赖图 · 启动指南（纯代码）
+4 agents     architect · flow-tracer（经 Orchestrator）
 5 validate   校验器检查全部 claim，拒绝不合格的
-6 verify     沙箱执行启动步骤，按结果写状态
-7 assemble   抽取被引用的代码片段，写出 report.json
+6 assemble   抽取被引用的代码片段，写出 report.json
 ```
 
 - 敏感文件过滤和规模检查从第 2 阶段提前到了第 1 阶段（T2 调整）：快照是一份过滤后的副本，敏感文件根本不落盘，后面的阶段和 Skill 想读也读不到。
-- 第 4、6 阶段可以缺席：没配模型跳过 4，没装 Docker 或用户关闭则跳过 6，对应内容按 spec 决策 ③ ④ 标注。
+- 第 4 阶段可以缺席：没配模型就跳过，对应内容按 spec 决策 ④ 标注。
 - 任一 Agent 失败不影响其余板块产出，失败原因写进报告对应板块。
 - 每个阶段开始和结束都推送进度事件。
 
@@ -136,7 +135,6 @@ T3 实现时补充的规则见下方「T3 结论」。
 |-------|------|------|
 | `architect` | 架构图的组件与关系 | 静态事实摘要：技术栈、顶层目录、依赖图的聚类 |
 | `flow-tracer` | 一到数条核心业务流程，每步是一条 claim | 入口：路由定义、命令行入口、主函数 |
-| `setup-guide` | 启动步骤草稿，并在沙箱中逐步执行、遇错调整 | README、依赖清单、脚本、Dockerfile、CI 配置 |
 
 Skill 清单：
 
@@ -148,7 +146,6 @@ Skill 清单：
 | `static-facts` | 取静态分析结果摘要 | 让模型建立在事实上，而不是重新猜 |
 | `submit-claims` | 结构化提交架构结论（组件、关系） | 入参 schema 即输出结构；内部调用校验器，返回被拒绝项及原因 |
 | `submit-flow` | 结构化提交流程结论（流程、步骤） | 与 `submit-claims` 走同一套校验，只是字段不同。分成两个 Skill 的原因见「T8 结论」 |
-| `sandbox-exec` | 在容器内执行一条命令 | 仅 `setup-guide` 可用；返回退出码和日志末尾 |
 
 结构化输出的做法：不解析模型的自由文本，而是让模型调用 `submit-claims`，由 Skill 的入参 schema 约束结构。这是 elpis 现有机制能直接支持的方式。
 
@@ -167,16 +164,11 @@ Skill 清单：
 
 ---
 
-## 沙箱验证
+## 启动指南
 
-- 用 `docker run --rm` 启动一次性容器，只挂载仓库副本。
-- 这份副本不能直接用 T2 的快照：快照不含二进制文件和超过单文件上限的文件（例如很大的 lock 文件），安装和启动可能需要它们。T9 要为沙箱另备一份更完整的副本，仍然排除敏感文件。
-- 基础镜像按识别出的技术栈选择。
-- 限制 CPU、内存、单步时长和总时长；不挂宿主机目录，不挂 Docker socket，不开特权。
-- 安装依赖需要联网，默认允许容器出网，可在配置中关闭。
-- 步骤状态只看执行结果：退出码；启动类命令看进程是否存活或端口是否可连。
-- 需要密钥、外部数据库等无法在沙箱满足的步骤，标为 `not-run` 并写明原因。
-- 没有 Docker 时整个阶段跳过，所有步骤为 `not-run`，原因写「未检测到 Docker」。
+- 纯代码，不经过模型，不执行任何命令，不依赖 Docker。细节见「T9 结论」。
+- 步骤从顶层 `package.json`、lock 文件、环境变量模板读出，每一步是一条带出处的 `static` 结论。
+- 实际执行验证不在 Part1 范围内，以后需要时另行设计。
 
 ---
 
@@ -251,7 +243,7 @@ Skill 清单：
 | ~~生产构建与启动能串成单进程的一条命令~~ | T1 | **单进程不成立，已用备选。** 见下方「T1 结论」 |
 | ~~elpis 的 schema 列表可以对接文件存储的数据接口~~ | T5 | **已在 T1 提前验证成立。** 列表读 `data/analyses/*/meta.json` 并正常显示 |
 | ~~用 WebAssembly 版 tree-sitter 统一解析多语言，安装时无需本地编译~~ | T4 | **未采用。** 见下方「T4 结论」：JS/TS/Vue 用 TypeScript 编译器接口；Python 留给 T11 |
-| 沙箱各技术栈基础镜像的拉取与执行耗时可接受 | T9 | 首次使用时提示预拉取；缩小 Part1 支持验证的技术栈范围 |
+| ~~沙箱各技术栈基础镜像的拉取与执行耗时可接受~~ | T9 | **不再需要。** Part1 不执行任何命令，不依赖 Docker，见下方「T9 结论」 |
 | ~~大型仓库上 Agent 的耗时和费用可接受~~ | T7 | **已实测，可接受，未启用备选。** 见下方「T7 结论」 |
 
 规模上限、证据行数上限、重试次数等具体数值不在这里预设，在对应任务里用样例仓库实测后写进配置默认值。
@@ -389,6 +381,19 @@ elpis `feature/roadmap` 分支，提交 `afabda0`…`80266a6`，已推送。
   - 校验器检查的是「引用的代码存在且逐字一致」，**不检查步骤的先后顺序是否正确、流程是否选得有代表性**。js-app 的第二条流程里，模型把「监听端口」排在「挂载路由」之前，而代码里挂载在先；这类问题校验器发现不了，留给 T12 的评测。
   - 没有在真实运行里见过「中间缺一步」和「第一步被拒」的页面样子，这两种情况只有测试覆盖。
   - 每个仓库只跑了一次；没有在 nest、react 这种规模上跑流程部分。
+
+---
+
+### T9 结论
+
+- **不依赖 Docker，不执行任何命令。** 所有者的决定：产品完全不依赖 Docker，执行验证以后需要时再加。启动指南因此是一项静态内容，没配模型也能产出。
+- **步骤从哪来。** `app/analyzers/setup.ts` 读顶层 `package.json`：包管理器先看 `packageManager` 字段，再看 lock 文件，都没有就是 npm；有本包管理器的 lock 文件时用锁定安装（`npm ci`、`pnpm install --frozen-lockfile`、`yarn install --frozen-lockfile` 或 `--immutable`）。脚本只取 `build`、`dev`、`start`、`test`，`npm init` 生成的占位 test 不算。有 `.env.example` 一类模板时，第一步是复制模板，并提示要自己填值；真正的 `.env` 属于敏感文件，不读。Node.js 版本取 `.nvmrc` / `.node-version` 或 `engines.node`，按原文展示。
+- **每一步是一条 `static` 结论**（`setup:<步骤>`），证据是声明它的那一行；依据是「某个文件存在」时只写文件。结论同样经过校验器，校验不通过的步骤不展示。
+- **命令由固定的词拼成。** 脚本内容只作为文字出现在结论里，不进入命令（有测试）。
+- **没有 setup-guide Agent，也没有 `sandbox-exec` Skill。** 原计划由模型起草步骤再到容器里试；现在不执行，程序读到的内容已经够用，而且可复现。
+- **范围。** 只覆盖顶层有 `package.json` 的 Node.js 项目；其他仓库这一板块为 `unavailable` 并说明原因。monorepo 子包、Python 等留到以后。
+- **有一条测试守着「不执行」：** 整个 `app/` 里只有 `repo/git.ts` 引入了 `child_process`。
+- **流水线少了一个阶段**（原第 6 阶段 verify），T10 的进度显示按现在的阶段做。
 
 ---
 

@@ -1,0 +1,16 @@
+{
+  "name": "installable",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small Node.js project with scripts, an engines field and an environment template. Used to check the setup guide.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ms": "2.1.3"
+  }
+}

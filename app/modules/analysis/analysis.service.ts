@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { ConfigService } from '@fsiaonma/elpis/nest';
 import { messagesFor } from '../../analyzers/messages';
+import { draftSetup } from '../../analyzers/setup';
 import { runStaticAnalysis, StaticAnalysis } from '../../analyzers/static';
 import { createReport } from '../../evidence/report';
 import { buildSnippets } from '../../evidence/snippets';
@@ -13,8 +14,9 @@ import type {
   ReportLanguage,
   ReportRepo,
   ReportSection,
+  SetupData,
 } from '../../evidence/types';
-import type { EvidenceLimits } from '../../evidence/validator';
+import { EvidenceLimits, validateClaims } from '../../evidence/validator';
 import { assembleArchitecture } from '../../inference/architecture';
 import { assembleFlows } from '../../inference/flows';
 import { buildStaticFacts } from '../../inference/facts';
@@ -187,6 +189,7 @@ export class AnalysisService implements OnModuleInit {
       report.graphs = analysis.graphs;
       report.snippets = analysis.snippets;
 
+      await this.writeSetupGuide(report, snapshot);
       await this.runAgents(report, snapshot, analysis, () => update({ stage: 'agents' }));
 
       // The remaining parts do not exist yet. Saying so is better than
@@ -223,6 +226,57 @@ export class AnalysisService implements OnModuleInit {
         .catch((saveError) => {
           this.logger.error(`Could not record the failure of analysis ${meta.id}`, String(saveError));
         });
+    }
+  }
+
+  /**
+   * The setup guide: steps read from what the repository declares. No model
+   * and nothing run. Never throws.
+   */
+  private async writeSetupGuide(report: Report, snapshot: SnapshotReader): Promise<void> {
+    const section: ReportSection<SetupData> = report.sections.setup;
+    const messages = messagesFor(report.language);
+    try {
+      const draft = await draftSetup(snapshot, report.language);
+      if (!draft) {
+        section.status = 'unavailable';
+        section.reason = messages.setup.unsupported();
+        return;
+      }
+      // Where each command comes from is checked like every other claim read from the code.
+      const { accepted, rejected } = await validateClaims(
+        draft.steps.map((step) => step.claim),
+        snapshot,
+        { allowedSources: ['static'], existingIds: new Set(report.claims.map((claim) => claim.id)) },
+      );
+      const acceptedIds = new Set(accepted.map((claim) => claim.id));
+      report.rejected.push(...rejected.map((item) => ({ ...item, section: 'setup' as const })));
+      // A step whose origin did not check out is not shown.
+      const data: SetupData = {
+        ecosystem: 'node',
+        packageManager: draft.packageManager,
+        ...(draft.nodeRequirement !== undefined ? { nodeRequirement: draft.nodeRequirement } : {}),
+        steps: draft.steps
+          .filter((step) => acceptedIds.has(step.claim.id))
+          .map((step) => ({
+            id: step.id,
+            kind: step.kind,
+            title: step.title,
+            command: step.command,
+            ...(step.note !== undefined ? { note: step.note } : {}),
+            claimId: step.claim.id,
+          })),
+      };
+      report.claims.push(...accepted);
+      report.snippets = await buildSnippets(report.claims, snapshot);
+
+      section.data = data;
+      section.status = 'ready';
+      section.claimIds = accepted.map((claim) => claim.id);
+    } catch (error) {
+      this.logger.error(`Setup guide failed for analysis ${report.id}`, error instanceof Error ? error.stack : String(error));
+      section.status = 'failed';
+      section.reason = messages.setup.failed();
     }
   }
 
