@@ -14,6 +14,7 @@
         Click a directory to open it, an edge to see the imports it stands for.
       </span>
       <div class="actions">
+        <el-button size="small" @click="copyMermaid">{{ copied }}</el-button>
         <el-button size="small" @click="exportSvg">Export SVG</el-button>
         <el-button size="small" @click="fit">Fit</el-button>
       </div>
@@ -44,6 +45,7 @@ import { Controls } from '@vue-flow/controls';
 import dagre from '@dagrejs/dagre';
 import '@vue-flow/core/dist/style.css';
 import '@vue-flow/core/dist/theme-default.css';
+import { copyText, toMermaid } from './mermaid.js';
 import { breadcrumb, buildView } from './dep-view.js';
 
 const props = defineProps({
@@ -210,6 +212,18 @@ function onNodeClick({ node }) {
     title: node.data?.path ?? node.label,
     path: node.data?.path,
   });
+}
+
+const COPY_LABEL = 'Copy Mermaid';
+const copied = ref(COPY_LABEL);
+
+/** The diagram as it is drawn now, as Mermaid text on the clipboard. */
+async function copyMermaid() {
+  const ok = await copyText(toMermaid(nodes.value, edges.value, 'LR'));
+  copied.value = ok ? 'Copied' : 'Could not copy';
+  setTimeout(() => {
+    copied.value = COPY_LABEL;
+  }, 1500);
 }
 
 function fit() {

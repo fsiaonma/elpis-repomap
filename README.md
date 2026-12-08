@@ -1,0 +1,110 @@
+# elpis-repomap
+
+**Onboarding reports you can verify.** Point it at a local project or a GitHub repository and get a report in which every arrow of a diagram cites lines of code, and every setup step shows where it was read.
+
+English | [简体中文](./README.zh-CN.md)
+
+![A report: the architecture diagram, an arrow clicked open to the lines of code it cites, a business flow, the setup guide](./docs/assets/demo.gif)
+
+**See finished reports without installing anything:** the [gallery](https://fsiaonma.github.io/elpis-repomap/gallery/) has reports of vuejs/core, nestjs/nest, fastapi/fastapi, facebook/react and elpis, exactly as the product wrote them.
+
+## Why another one
+
+Tools that turn a repository into diagrams and documentation already exist. What they give you is a model's account of the code, and you have to take it on trust. This one is built around two promises:
+
+1. **Every conclusion can be checked.** Each one is marked with where it came from: `static` (a program read it from the code) or `inferred` (a model concluded it). Both carry file and line. When a model submits a conclusion it must quote the code it relies on, and a program checks that the file exists, the lines exist, and the quote is really there. A conclusion that fails the check is not shown as fact; the report says how many were rejected and lets you look at them.
+2. **The setup guide has a source.** Install, build, start and test commands are read by a program from what the repository declares (lock files, `packageManager`, the scripts in `package.json`, `pyproject.toml`, the environment template). No model writes them, and each step opens to the line it came from.
+
+It never runs anything from the repository it analyses. The only external program it starts is `git`.
+
+## What is in a report
+
+| | Content | Where it comes from | Without a model |
+|---|---|---|---|
+| 1 | Technology stack | read: manifests, build configuration, file statistics | yes |
+| 2 | Directory structure | read: the tree | yes |
+| 3 | System architecture diagram | inferred: components and relations | no, and the page says why |
+| 4 | Module dependency graph | read: `import` statements | yes |
+| 5 | Core business flows | inferred: traced from an entry point | no, and the page says why |
+| 6 | Setup guide | read: what the repository declares | yes |
+
+Click any box, arrow or step and a panel shows the cited lines, with a link to that exact commit on GitHub. For an inferred conclusion you can also replay the model run that produced it, step by step.
+
+## Quick start
+
+Needs Node.js 22.12 or later and `git`. No database, no Docker.
+
+```bash
+git clone https://github.com/fsiaonma/elpis-repomap.git
+cd elpis-repomap && npm install
+npm start
+```
+
+Then open <http://127.0.0.1:8080>, choose **New analysis**, and give it a GitHub address or a path on your machine. The report can be written in English or Chinese; the interface itself is in English.
+
+At this point items 1, 2, 4 and 6 work, and nothing is sent anywhere. For the two diagrams a model writes, add a key:
+
+```bash
+cp config/config.local.example.js config/config.local.js
+# put your key in config/config.local.js, then restart: npm start
+```
+
+The default configuration points at [DashScope](https://bailian.console.aliyun.com/) (`qwen-plus`). Any OpenAI-compatible service works: set `baseURL`, `model` and `apiKey` for the model entry in `config/config.local.js`. `config.local.js` is ignored by git.
+
+**Which model.** The model has to read code over dozens of steps and quote it exactly. Everything in the gallery was produced with `qwen4-max`. In one trial with the default `qwen-plus` on a small sample project, the architecture diagram came out with fewer components and no business flow was produced. If a part of your report says the model submitted nothing, try a stronger model before anything else.
+
+**What it costs.** Measured with `qwen4-max`:
+
+| Repository | Source files | Model tokens | Time |
+|---|---|---|---|
+| a small sample app (`fixtures/js-app`) | 16 | 0.09 million | 1.6 min |
+| fsiaonma/elpis | 141 | 0.62 million | 5.4 min |
+| fastapi/fastapi | 1,237 | 0.73 million | 4.5 min |
+| nestjs/nest | 2,389 | 1.01 million | 6.6 min |
+| facebook/react | 4,481 | 1.62 million | 6.1 min |
+| vuejs/core | 540 | 1.95 million | 8.5 min |
+
+"Source files" counts the JavaScript, TypeScript, Vue and Python files the dependency graph covers. Each number is one run; a second run of the same repository will differ. The report shows what its own run used.
+
+## What leaves your machine
+
+- **Without a model key:** nothing. A GitHub repository is cloned with `git`; that is the only network use.
+- **With a key:** the pieces of code the model asks to read are sent to the service you configured, and nowhere else. The report names that service.
+- **Secret files are never read:** `.env`, private keys, credential files and the like are left out of the snapshot, so they reach neither the model nor the report.
+- **The server listens on `127.0.0.1` only.** To serve other machines set the `IP` environment variable; local-path analyses are then refused until you list the allowed directories in `repomap.localRoots`.
+- **Private repositories:** put a token in `config/config.local.js` (`repomap.github.token`). It is passed to `git` and never written to a report or a log.
+
+## Share a report
+
+```bash
+npm run export -- <analysis id>            # one self-contained directory, ./export/<owner>-<repo>/
+npm run export -- --gallery <id> <id> …    # add reports to docs/gallery/ with an index page
+```
+
+The exported directory is plain files (the page, `report.json`, the recorded model runs). Put it on any static host, GitHub Pages included; to look at it locally use a static server such as `npx serve`. `report.json` is copied byte for byte, and the gallery index lists its SHA-256.
+
+Diagrams can be exported as SVG or copied as Mermaid text from the report page.
+
+## Limits
+
+- **Dependency graph:** JavaScript, TypeScript, Vue and Python. For other languages that part says so; the stack, the tree and the two model-written diagrams still work.
+- **Setup guide:** Node.js projects (a top-level `package.json`) and Python projects (`pyproject.toml`, `requirements.txt`, `setup.py` or `Pipfile`).
+- **Size:** repositories over 20,000 files or 100 MB are refused with the reason (both limits are in `config/config.default.js`).
+- **What the check proves:** that a cited line exists and contains the quoted text. It does not prove that the model's sentence about that line is right, or that the steps of a flow are in the right order. That is why the lines are one click away.
+- **Inferred parts vary:** two runs on the same commit give the same static parts and can give different diagrams.
+- The report of a large repository is large (9 MB for react) and is downloaded whole when opened.
+
+## How it is built
+
+elpis-repomap runs on [elpis](https://github.com/fsiaonma/elpis), a framework for model-driven applications: its agents, skills, traces and evals, and its schema-driven dashboard pages. The analysis is a pipeline: snapshot the repository at one commit, read the static facts, let two agents (`architect`, `flow-tracer`) read code through skills that cannot leave the snapshot, check every claim they submit, assemble `report.json`.
+
+The specification, the plan with what was measured along the way, and the task list are in [`sdd/part1-mvp/`](./sdd/part1-mvp/) (in Chinese).
+
+## Development
+
+```bash
+npm run dev        # server, restarts on change
+npm run dev:web    # pages with hot reload, alongside the above
+npm test           # unit tests
+npm run eval       # end-to-end checks of the promises above; uses the model when a key is set
+```

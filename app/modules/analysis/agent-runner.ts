@@ -104,6 +104,20 @@ export function describeAction(step: StepLike): string | undefined {
   return text.length > MAX_ACTION_LENGTH ? `${text.slice(0, MAX_ACTION_LENGTH)}…` : text;
 }
 
+/**
+ * Whether a finished run used up its steps. elpis reports that through the
+ * output text, but gives the same text to a run whose model stopped with an
+ * empty answer; in that run the last planning step says the model was done.
+ */
+export function ranOutOfSteps(output: string, steps: readonly StepLike[]): boolean {
+  if (output !== MAX_ITERATIONS_OUTPUT) {
+    return false;
+  }
+  const lastPlan = [...steps].reverse().find((step) => step.type === 'plan');
+  const action = lastPlan?.action as { type?: unknown } | null | undefined;
+  return !(typeof action === 'object' && action !== null && action.type === 'final');
+}
+
 /** Add up model calls, skill calls and token usage from the steps of a run. */
 export function tallySteps(steps: readonly StepLike[]): Pick<AgentRunOutcome, 'modelCalls' | 'skillCalls' | 'usage'> {
   let modelCalls = 0;
@@ -254,7 +268,7 @@ export class ElpisAgentRunner extends AgentRunner {
     } else if (failure !== undefined || !done) {
       outcome.ended = 'error';
       outcome.error = describeRunError(failure ?? 'The run ended without a result.');
-    } else if (done.output === MAX_ITERATIONS_OUTPUT) {
+    } else if (ranOutOfSteps(done.output, done.steps)) {
       outcome.ended = 'max-iterations';
     }
     return outcome;

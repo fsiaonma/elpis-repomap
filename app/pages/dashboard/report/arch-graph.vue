@@ -3,6 +3,7 @@
     <div class="toolbar">
       <span class="hint">Click a box or an arrow to see the code behind it.</span>
       <div class="actions">
+        <el-button size="small" @click="copyMermaid">{{ copied }}</el-button>
         <el-button size="small" @click="exportSvg">Export SVG</el-button>
         <el-button size="small" @click="fit">Fit</el-button>
       </div>
@@ -36,6 +37,7 @@ import { Controls } from '@vue-flow/controls';
 import dagre from '@dagrejs/dagre';
 import '@vue-flow/core/dist/style.css';
 import '@vue-flow/core/dist/theme-default.css';
+import { copyText, toMermaid } from './mermaid.js';
 
 /**
  * A diagram written by a model: the architecture, or one flow. Every box
@@ -163,6 +165,18 @@ function selectById(id) {
   return false;
 }
 defineExpose({ describe, selectById });
+
+const COPY_LABEL = 'Copy Mermaid';
+const copied = ref(COPY_LABEL);
+
+/** The diagram as it is drawn now, as Mermaid text on the clipboard. */
+async function copyMermaid() {
+  const ok = await copyText(toMermaid(nodes.value, edges.value, 'TB'));
+  copied.value = ok ? 'Copied' : 'Could not copy';
+  setTimeout(() => {
+    copied.value = COPY_LABEL;
+  }, 1500);
+}
 
 function fit() {
   flow?.fitView({ padding: 0.15 });

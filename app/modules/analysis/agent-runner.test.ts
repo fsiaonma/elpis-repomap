@@ -101,6 +101,17 @@ test('a run that used up its steps is reported as such', async () => {
   assert.equal((await runnerWith(llm, orchestratorYielding([plan, done])).run(request)).ended, 'max-iterations');
 });
 
+test('a model that stops with an empty answer has not used up its steps', async () => {
+  // elpis gives such a run the same output text as one that ran out of steps.
+  const stopped = { type: 'plan', action: { type: 'final', output: '' } };
+  const final = { type: 'final', output: '' };
+  const done = {
+    event: 'done',
+    data: { runId: 'run-1', output: 'Reached maximum iterations without a final answer.', steps: [plan.data, stopped, final] },
+  };
+  assert.equal((await runnerWith(llm, orchestratorYielding([plan, done])).run(request)).ended, 'completed');
+});
+
 test('a failed run keeps what is known of it, with a message that is safe to show', async () => {
   const outcome = await runnerWith(llm, orchestratorYielding([plan, skill], new Error('403 quota exhausted for sk-ws-abc123DEF456'))).run(request);
   assert.equal(outcome.ended, 'error');
