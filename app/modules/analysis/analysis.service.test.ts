@@ -1131,3 +1131,61 @@ test('the translation skill does nothing for another agent or outside a translat
   await waitUntilSettled(store, created.id);
   assert.ok((answer as { error?: string }).error);
 });
+
+test('a report written in one language can be given the other: only texts are added', async () => {
+  process.env.IP = '127.0.0.1';
+  const runner = new ScriptedRunner(
+    async (call) => {
+      await call(submitClaims, { claims: [componentA, componentB, aImportsB] });
+      return { runId: 'run-42', usage: { inputTokens: 900, outputTokens: 100, totalTokens: 1000 } };
+    },
+    true,
+    async () => ({}),
+    async (items, submit) => {
+      await submit({ items: items.map(inChinese) });
+      return { usage: { inputTokens: 40, outputTokens: 20, totalTokens: 60 } };
+    },
+  );
+  const { store, service } = setup({}, runner);
+  const created = await service.create(project);
+  await waitUntilSettled(store, created.id);
+
+  // As a report from before there were two languages.
+  const old = await store.getReport(created.id);
+  assert.ok(old);
+  delete old.translations;
+  old.stats.usage = { inputTokens: 900, outputTokens: 100, totalTokens: 1000 };
+  await store.saveReport(old);
+  const before = JSON.parse(JSON.stringify(old)) as typeof old;
+
+  const result = await service.addSecondLanguage(created.id);
+  assert.equal(result.language, 'zh');
+  assert.equal(result.translated, 3);
+  assert.equal(result.untranslated, 0);
+
+  const report = await store.getReport(created.id);
+  assert.ok(report);
+  const zh = report.translations?.zh;
+  for (const claim of report.claims) {
+    assert.match(zh?.claims[claim.id] ?? '', CJK, claim.id);
+  }
+  assert.equal(zh?.labels['arch:a'], '译·Module A');
+  // The flow tracer found nothing; that reason is a fixed sentence and is said again in Chinese.
+  assert.match(zh?.reasons.flows ?? '', CJK);
+  // The cost of the translation is added to what the report had used.
+  assert.deepEqual(report.stats.usage, { inputTokens: 940, outputTokens: 120, totalTokens: 1060 });
+  // Nothing else changed.
+  const { translations: _added, stats, ...rest } = report;
+  const { translations: _none, stats: statsBefore, ...restBefore } = before;
+  assert.deepEqual(rest, restBefore);
+  assert.deepEqual({ ...stats, usage: undefined }, { ...statsBefore, usage: undefined });
+
+  // Asked again, there is nothing left for a model to do.
+  const calls = runner.requests.length;
+  const again = await service.addSecondLanguage(created.id);
+  assert.equal(again.translated, 0);
+  assert.equal(again.untranslated, 0);
+  assert.equal(runner.requests.length, calls);
+
+  await rejectsWith(service.addSecondLanguage('20260101-000000-abcdef'), 'INVALID_INPUT');
+});

@@ -185,6 +185,22 @@ export class AnalysisController extends BaseController {
     return this.success({ stopping: this.analysisService.cancel(id), status: meta.status });
   }
 
+  /**
+   * Give a finished report its second language (`npm run translate`). For
+   * reports written before there were two. Answers when it is done.
+   */
+  @Post(':id/translate')
+  async translate(@Param('id') id: string) {
+    try {
+      return this.success(await this.analysisService.addSecondLanguage(id));
+    } catch (error) {
+      if (error instanceof RepoError) {
+        return { ...this.fail(error.message, BUSINESS_ERROR), errorCode: error.code };
+      }
+      throw error;
+    }
+  }
+
   /** Start an analysis. Returns at once; progress is read from the list. */
   @Post()
   async create(@Body() body: { input?: unknown; language?: unknown } | undefined) {

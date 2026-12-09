@@ -23,7 +23,7 @@ import { assembleArchitecture } from '../../inference/architecture';
 import { assembleFlows } from '../../inference/flows';
 import { buildStaticFacts } from '../../inference/facts';
 import type { ReadingLimits } from '../../inference/reading';
-import { closeSession, openSession, runContextFor } from '../../inference/session';
+import { AnalysisSession, closeSession, openSession, runContextFor } from '../../inference/session';
 import type { SubmissionLimits } from '../../inference/submissions';
 import { TranslationJob, TranslationSource, translationTask } from '../../inference/translations';
 import { RepoError } from '../../repo/errors';
@@ -60,6 +60,15 @@ interface RunControl {
   activity(activity: StageActivity): void;
 }
 
+/** What a model wrote and nobody translated. Counted from the report, so it is right however the analysis ended. */
+function countUntranslated(report: Report): void {
+  for (const translation of Object.values(report.translations ?? {})) {
+    translation.untranslated = report.claims.filter(
+      (claim) => claim.source === 'inferred' && translation.claims[claim.id] === undefined,
+    ).length;
+  }
+}
+
 /** Count the claims of a report. Can be repeated: it starts from zero. */
 function countClaims(report: Report, startedAt: number): void {
   report.stats.claims = { static: 0, inferred: 0, verified: 0 };
@@ -67,12 +76,7 @@ function countClaims(report: Report, startedAt: number): void {
     report.stats.claims[claim.source] += 1;
   }
   report.stats.rejected = report.rejected.length;
-  // What a model wrote and nobody translated: counted here, so that it is right however the analysis ended.
-  for (const translation of Object.values(report.translations ?? {})) {
-    translation.untranslated = report.claims.filter(
-      (claim) => claim.source === 'inferred' && translation.claims[claim.id] === undefined,
-    ).length;
-  }
+  countUntranslated(report);
   report.stats.durationMs = Date.now() - startedAt;
 }
 
@@ -546,61 +550,7 @@ export class AnalysisService implements OnModuleInit {
       evidence: positiveNumbers(settings.evidence),
       submissions: positiveNumbers(settings.submissions),
     });
-    const timeoutMs = positiveNumber(settings.timeoutMs, FALLBACK_AGENT_TIMEOUT_MS);
-    const usage: ModelUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
-
-    /** Run one agent and record the run. Its claims are in the session afterwards. */
-    const runAgent = async (
-      agent: string,
-      input: string,
-      stage: StageKey,
-    ): Promise<{ outcome: AgentRunOutcome; run: AgentRunInfo }> => {
-      const outcome = await this.agentRunner!.run({
-        agent,
-        input,
-        context: runContextFor(report.id),
-        timeoutMs,
-        signal: control.signal,
-        onProgress: (progress) => control.activity({ stage, ...progress }),
-      });
-      // Stopped by the user: what the run left behind is not assembled.
-      control.signal.throwIfAborted();
-      const run: AgentRunInfo = {
-        agent,
-        ended: outcome.ended,
-        durationMs: outcome.durationMs,
-        modelCalls: outcome.modelCalls,
-        skillCalls: outcome.skillCalls,
-      };
-      // A run that was cut short has no result to take the id from; the skills saw it.
-      const runId = outcome.runId ?? session.submissionsOf(agent)?.runId;
-      if (runId !== undefined) {
-        run.runId = runId;
-        if (outcome.record) {
-          // Not fatal: the report stands without the replay.
-          await this.store.saveRun(report.id, { runId, ...outcome.record }).catch((error) => {
-            this.logger.error(`Could not keep run ${runId} of analysis ${report.id}`, String(error));
-          });
-        }
-      }
-      if (model.model !== undefined) {
-        run.model = model.model;
-      }
-      if (model.endpoint !== undefined) {
-        run.endpoint = model.endpoint;
-      }
-      if (outcome.error !== undefined) {
-        run.error = outcome.error;
-      }
-      if (outcome.usage) {
-        run.usage = outcome.usage;
-        usage.inputTokens += outcome.usage.inputTokens;
-        usage.outputTokens += outcome.usage.outputTokens;
-        usage.totalTokens += outcome.usage.totalTokens;
-        report.stats.usage = { ...usage };
-      }
-      return { outcome, run };
-    };
+    const runAgent = this.agentCaller(report, session, control.signal, (activity) => control.activity(activity));
 
     /**
      * One part must not take the other down with it: whatever goes wrong
@@ -686,38 +636,194 @@ export class AnalysisService implements OnModuleInit {
       // whatever goes wrong here, those texts are shown as written and the report says how many.
       control.signal.throwIfAborted();
       onStage('translate');
-      const sources = modelWrittenTexts(report);
-      if (sources.length === 0) {
+      if (modelWrittenTexts(report).length === 0) {
         await control.stage('translate', 'skipped');
         return;
       }
       await control.stage('translate', 'running');
-      const translation = translationOf(report);
-      const job = new TranslationJob(otherLanguage(report.language), sources);
-      session.translation = job;
-      try {
-        const { run } = await runAgent(TRANSLATOR, translationTask(job), 'translate');
-        translation.run = run;
-      } catch (error) {
-        if (control.signal.aborted) {
-          throw error;
-        }
-        this.logger.error(`${TRANSLATOR} failed for analysis ${report.id}`, error instanceof Error ? error.stack : String(error));
-      } finally {
-        session.translation = undefined;
-      }
-      for (const [id, item] of job.results()) {
-        translation.claims[id] = item.text;
-        if (item.label !== undefined) {
-          translation.labels[id] = item.label;
-        }
-      }
+      const remaining = await this.translateModelTexts(report, session, runAgent, control.signal);
       await this.store.saveReport(report).catch((error) => {
         this.logger.error(`Could not save the report of analysis ${report.id}`, String(error));
       });
-      await control.stage('translate', job.remaining() === 0 ? 'done' : 'failed');
+      await control.stage('translate', remaining === 0 ? 'done' : 'failed');
     } finally {
       closeSession(report.id);
+    }
+  }
+
+  /**
+   * The way to run one agent for a report and record the run: which model,
+   * what it cost, the copy kept for the replay. What the agent submitted is
+   * in the session afterwards.
+   */
+  private agentCaller(
+    report: Report,
+    session: AnalysisSession,
+    signal: AbortSignal,
+    onActivity: (activity: StageActivity) => void = () => undefined,
+  ): (agent: string, input: string, stage: StageKey) => Promise<{ outcome: AgentRunOutcome; run: AgentRunInfo }> {
+    const model = this.agentRunner!.model();
+    const settings = (this.configService.get('repomap.agents') ?? {}) as AgentSettings;
+    const timeoutMs = positiveNumber(settings.timeoutMs, FALLBACK_AGENT_TIMEOUT_MS);
+    return async (agent, input, stage) => {
+      const outcome = await this.agentRunner!.run({
+        agent,
+        input,
+        context: runContextFor(report.id),
+        timeoutMs,
+        signal,
+        onProgress: (progress) => onActivity({ stage, ...progress }),
+      });
+      // Stopped by the user: what the run left behind is not assembled.
+      signal.throwIfAborted();
+      const run: AgentRunInfo = {
+        agent,
+        ended: outcome.ended,
+        durationMs: outcome.durationMs,
+        modelCalls: outcome.modelCalls,
+        skillCalls: outcome.skillCalls,
+      };
+      // A run that was cut short has no result to take the id from; the skills saw it.
+      const runId = outcome.runId ?? session.submissionsOf(agent)?.runId;
+      if (runId !== undefined) {
+        run.runId = runId;
+        if (outcome.record) {
+          // Not fatal: the report stands without the replay.
+          await this.store.saveRun(report.id, { runId, ...outcome.record }).catch((error) => {
+            this.logger.error(`Could not keep run ${runId} of analysis ${report.id}`, String(error));
+          });
+        }
+      }
+      if (model.model !== undefined) {
+        run.model = model.model;
+      }
+      if (model.endpoint !== undefined) {
+        run.endpoint = model.endpoint;
+      }
+      if (outcome.error !== undefined) {
+        run.error = outcome.error;
+      }
+      if (outcome.usage) {
+        run.usage = outcome.usage;
+        // The total of all agent runs of the report.
+        const total: ModelUsage = report.stats.usage ?? { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
+        report.stats.usage = {
+          inputTokens: total.inputTokens + outcome.usage.inputTokens,
+          outputTokens: total.outputTokens + outcome.usage.outputTokens,
+          totalTokens: total.totalTokens + outcome.usage.totalTokens,
+        };
+      }
+      return { outcome, run };
+    };
+  }
+
+  /**
+   * Have the translator put what a model wrote into the other language of
+   * the report. Returns how many texts are still without a translation.
+   * Throws only when the run was stopped.
+   */
+  private async translateModelTexts(
+    report: Report,
+    session: AnalysisSession,
+    runAgent: (agent: string, input: string, stage: StageKey) => Promise<{ outcome: AgentRunOutcome; run: AgentRunInfo }>,
+    signal: AbortSignal,
+    sources: TranslationSource[] = modelWrittenTexts(report),
+  ): Promise<number> {
+    const translation = translationOf(report);
+    const job = new TranslationJob(otherLanguage(report.language), sources);
+    session.translation = job;
+    try {
+      const { run } = await runAgent(TRANSLATOR, translationTask(job), 'translate');
+      translation.run = run;
+    } catch (error) {
+      if (signal.aborted) {
+        throw error;
+      }
+      this.logger.error(`${TRANSLATOR} failed for analysis ${report.id}`, error instanceof Error ? error.stack : String(error));
+    } finally {
+      session.translation = undefined;
+    }
+    for (const [id, item] of job.results()) {
+      translation.claims[id] = item.text;
+      if (item.label !== undefined) {
+        translation.labels[id] = item.label;
+      }
+    }
+    countUntranslated(report);
+    return job.remaining();
+  }
+
+  /**
+   * Give a finished report its second language: for reports written before
+   * there were two, or whose translation did not complete. Only texts of
+   * the other language are added; claims, evidence and graphs stay as they
+   * are. Rejects with a `RepoError` when it cannot be done.
+   */
+  async addSecondLanguage(id: string): Promise<{ language: ReportLanguage; translated: number; untranslated: number; run?: AgentRunInfo }> {
+    const meta = await this.store.get(id);
+    const report = meta ? await this.store.getReport(id) : null;
+    if (!meta || !report) {
+      throw new RepoError('INVALID_INPUT', 'There is no report with this id.');
+    }
+    if (meta.status === 'running' || this.running.has(id)) {
+      throw new RepoError('INVALID_INPUT', 'This analysis is still running.');
+    }
+    let snapshot: SnapshotReader;
+    try {
+      snapshot = await openSnapshot(this.store.snapshotDir(id));
+    } catch {
+      throw new RepoError('INVALID_INPUT', 'The snapshot of this analysis is no longer on this machine; analyse the repository again.');
+    }
+
+    const controller = new AbortController();
+    this.running.set(id, controller);
+    try {
+      const translation = translationOf(report);
+      await this.translateStaticParts(report, snapshot);
+      // Reasons that are fixed sentences can be said again in the other language.
+      const own = messagesFor(report.language);
+      const other = messagesFor(otherLanguage(report.language));
+      const fixed: ((messages: Messages) => string)[] = [
+        (messages) => messages.noModel(),
+        (messages) => messages.notImplemented(),
+        (messages) => messages.stopped(),
+        (messages) => messages.noEntryPoint(),
+        (messages) => messages.setup.unsupported(),
+        (messages) => messages.setup.failed(),
+      ];
+      for (const [key, section] of Object.entries(report.sections) as [SectionKey, ReportSection][]) {
+        const sentence = fixed.find((text) => text(own) === section.reason);
+        if (sentence && translation.reasons[key] === undefined) {
+          translation.reasons[key] = sentence(other);
+        }
+      }
+
+      // Only what has no translation yet: asking again for a report that has both costs nothing.
+      const sources = modelWrittenTexts(report).filter((source) => translation.claims[source.id] === undefined);
+      if (sources.length > 0 && this.agentRunner?.model().ready) {
+        // The translator reads nothing of the repository; the session is there for its skill to find the job.
+        const session = openSession({
+          analysisId: id,
+          snapshot,
+          language: report.language,
+          facts: buildStaticFacts(await runStaticAnalysis(snapshot, report.language), snapshot),
+        });
+        try {
+          await this.translateModelTexts(report, session, this.agentCaller(report, session, controller.signal), controller.signal, sources);
+        } finally {
+          closeSession(id);
+        }
+      }
+      countUntranslated(report);
+      await this.store.saveReport(report);
+      return {
+        language: otherLanguage(report.language),
+        translated: Math.max(0, sources.length - translation.untranslated),
+        untranslated: translation.untranslated,
+        ...(translation.run ? { run: translation.run } : {}),
+      };
+    } finally {
+      this.running.delete(id);
     }
   }
 

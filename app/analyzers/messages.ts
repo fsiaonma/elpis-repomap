@@ -174,7 +174,7 @@ const zh: Messages = {
       const [kind] = [...kinds];
       if (kind === 'type') verb = '导入类型自';
       if (kind === 'export') verb = '转导出';
-      if (kind === 'require') verb = 'require';
+      if (kind === 'require') verb = '通过 require 引入';
       if (kind === 'dynamic') verb = '动态导入';
     }
     return `\`${from}\` ${verb} \`${to}\``;

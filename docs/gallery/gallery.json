@@ -13,9 +13,9 @@
         "inferred": 47
       },
       "rejected": 0,
-      "tokens": 1621413,
+      "tokens": 1643668,
       "seconds": 363,
-      "reportSha256": "c852c091305ba89149e3ffb2c85ee5a45172e79b57aeadacfea66ed19fea3f2f"
+      "reportSha256": "798b92ecedca007f833e403e0f7cb92ce1b06e04aec6f9820a335d4786c50f92"
     },
     {
       "slug": "fastapi-fastapi",
@@ -30,9 +30,9 @@
         "inferred": 55
       },
       "rejected": 1,
-      "tokens": 727470,
+      "tokens": 746542,
       "seconds": 270,
-      "reportSha256": "8455e56f7114fdecea6d32a614e00c83a4432de9f51984151c0cf3b9667ca903"
+      "reportSha256": "0f3232f0d34a48435a02fa24755f404e70f36ec87371fff4c5019285e2ae5129"
     },
     {
       "slug": "fsiaonma-elpis",
@@ -47,9 +47,9 @@
         "inferred": 47
       },
       "rejected": 0,
-      "tokens": 622083,
+      "tokens": 638136,
       "seconds": 327,
-      "reportSha256": "b7a3702e76fc7c79d3a2c2b404397201954b545f6bd7ecaef0469758c46edee1"
+      "reportSha256": "0201d354ecec4213919f5b3733a1f16d9687b0f33b9917a05e1dae3d1d06b4e7"
     },
     {
       "slug": "nestjs-nest",
@@ -64,9 +64,9 @@
         "inferred": 47
       },
       "rejected": 0,
-      "tokens": 1012593,
+      "tokens": 1028112,
       "seconds": 396,
-      "reportSha256": "e20dcdf0ee3738868037d6ed1ff4c7e095f67b24304faccbbc353c5769b0ba30"
+      "reportSha256": "a8dca6f5b37caa508fd48bb282b0f7940e1098452dfa6676d86913aa416b400a"
     },
     {
       "slug": "vuejs-core",
@@ -81,9 +81,9 @@
         "inferred": 59
       },
       "rejected": 0,
-      "tokens": 1947379,
+      "tokens": 1967755,
       "seconds": 510,
-      "reportSha256": "376126f49c2cf5cdac08946bd55dffa067cf6045f6c0b4de9710f0c394b3844c"
+      "reportSha256": "b8da848c756b127a745c840381687f06fb6a5ab03e484333efb5787ca82b824e"
     }
   ]
 }

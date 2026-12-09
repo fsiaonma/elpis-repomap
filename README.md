@@ -92,8 +92,8 @@ Diagrams can be exported as SVG or copied as Mermaid text from the report page.
 - **Size:** repositories over 20,000 files or 100 MB are refused with the reason (both limits are in `config/config.default.js`).
 - **What the check proves:** that a cited line exists and contains the quoted text. It does not prove that the model's sentence about that line is right, or that the steps of a flow are in the right order. That is why the lines are one click away.
 - **Inferred parts vary:** two runs on the same commit give the same static parts and can give different diagrams.
-- **The second language is a translation** of what the model wrote in English. A program checks that every piece of code quoted in a sentence is still there, not that the sentence is translated well; a translation that fails the check is not used and the page says how many texts are shown as written. Reports made before this existed (the gallery, for now) have their content in one language only.
-- The report of a large repository is large (9 MB for react) and is downloaded whole when opened.
+- **The second language is a translation** of what the model wrote in English. A program checks that every piece of code quoted in a sentence is still there, not that the sentence is translated well; a translation that fails the check is not used and the page says how many texts are shown as written. A report made before this existed has its content in one language; `npm run translate -- <analysis id>` (with the server running) adds the other without analysing again. The gallery reports got their Chinese that way: only texts were added, every claim and citation is as first written.
+- The report of a large repository is large (10 MB for react) and is downloaded whole when opened.
 
 ## How it is built
 
