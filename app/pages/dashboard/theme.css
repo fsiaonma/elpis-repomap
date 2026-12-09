@@ -1,0 +1,54 @@
+/*
+ * Adjustments to the elpis dashboard shell for this product. Loaded from
+ * router.js, which elpis imports on every dashboard page.
+ *
+ * Both rules make up for styles in elpis that assume a light page and short
+ * Chinese labels (sdd/part1-mvp/plan.md, the list of things only recorded).
+ */
+
+/* The line under the top bar is #E8E8E8 in elpis: near white on a dark page. */
+.el-container.header-container > .el-header.header {
+  border-bottom-color: var(--el-border-color-lighter);
+}
+
+/*
+ * Forms. elpis gives every label its own width (at least 70px), so with
+ * English labels of different lengths the fields start at different places.
+ * Lay the form out as a grid instead: one column as wide as the longest
+ * label, one for the fields.
+ */
+.el-row.schema-form {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  row-gap: 20px;
+}
+
+/* The row wrapper drops out, so its label and field become cells. A field
+   hidden by elpis keeps its inline `display: none`. */
+.el-row.schema-form > .form-item {
+  display: contents;
+}
+
+.el-row.schema-form > .form-item > .item-label {
+  grid-column: 1;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.el-row.schema-form > .form-item > .item-value {
+  grid-column: 2;
+}
+
+/* Fields take the room there is: 320px cuts off the hint of an address field. */
+.el-row.schema-form > .form-item > .item-value .component {
+  width: 100%;
+}
+
+/* The message of a failed check goes under its field. */
+.el-row.schema-form > .form-item > .valid-tips {
+  grid-column: 2;
+  margin: -16px 0 0;
+  height: auto;
+  line-height: 1.4;
+}

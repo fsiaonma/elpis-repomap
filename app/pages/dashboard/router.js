@@ -1,3 +1,6 @@
+// Styles for the dashboard shell; see the file for what and why.
+import './theme.css';
+
 export default ({ routes }) => {
   routes.push({
     path: '/view/dashboard/report',
