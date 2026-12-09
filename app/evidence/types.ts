@@ -410,11 +410,37 @@ export interface ReportStats {
 
 export type ReportLanguage = 'en' | 'zh';
 
+/**
+ * The texts of a report in its second language. Everything else (evidence,
+ * graphs, numbers, code) is the same in both, so only texts are kept, keyed
+ * by what they replace. A text that is missing here is shown as written.
+ */
+export interface ReportTranslation {
+  /** The text of a claim, by claim id. */
+  claims: Record<string, string>;
+  /**
+   * For a claim that is drawn: the words in its box or on its arrow, or the
+   * title of its flow. By claim id. Only model-written claims have one.
+   */
+  labels: Record<string, string>;
+  /** The stated reason of a section that is not `ready`. */
+  reasons: Partial<Record<SectionKey, string>>;
+  /** Title and note of the steps of the setup guide, by step id. */
+  steps: Record<string, { title: string; note?: string }>;
+  /** Model-written claims without a translation. They are shown as written. */
+  untranslated: number;
+  /** The model run that translated the model-written claims. Missing when there were none, or no model. */
+  run?: AgentRunInfo;
+}
+
 export interface Report {
   schemaVersion: typeof REPORT_SCHEMA_VERSION;
   id: string;
   createdAt: string;
+  /** The language the texts of the report are written in. */
   language: ReportLanguage;
+  /** The same texts in the other language. Absent in reports written before there were two. */
+  translations?: Partial<Record<ReportLanguage, ReportTranslation>>;
   repo: ReportRepo;
   sections: ReportSections;
   /** Only claims that passed validation. */

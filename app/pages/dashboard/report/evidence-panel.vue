@@ -2,40 +2,39 @@
   <aside class="evidence-panel" v-if="selection">
     <header class="panel-header">
       <div>
-        <div class="eyebrow">{{ selection.kind === 'edge' ? 'Edge evidence' : 'Evidence' }}</div>
+        <div class="eyebrow">{{ t(selection.kind === 'edge' ? 'evidence.edgeTitle' : 'evidence.title') }}</div>
         <h3>{{ selection.title }}</h3>
       </div>
-      <el-button text @click="$emit('close')">Close</el-button>
+      <el-button text @click="$emit('close')">{{ t('common.close') }}</el-button>
     </header>
 
     <template v-if="items">
       <p v-if="picked === null" class="how">
-        This edge stands for {{ items.length }} imports between files of the two sides. Each one has its own line of code:
+        {{ t('evidence.imports', { count: items.length }) }}
       </p>
       <ul v-if="picked === null" class="import-list">
         <li v-for="(item, index) in shownItems" :key="item.claimId">
           <a href="#" @click.prevent="picked = index">{{ item.title }}</a>
         </li>
         <li v-if="items.length > shownItems.length" class="more">
-          and {{ items.length - shownItems.length }} more; open one of the two directories in the graph to see them.
+          {{ t('evidence.more', { count: items.length - shownItems.length }) }}
         </li>
       </ul>
       <p v-else class="how">
-        <a href="#" @click.prevent="picked = null">← All {{ items.length }} imports of this edge</a><br />
+        <a href="#" @click.prevent="picked = null">{{ t('evidence.allImports', { count: items.length }) }}</a><br />
         <code>{{ items[picked].title }}</code>
       </p>
     </template>
 
     <p v-if="claim" class="claim-text">
-      <span class="source-tag" :data-source="claim.source">{{ claim.source }}</span>
+      <span class="source-tag" :data-source="claim.source">{{ t(`source.${claim.source}`) }}</span>
       {{ claim.text }}
     </p>
-    <p v-else-if="!items" class="empty">No claim is attached to this selection.</p>
+    <p v-else-if="!items" class="empty">{{ t('evidence.none') }}</p>
 
     <p v-if="claim?.source === 'inferred'" class="how">
-      A model concluded this. The lines below are the ones it cited; a program checked that they
-      exist and contain what it quoted.
-      <router-link v-if="claim.runId" class="trace-link" :to="traceLink">See how the model got here</router-link>
+      {{ t('evidence.inferred') }}
+      <router-link v-if="claim.runId" class="trace-link" :to="traceLink">{{ t('evidence.trace') }}</router-link>
     </p>
 
     <div v-for="(block, index) in blocks" :key="index" class="snippet-block">
@@ -47,7 +46,7 @@
           :href="block.url"
           target="_blank"
           rel="noopener noreferrer"
-        >View on GitHub</a>
+        >{{ t('evidence.github') }}</a>
       </div>
       <pre class="code"><code><span
         v-for="line in block.lines"
@@ -59,8 +58,8 @@
     </div>
 
     <p v-if="claim && blocks.length === 0" class="empty">
-      This claim cites a file without a specific line range.
-      <a v-if="fileOnlyUrl" :href="fileOnlyUrl" target="_blank" rel="noopener noreferrer">Open the file</a>
+      {{ t('evidence.fileOnly') }}
+      <a v-if="fileOnlyUrl" :href="fileOnlyUrl" target="_blank" rel="noopener noreferrer">{{ t('evidence.openFile') }}</a>
     </p>
   </aside>
 </template>
@@ -68,6 +67,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { t } from './i18n.js';
 import { sourceUrl } from './source-link.js';
 
 const props = defineProps({

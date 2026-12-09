@@ -40,7 +40,7 @@ cd elpis-repomap && npm install
 npm start
 ```
 
-Then open <http://127.0.0.1:8080>, choose **New analysis**, and give it a GitHub address or a path on your machine. The report can be written in English or Chinese; the interface itself is in English.
+Then open <http://127.0.0.1:8080>, choose **New analysis**, and give it a GitHub address or a path on your machine. That is the only thing it asks for. Every report can be read in English or Chinese: switch at the top right of the report, and the whole page follows, headings and explanations included; code, paths, commands and names of technologies stay as they are.
 
 At this point items 1, 2, 4 and 6 work, and nothing is sent anywhere. For the two diagrams a model writes, add a key:
 
@@ -69,7 +69,7 @@ The default configuration points at [DashScope](https://bailian.console.aliyun.c
 ## What leaves your machine
 
 - **Without a model key:** nothing. A GitHub repository is cloned with `git`; that is the only network use.
-- **With a key:** the pieces of code the model asks to read are sent to the service you configured, and nowhere else. The report names that service.
+- **With a key:** the pieces of code the model asks to read are sent to the service you configured, and nowhere else. The report names that service. For the second language, the sentences the model wrote about the code (not the files) are sent to the same service once more; everything a program wrote is put into the other language by the program.
 - **Secret files are never read:** `.env`, private keys, credential files and the like are left out of the snapshot, so they reach neither the model nor the report.
 - **The server listens on `127.0.0.1` only.** To serve other machines set the `IP` environment variable; local-path analyses are then refused until you list the allowed directories in `repomap.localRoots`.
 - **Private repositories:** put a token in `config/config.local.js` (`repomap.github.token`). It is passed to `git` and never written to a report or a log.
@@ -92,6 +92,7 @@ Diagrams can be exported as SVG or copied as Mermaid text from the report page.
 - **Size:** repositories over 20,000 files or 100 MB are refused with the reason (both limits are in `config/config.default.js`).
 - **What the check proves:** that a cited line exists and contains the quoted text. It does not prove that the model's sentence about that line is right, or that the steps of a flow are in the right order. That is why the lines are one click away.
 - **Inferred parts vary:** two runs on the same commit give the same static parts and can give different diagrams.
+- **The second language is a translation** of what the model wrote in English. A program checks that every piece of code quoted in a sentence is still there, not that the sentence is translated well; a translation that fails the check is not used and the page says how many texts are shown as written. Reports made before this existed (the gallery, for now) have their content in one language only.
 - The report of a large repository is large (9 MB for react) and is downloaded whole when opened.
 
 ## How it is built

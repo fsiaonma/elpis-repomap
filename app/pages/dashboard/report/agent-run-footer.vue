@@ -1,36 +1,37 @@
 <template>
   <div class="run-footer">
     <p class="run-line">
-      <span v-if="run.model">Read by <code>{{ run.model }}</code></span>
-      <span>· {{ run.modelCalls }} model calls</span>
-      <span>· {{ run.skillCalls }} skill calls</span>
-      <span v-if="run.usage">· {{ formatNumber(run.usage.totalTokens) }} tokens
-        ({{ formatNumber(run.usage.inputTokens) }} in, {{ formatNumber(run.usage.outputTokens) }} out)</span>
+      <span v-if="run.model">{{ t('run.readBy') }} <code>{{ run.model }}</code></span>
+      <span>{{ t('run.modelCalls', { count: run.modelCalls }) }}</span>
+      <span>{{ t('run.skillCalls', { count: run.skillCalls }) }}</span>
+      <span v-if="run.usage">{{ t('run.tokens', {
+        total: formatNumber(run.usage.totalTokens),
+        input: formatNumber(run.usage.inputTokens),
+        output: formatNumber(run.usage.outputTokens),
+      }) }}</span>
       <span>· {{ formatDuration(run.durationMs) }}</span>
       <router-link v-if="run.runId" class="trace-link" :to="traceLink(run.runId)">
-        Replay the run
+        {{ t('run.replay') }}
       </router-link>
     </p>
     <p v-if="run.endpoint" class="privacy">
-      The code the model read was sent to <code>{{ run.endpoint }}</code>, the model service set in
-      {{ isStatic ? 'the configuration of whoever produced this report' : 'your configuration' }}.
+      {{ t('run.sentTo') }} <code>{{ run.endpoint }}</code>{{ t(isStatic ? 'run.service.static' : 'run.service.own') }}
     </p>
 
     <div v-if="rejected.length > 0" class="rejected">
       <el-button text type="warning" class="rejected-toggle" @click="showRejected = !showRejected">
-        {{ rejected.length }} submitted {{ rejected.length === 1 ? 'claim was' : 'claims were' }} rejected
-        and {{ rejected.length === 1 ? 'is' : 'are' }} not shown as fact
+        {{ t('run.rejected', { count: rejected.length }) }}
         <span class="caret">{{ showRejected ? '▲' : '▼' }}</span>
       </el-button>
       <ul v-if="showRejected" class="rejected-list">
         <li v-for="(item, index) in rejected" :key="index">
           <div class="rejected-head">
             <code v-if="item.id">{{ item.id }}</code>
-            <span class="rejected-tag">rejected</span>
+            <span class="rejected-tag">{{ t('run.rejectedTag') }}</span>
           </div>
           <p v-if="item.text" class="rejected-text">{{ item.text }}</p>
           <ul class="reasons">
-            <li v-for="(reason, reasonIndex) in item.reasons" :key="reasonIndex">{{ reason.message }}</li>
+            <li v-for="(reason, reasonIndex) in item.reasons" :key="reasonIndex">{{ rejectionText(reason) }}</li>
           </ul>
         </li>
       </ul>
@@ -42,6 +43,7 @@
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { isStatic } from './data-source.js';
+import { formatDuration, formatNumber, rejectionText, t } from './i18n.js';
 
 /**
  * Under every part a model wrote: which model, what it cost, where the code
@@ -60,15 +62,6 @@ const showRejected = ref(false);
 const rejected = computed(() =>
   (props.report.rejected ?? []).filter((item) => item.section === props.sectionKey),
 );
-
-function formatNumber(value) {
-  return Number(value ?? 0).toLocaleString('en-US');
-}
-
-function formatDuration(ms) {
-  const seconds = Math.round((ms ?? 0) / 1000);
-  return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
-}
 
 function traceLink(runId) {
   return {

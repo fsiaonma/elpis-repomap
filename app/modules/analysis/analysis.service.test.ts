@@ -9,6 +9,7 @@ import { RepoError } from '../../repo/errors';
 import readFile from '../../skills/read-file.skill';
 import submitClaims from '../../skills/submit-claims.skill';
 import submitFlow from '../../skills/submit-flow.skill';
+import submitTranslations from '../../skills/submit-translations.skill';
 import { AgentRunner, AgentRunOutcome, AgentRunRequest } from './agent-runner';
 import { AnalysisService } from './analysis.service';
 import type { SetupData } from '../../evidence/types';
@@ -216,6 +217,27 @@ test('ids that are not analysis ids never reach the file system', async () => {
  */
 type Script = (call: (skill: typeof readFile, input: unknown) => Promise<unknown>) => Promise<Partial<AgentRunOutcome>>;
 
+interface TranslationItem {
+  id: string;
+  label?: string;
+  text: string;
+}
+type TranslateScript = (
+  items: TranslationItem[],
+  submit: (input: unknown) => Promise<unknown>,
+) => Promise<Partial<AgentRunOutcome>>;
+
+/** A translation that passes the check: Chinese, with the code of the original still in it. */
+const inChinese = (item: TranslationItem): TranslationItem => ({
+  id: item.id,
+  ...(item.label !== undefined ? { label: `译·${item.label}` } : {}),
+  text: `译文：${item.text}`,
+});
+const translateAll: TranslateScript = async (items, submit) => {
+  await submit({ items: items.map(inChinese) });
+  return {};
+};
+
 class ScriptedRunner extends AgentRunner {
   readonly requests: AgentRunRequest[] = [];
 
@@ -224,6 +246,8 @@ class ScriptedRunner extends AgentRunner {
     private readonly ready = true,
     /** What the flow tracer does. By default it looks and submits nothing. */
     private readonly flowScript: Script = async () => ({}),
+    /** What the translator does with the items it is given. By default it translates all of them. */
+    private readonly translate: TranslateScript = translateAll,
   ) {
     super();
   }
@@ -234,6 +258,12 @@ class ScriptedRunner extends AgentRunner {
 
   async run(request: AgentRunRequest): Promise<AgentRunOutcome> {
     this.requests.push(request);
+    if (request.agent === 'translator') {
+      const ctx = { runId: 'run-44', agentName: request.agent, context: request.context };
+      const items = JSON.parse(request.input.slice(request.input.indexOf('\n\n') + 2)) as TranslationItem[];
+      const result = await this.translate(items, (input) => submitTranslations.execute(input, ctx));
+      return { ended: 'completed', durationMs: 5, modelCalls: 2, skillCalls: 1, runId: 'run-44', ...result };
+    }
     const flows = request.agent === 'flow-tracer';
     const ctx = { runId: flows ? 'run-43' : 'run-42', agentName: request.agent, context: request.context };
     const result = await (flows ? this.flowScript : this.script)((skill, input) => skill.execute(input, ctx));
@@ -292,7 +322,8 @@ test('with a model, the report gets an architecture graph in which every node an
   assert.deepEqual(settled.claims, { static: 1, inferred: 3, verified: 0, rejected: 1 });
 
   // The model is told what to do, and nothing about the repository: it has to read it.
-  assert.deepEqual(runner.requests.map((request) => request.agent), ['architect', 'flow-tracer']);
+  // The translator comes last and is given what the others wrote, not the repository.
+  assert.deepEqual(runner.requests.map((request) => request.agent), ['architect', 'flow-tracer', 'translator']);
   assert.equal(runner.requests[0]?.agent, 'architect');
   assert.deepEqual(runner.requests[0]?.context, { analysisId: created.id });
   assert.ok(!runner.requests[0]?.input.includes(project));
@@ -736,7 +767,7 @@ test('every stage is announced as it starts and ends, and the record keeps where
 
   const created = await service.create(project);
   // A page that joins late is told where every stage stands.
-  assert.deepEqual(hub.snapshot(created.id)?.stages.map((stage) => stage.key), ['fetch', 'static', 'architecture', 'flows', 'assemble']);
+  assert.deepEqual(hub.snapshot(created.id)?.stages.map((stage) => stage.key), ['fetch', 'static', 'architecture', 'flows', 'translate', 'assemble']);
   const events = watch(hub, created.id);
   const settled = await waitUntilSettled(store, created.id);
 
@@ -748,11 +779,13 @@ test('every stage is announced as it starts and ends, and the record keeps where
     'architecture:done',
     'flows:running',
     'flows:done',
+    'translate:running',
+    'translate:done',
     'assemble:running',
     'assemble:done',
     'done:done',
   ]);
-  assert.deepEqual(settled.progress?.map((stage) => stage.state), ['done', 'done', 'done', 'done', 'done']);
+  assert.deepEqual(settled.progress?.map((stage) => stage.state), ['done', 'done', 'done', 'done', 'done', 'done']);
   assert.ok(settled.progress?.every((stage) => stage.startedAt !== undefined && stage.endedAt !== undefined));
   // The flow tracer found nothing to trace: the stage ended, and says so.
   assert.match(settled.progress?.[3]?.detail ?? '', /entry point/i);
@@ -832,6 +865,7 @@ test('one model run blowing up fails its own part only: the other parts are writ
     'static:done',
     'architecture:failed',
     'flows:done',
+    'translate:done',
     'assemble:done',
   ]);
   assert.ok(stageLine(events).includes('architecture:failed'));
@@ -883,6 +917,7 @@ test('an analysis can be stopped: the model run is aborted, what was ready is ke
     'static:done',
     'architecture:stopped',
     'flows:stopped',
+    'translate:stopped',
     'assemble:stopped',
   ]);
   assert.equal(stageLine(events).at(-1), 'done:cancelled');
@@ -910,6 +945,7 @@ test('without a model the two stages that need one are skipped, with the reason'
     'static:done',
     'architecture:skipped',
     'flows:skipped',
+    'translate:skipped',
     'assemble:done',
   ]);
   assert.match(settled.progress?.[2]?.detail ?? '', /no model is configured/i);
@@ -918,4 +954,180 @@ test('without a model the two stages that need one are skipped, with the reason'
     (['stack', 'structure', 'dependencies'] as const).map((key) => report?.sections[key].status),
     ['ready', 'ready', 'ready'],
   );
+});
+
+// ---- the second language of a report ----
+
+const CJK = /[\u4e00-\u9fff]/;
+
+test('a report can be read in both languages: code writes its own texts twice, a model translates what a model wrote', async () => {
+  process.env.IP = '127.0.0.1';
+  const runner = new ScriptedRunner(
+    async (call) => {
+      await call(submitClaims, { claims: [componentA, componentB, aImportsB] });
+      return { runId: 'run-42' };
+    },
+    true,
+    async (call) => {
+      await call(submitFlow, { claims: [flowA, step('entry', 1, quoteA), step('use', 2, quoteImport)] });
+      return { runId: 'run-43' };
+    },
+    async (items, submit) => {
+      await submit({ items: items.map(inChinese) });
+      return { usage: { inputTokens: 40, outputTokens: 20, totalTokens: 60 }, record: { agentName: 'translator', input: 'task', steps: [], output: 'ok' } };
+    },
+  );
+  const { store, service } = setup({}, runner);
+  // Only the address is given: the report is written in English and carries Chinese.
+  const created = await service.create(project);
+  await waitUntilSettled(store, created.id);
+  const report = await store.getReport(created.id);
+  assert.ok(report);
+  assert.equal(report.language, 'en');
+  const zh = report.translations?.zh;
+  assert.ok(zh);
+
+  // Every claim that is shown has a text in the other language.
+  for (const claim of report.claims) {
+    assert.ok(zh.claims[claim.id], `no Chinese text for ${claim.id}`);
+    assert.match(zh.claims[claim.id] as string, CJK, claim.id);
+  }
+  assert.equal(zh.untranslated, 0);
+  // What code wrote is written again by code, not translated by a model.
+  const staticClaim = report.claims.find((claim) => claim.source === 'static');
+  assert.ok(staticClaim);
+  assert.ok(!(zh.claims[staticClaim.id] as string).startsWith('译文：'));
+  // What a model wrote: its text, and the words drawn in the diagrams.
+  assert.equal(zh.claims['arch:a'], '译文：Exports a, built from b.');
+  assert.equal(zh.labels['arch:a'], '译·Module A');
+  assert.equal(zh.labels['arch:a-b'], '译·imports');
+  const flow = report.sections.flows.data?.flows[0];
+  assert.ok(flow);
+  assert.equal(zh.labels[flow.claimId], '译·Load a');
+  // The number of a step belongs to the diagram, not to the text that is translated.
+  const firstStep = report.graphs.find((graph) => graph.id === flow.graphId)?.nodes[0];
+  assert.equal(firstStep?.label, '1. Step entry');
+  assert.equal(zh.labels[firstStep?.claimId ?? ''], '译·Step entry');
+
+  // The run is recorded like the others: it can be replayed and its cost is counted.
+  assert.equal(zh.run?.agent, 'translator');
+  assert.equal(zh.run?.runId, 'run-44');
+  assert.ok(await store.getRun(created.id, 'run-44'));
+  assert.deepEqual(report.stats.usage, { inputTokens: 40, outputTokens: 20, totalTokens: 60 });
+  // The model was given the texts and nothing of the repository.
+  const request = runner.requests.find((entry) => entry.agent === 'translator');
+  assert.ok(request?.input.includes('Exports a, built from b.'));
+  assert.ok(!request?.input.includes(project));
+  // The original is untouched.
+  assert.equal(report.claims.find((claim) => claim.id === 'arch:a')?.text, 'Exports a, built from b.');
+});
+
+test('a reason for a missing part is recorded in both languages', async () => {
+  process.env.IP = '127.0.0.1';
+  const { store, service } = setup();
+  const created = await service.create(project);
+  await waitUntilSettled(store, created.id);
+  const report = await store.getReport(created.id);
+  assert.ok(report);
+  const zh = report.translations?.zh;
+  for (const key of ['architecture', 'flows', 'setup'] as const) {
+    assert.ok((report.sections[key].reason ?? '').length > 0, key);
+    assert.doesNotMatch(report.sections[key].reason as string, CJK);
+    assert.match(zh?.reasons[key] ?? '', CJK, key);
+  }
+  // No model: nothing was sent anywhere for the second language either.
+  assert.equal(zh?.run, undefined);
+  assert.equal(zh?.untranslated, 0);
+});
+
+test('a translation that drops code or is not in the language asked for is not used; the text is shown as written', async () => {
+  process.env.IP = '127.0.0.1';
+  const answers: unknown[] = [];
+  const runner = new ScriptedRunner(
+    async (call) => {
+      await call(submitClaims, {
+        claims: [{ ...componentA, text: 'Exports `a`, built from `b`.' }, componentB, aImportsB],
+      });
+      return { runId: 'run-42' };
+    },
+    true,
+    async () => ({}),
+    async (items, submit) => {
+      answers.push(
+        await submit({
+          items: items.map((item) => {
+            if (item.id === 'arch:a') return { id: item.id, label: '模块 A', text: '导出 a，由 b 构建。' }; // the code is gone
+            if (item.id === 'arch:b') return { id: item.id, label: 'Module B', text: 'Exports b.' }; // not translated
+            return inChinese(item);
+          }),
+        }),
+      );
+      answers.push(await submit({ items: [{ id: 'arch:made-up', text: '凭空出现的结论。' }] }));
+      return {};
+    },
+  );
+  const { store, service } = setup({}, runner);
+  const created = await service.create(project);
+  const settled = await waitUntilSettled(store, created.id);
+  // The report is complete without the translation.
+  assert.equal(settled.status, 'done');
+  assert.equal(settled.progress?.find((stage) => stage.key === 'translate')?.state, 'failed');
+
+  const first = answers[0] as { accepted: string[]; rejected: { id: string; reason: string }[]; remaining: number };
+  assert.deepEqual(first.accepted, ['arch:a-b']);
+  assert.deepEqual(first.rejected.map((entry) => entry.id), ['arch:a', 'arch:b']);
+  assert.match(first.rejected[0]?.reason ?? '', /`a`/);
+  assert.equal(first.remaining, 2);
+  // A translation cannot add a claim to the report.
+  assert.deepEqual((answers[1] as { accepted: string[] }).accepted, []);
+
+  const report = await store.getReport(created.id);
+  const zh = report?.translations?.zh;
+  assert.equal(zh?.claims['arch:a'], undefined);
+  assert.equal(zh?.claims['arch:b'], undefined);
+  assert.equal(zh?.claims['arch:made-up'], undefined);
+  assert.ok(zh?.claims['arch:a-b']);
+  assert.equal(zh?.untranslated, 2);
+  // The claims themselves are all still there, in the language they were written in.
+  assert.equal(report?.stats.claims.inferred, 3);
+  assert.equal(report?.claims.find((claim) => claim.id === 'arch:a')?.text, 'Exports `a`, built from `b`.');
+});
+
+test('a translator that fails leaves the report as it was', async () => {
+  process.env.IP = '127.0.0.1';
+  const runner = new ScriptedRunner(
+    async (call) => {
+      await call(submitClaims, { claims: [componentA, componentB, aImportsB] });
+      return { runId: 'run-42' };
+    },
+    true,
+    async () => ({}),
+    async () => {
+      throw new Error('the model service fell over');
+    },
+  );
+  const { store, service } = setup({}, runner);
+  const created = await service.create(project);
+  const settled = await waitUntilSettled(store, created.id);
+  assert.equal(settled.status, 'done');
+  const report = await store.getReport(created.id);
+  assert.equal(report?.sections.architecture.status, 'ready');
+  assert.equal(report?.translations?.zh?.untranslated, 3);
+  // What code writes is there all the same.
+  const staticClaim = report?.claims.find((claim) => claim.source === 'static');
+  assert.match(report?.translations?.zh?.claims[staticClaim?.id ?? ''] ?? '', CJK);
+});
+
+test('the translation skill does nothing for another agent or outside a translation', async () => {
+  process.env.IP = '127.0.0.1';
+  let answer: unknown;
+  const runner = new ScriptedRunner(async (call) => {
+    answer = await call(submitTranslations as typeof readFile, { items: [{ id: 'arch:a', text: '中文' }] });
+    await call(submitClaims, { claims: [componentA] });
+    return { runId: 'run-42' };
+  });
+  const { store, service } = setup({}, runner);
+  const created = await service.create(project);
+  await waitUntilSettled(store, created.id);
+  assert.ok((answer as { error?: string }).error);
 });

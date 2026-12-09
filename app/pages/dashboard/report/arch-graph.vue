@@ -1,11 +1,11 @@
 <template>
   <div class="arch-graph" :style="{ height: `${height}px` }">
     <div class="toolbar">
-      <span class="hint">Click a box or an arrow to see the code behind it.</span>
+      <span class="hint">{{ t('graph.hint') }}</span>
       <div class="actions">
         <el-button size="small" @click="copyMermaid">{{ copied }}</el-button>
-        <el-button size="small" @click="exportSvg">Export SVG</el-button>
-        <el-button size="small" @click="fit">Fit</el-button>
+        <el-button size="small" @click="exportSvg">{{ t('graph.exportSvg') }}</el-button>
+        <el-button size="small" @click="fit">{{ t('graph.fit') }}</el-button>
       </div>
     </div>
     <VueFlow
@@ -30,13 +30,14 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { VueFlow, MarkerType } from '@vue-flow/core';
 import { Background } from '@vue-flow/background';
 import { Controls } from '@vue-flow/controls';
 import dagre from '@dagrejs/dagre';
 import '@vue-flow/core/dist/style.css';
 import '@vue-flow/core/dist/theme-default.css';
+import { t } from './i18n.js';
 import { copyText, toMermaid } from './mermaid.js';
 
 /**
@@ -166,15 +167,16 @@ function selectById(id) {
 }
 defineExpose({ describe, selectById });
 
-const COPY_LABEL = 'Copy Mermaid';
-const copied = ref(COPY_LABEL);
+// What the copy button says: its name, or for a moment how the copy went.
+const copyState = ref('graph.copy');
+const copied = computed(() => t(copyState.value));
 
 /** The diagram as it is drawn now, as Mermaid text on the clipboard. */
 async function copyMermaid() {
   const ok = await copyText(toMermaid(nodes.value, edges.value, 'TB'));
-  copied.value = ok ? 'Copied' : 'Could not copy';
+  copyState.value = ok ? 'graph.copied' : 'graph.copyFailed';
   setTimeout(() => {
-    copied.value = COPY_LABEL;
+    copyState.value = 'graph.copy';
   }, 1500);
 }
 

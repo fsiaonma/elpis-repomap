@@ -1,19 +1,19 @@
 <template>
   <div class="trace-page" v-loading="loading">
     <header class="page-header">
-      <el-button v-if="route.query.analysis" text @click="goBack">← Report</el-button>
-      <h1>Model run</h1>
+      <div class="top-row">
+        <el-button v-if="route.query.analysis" text @click="goBack">{{ t('trace.back') }}</el-button>
+        <lang-switch class="switch" />
+      </div>
+      <h1>{{ t('trace.title') }}</h1>
       <p v-if="run" class="meta-line">
-        <span>agent <code>{{ run.agentName }}</code></span>
-        <span>· {{ modelCalls }} model calls</span>
-        <span>· {{ skillCalls }} skill calls</span>
-        <span v-if="tokens">· {{ tokens.toLocaleString('en-US') }} tokens</span>
-        <span>· run <code>{{ run.runId }}</code></span>
+        <span>{{ t('trace.agent') }} <code>{{ run.agentName }}</code></span>
+        <span>{{ t('trace.modelCalls', { count: modelCalls }) }}</span>
+        <span>{{ t('trace.skillCalls', { count: skillCalls }) }}</span>
+        <span v-if="tokens">{{ t('trace.tokens', { count: formatNumber(tokens) }) }}</span>
+        <span>{{ t('trace.run') }} <code>{{ run.runId }}</code></span>
       </p>
-      <p class="intro">
-        Everything the model did in this run, in order: what it asked for, what it was given, what it
-        submitted and what the checker answered, as elpis recorded it while it happened.
-      </p>
+      <p class="intro">{{ t('trace.intro') }} {{ t('trace.recorded') }}</p>
     </header>
 
     <el-alert v-if="error" type="error" :title="error" show-icon :closable="false" />
@@ -29,7 +29,7 @@
 
     <template v-if="run">
       <section class="task">
-        <div class="eyebrow">Task given to the model</div>
+        <div class="eyebrow">{{ t('trace.task') }}</div>
         <p>{{ run.input }}</p>
       </section>
 
@@ -41,10 +41,9 @@
           :class="{ hit: round.calls.some((call) => call.hit) }"
         >
           <div class="round-head">
-            <span class="round-no">Step {{ round.iteration }}</span>
+            <span class="round-no">{{ t('trace.step', { number: round.iteration }) }}</span>
             <span v-if="round.usage" class="usage">
-              {{ round.usage.inputTokens.toLocaleString('en-US') }} tokens in,
-              {{ round.usage.outputTokens.toLocaleString('en-US') }} out
+              {{ t('trace.usage', { input: formatNumber(round.usage.inputTokens), output: formatNumber(round.usage.outputTokens) }) }}
             </span>
           </div>
 
@@ -58,23 +57,23 @@
             <div class="call-head">
               <code class="skill">{{ call.name }}</code>
               <span class="args">{{ call.summary }}</span>
-              <span v-if="call.hit" class="badge hit-badge">this claim was submitted here</span>
-              <span v-else-if="call.related" class="badge">a file this claim cites</span>
-              <span v-if="call.error" class="badge error-badge">failed</span>
+              <span v-if="call.hit" class="badge hit-badge">{{ t('trace.hit') }}</span>
+              <span v-else-if="call.related" class="badge">{{ t('trace.related') }}</span>
+              <span v-if="call.error" class="badge error-badge">{{ t('trace.callFailed') }}</span>
               <el-button text size="small" @click="call.open = !call.open">
-                {{ call.open ? 'Hide' : 'Show' }} details
+                {{ t(call.open ? 'trace.hide' : 'trace.show') }}
               </el-button>
             </div>
             <template v-if="call.open">
-              <div class="eyebrow">Asked for</div>
+              <div class="eyebrow">{{ t('trace.asked') }}</div>
               <pre class="block">{{ call.argsText }}</pre>
-              <div class="eyebrow">{{ call.error ? 'Error' : 'Was given' }}</div>
+              <div class="eyebrow">{{ t(call.error ? 'trace.error' : 'trace.given') }}</div>
               <pre class="block">{{ call.resultText }}</pre>
             </template>
           </div>
 
           <p v-if="round.output" class="final">
-            <span class="eyebrow">The model's closing message (not part of the report)</span>
+            <span class="eyebrow">{{ t('trace.closing') }}</span>
             {{ round.output }}
           </p>
         </li>
@@ -87,6 +86,8 @@
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { fetchRun } from '../report/data-source.js';
+import { formatNumber, t } from '../report/i18n.js';
+import LangSwitch from '../report/lang-switch.vue';
 
 /**
  * Replays one agent run from the copy kept with its analysis; runs recorded
@@ -98,7 +99,9 @@ const route = useRoute();
 const router = useRouter();
 
 const loading = ref(false);
-const error = ref('');
+// A key of the page's texts, so that the message follows the language of the page.
+const errorKey = ref('');
+const error = computed(() => (errorKey.value ? t(errorKey.value) : ''));
 const run = ref(null);
 
 const MAX_RESULT_CHARS = 20000;
@@ -111,14 +114,19 @@ function summarize(name, args) {
   if (!args || typeof args !== 'object') return '';
   if (name === 'submit-claims') {
     const claims = Array.isArray(args.claims) ? args.claims : [];
-    return `${claims.length} ${claims.length === 1 ? 'claim' : 'claims'}: ${claims.map((claim) => claim?.id).filter(Boolean).join(', ')}`;
+    return t('trace.summary.claims', { count: claims.length, ids: claims.map((claim) => claim?.id).filter(Boolean).join(', ') });
+  }
+  if (name === 'submit-translations') {
+    return t('trace.summary.translations', { count: Array.isArray(args.items) ? args.items.length : 0 });
   }
   if (name === 'read-file') {
-    const range = args.startLine || args.endLine ? ` lines ${args.startLine ?? 1}–${args.endLine ?? 'end'}` : '';
+    const range = args.startLine || args.endLine
+      ? t('trace.summary.lines', { start: args.startLine ?? 1, end: args.endLine ?? t('trace.summary.end') })
+      : '';
     return `${args.path ?? ''}${range}`;
   }
-  if (name === 'search-code') return `"${args.query ?? ''}"${args.path ? ` in ${args.path}` : ''}`;
-  return args.path ? String(args.path) : '(top level)';
+  if (name === 'search-code') return `"${args.query ?? ''}"${args.path ? t('trace.summary.in', { path: args.path }) : ''}`;
+  return args.path ? String(args.path) : t('trace.summary.top');
 }
 
 function resultText(step) {
@@ -128,10 +136,10 @@ function resultText(step) {
   const result = step.result;
   // Code reads better as text than as an escaped JSON string.
   let text = result && typeof result.content === 'string'
-    ? `${result.path}  (lines ${result.startLine}–${result.endLine} of ${result.totalLines})\n\n${result.content}`
+    ? `${result.path}  ${t('trace.result.lines', { start: result.startLine, end: result.endLine, total: result.totalLines })}\n\n${result.content}`
     : JSON.stringify(result, null, 2) ?? '';
   if (text.length > MAX_RESULT_CHARS) {
-    text = `${text.slice(0, MAX_RESULT_CHARS)}\n… (${text.length - MAX_RESULT_CHARS} more characters not shown)`;
+    text = `${text.slice(0, MAX_RESULT_CHARS)}\n${t('trace.result.more', { count: text.length - MAX_RESULT_CHARS })}`;
   }
   return text;
 }
@@ -140,13 +148,13 @@ function ownSubmission(step, id) {
   const claims = step.args?.claims ?? [];
   const claim = claims.find((candidate) => candidate?.id === id);
   const others = claims.length - 1;
-  const args = `${JSON.stringify(claim, null, 2)}${others > 0 ? `\n\n(sent together with ${others} other ${others === 1 ? 'claim' : 'claims'})` : ''}`;
+  const args = `${JSON.stringify(claim, null, 2)}${others > 0 ? `\n\n${t('trace.own.others', { count: others })}` : ''}`;
   const rejection = (step.result?.rejected ?? []).find((entry) => entry?.id === id);
-  let result = 'No answer was recorded for this claim.';
+  let result = t('trace.own.none');
   if ((step.result?.accepted ?? []).includes(id)) {
-    result = 'Accepted: the files exist, the lines are in range, and each quote appears in the lines it cites.';
+    result = t('trace.own.accepted');
   } else if (rejection) {
-    result = `Rejected:\n${(rejection.problems ?? []).map((problem) => `- ${problem}`).join('\n')}`;
+    result = `${t('trace.own.rejected')}\n${(rejection.problems ?? []).map((problem) => `- ${problem}`).join('\n')}`;
   }
   return { args, result };
 }
@@ -210,10 +218,9 @@ const submittedAt = computed(() =>
 
 const claimBanner = computed(() => {
   if (submittedAt.value.length === 0) {
-    return `Claim ${claimId.value} was not found in this run.`;
+    return t('trace.claimMissing', { claim: claimId.value });
   }
-  const where = submittedAt.value.map((iteration) => `step ${iteration}`).join(', ');
-  return `Claim ${claimId.value} was submitted in ${where}. The steps that read the files it cites are marked.`;
+  return t('trace.claimAt', { claim: claimId.value, steps: submittedAt.value });
 });
 
 const modelCalls = computed(() => (run.value?.steps ?? []).filter((step) => step.type === 'plan').length);
@@ -232,16 +239,16 @@ function goBack() {
 async function load() {
   const runId = route.query.runId;
   run.value = null;
-  error.value = '';
+  errorKey.value = '';
   if (typeof runId !== 'string' || runId === '') {
-    error.value = 'No run was given.';
+    errorKey.value = 'trace.noRun';
     return;
   }
   loading.value = true;
   const res = await fetchRun(route.query.analysis, runId);
   loading.value = false;
   if (!res?.success || !res.data) {
-    error.value = 'The record of this run was not found. Traces are kept in the data directory of the server that ran the analysis.';
+    errorKey.value = 'trace.notFound';
     return;
   }
   run.value = res.data;
@@ -258,6 +265,16 @@ watch(() => [route.query.runId, route.query.claim], load, { immediate: true });
   padding: 20px 24px 60px;
   box-sizing: border-box;
   max-width: 1100px;
+}
+
+.top-row {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+}
+
+.top-row .switch {
+  margin-left: auto;
 }
 
 h1 {

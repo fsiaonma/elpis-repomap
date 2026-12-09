@@ -38,6 +38,10 @@ export interface SampleResult {
 /** The skills an agent of this product may call: four that read the snapshot, two that submit claims. */
 export const AGENT_SKILLS: readonly string[] = ['static-facts', 'list-dir', 'read-file', 'search-code', 'submit-claims', 'submit-flow'];
 
+/** The agent that writes the second language of a report. It reads nothing: it can only submit translations. */
+export const TRANSLATOR = 'translator';
+export const TRANSLATOR_SKILLS: readonly string[] = ['submit-translations'];
+
 /** Every `claimId` and `graphId` a value refers to, at any depth. */
 function references(value: unknown, found: { claims: Set<string>; graphs: Set<string> }): void {
   if (Array.isArray(value)) {
@@ -234,10 +238,25 @@ export function setupNotFromModel(result: SampleResult): string[] {
       problems.push(`claim ${claim.id} is ${claim.source}`);
     }
   }
+  // The translator may put what a model wrote into the other language, and nothing else:
+  // the texts of the setup guide, like everything a program wrote, never pass through it.
+  const modelWritten = new Set(result.report.claims.filter((claim) => claim.source === 'inferred').map((claim) => claim.id));
   for (const run of result.runs) {
+    const allowed = run.agentName === TRANSLATOR ? TRANSLATOR_SKILLS : AGENT_SKILLS;
     for (const step of run.steps) {
-      if ((step.type === 'skill' || step.type === 'tool') && !AGENT_SKILLS.includes(String(step.name))) {
+      if (step.type !== 'skill' && step.type !== 'tool') {
+        continue;
+      }
+      if (!allowed.includes(String(step.name))) {
         problems.push(`${run.agentName} called ${String(step.name)}, which is not one of its skills`);
+      }
+      if (run.agentName === TRANSLATOR) {
+        const accepted = (step.result as { accepted?: unknown } | undefined)?.accepted;
+        for (const id of Array.isArray(accepted) ? accepted : []) {
+          if (!modelWritten.has(String(id))) {
+            problems.push(`${run.agentName} had a translation accepted for ${String(id)}, which no model wrote`);
+          }
+        }
       }
     }
   }

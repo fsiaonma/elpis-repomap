@@ -81,6 +81,45 @@ test('setup steps must rest on static claims with no run id', () => {
   assert.match(setupCommandsAre(sample({ claims, steps }), ['pnpm install'])[0] ?? '', /expected/);
 });
 
+test('the translator may only submit translations, and only of what a model wrote', () => {
+  const claims = [
+    { id: 'setup:install', text: 'x', source: 'static' as const, evidence: [{ file: 'package.json' }] },
+    {
+      id: 'arch:a',
+      text: 'a component',
+      source: 'inferred' as const,
+      runId: 'run-1',
+      evidence: [{ file: 'a.ts', startLine: 1, endLine: 1, quote: 'export const a = 1' }],
+    },
+  ];
+  const translator = (steps: StoredRun['steps']): StoredRun => ({ runId: 'run-9', agentName: 'translator', steps });
+  assert.deepEqual(
+    setupNotFromModel(
+      sample({ claims, runs: [translator([{ type: 'skill', name: 'submit-translations', result: { accepted: ['arch:a'] } }])] }),
+    ),
+    [],
+  );
+  // It has no business reading the repository.
+  assert.match(
+    setupNotFromModel(sample({ claims, runs: [translator([{ type: 'skill', name: 'read-file' }])] }))[0] ?? '',
+    /translator called read-file/,
+  );
+  // Nor may its words replace what a program wrote.
+  assert.match(
+    setupNotFromModel(
+      sample({ claims, runs: [translator([{ type: 'skill', name: 'submit-translations', result: { accepted: ['setup:install'] } }])] }),
+    )[0] ?? '',
+    /setup:install, which no model wrote/,
+  );
+  // And the other agents cannot use its skill.
+  assert.match(
+    setupNotFromModel(
+      sample({ claims, runs: [{ runId: 'run-1', agentName: 'architect', steps: [{ type: 'skill', name: 'submit-translations' }] }] }),
+    )[0] ?? '',
+    /architect called submit-translations/,
+  );
+});
+
 test('only git may be started; an empty list means the recorder is broken', () => {
   assert.match(onlyGitStarted([])[0] ?? '', /recorder/);
   assert.deepEqual(onlyGitStarted([{ file: '/usr/bin/git', args: ['status'] }]), []);

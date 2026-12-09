@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { ConfigService } from '@fsiaonma/elpis/nest';
-import { messagesFor } from '../../analyzers/messages';
+import { Messages, messagesFor } from '../../analyzers/messages';
 import { draftSetup } from '../../analyzers/setup';
 import { runStaticAnalysis, StaticAnalysis } from '../../analyzers/static';
 import { createReport } from '../../evidence/report';
@@ -14,6 +14,8 @@ import type {
   ReportLanguage,
   ReportRepo,
   ReportSection,
+  ReportTranslation,
+  SectionKey,
   SetupData,
 } from '../../evidence/types';
 import { EvidenceLimits, validateClaims } from '../../evidence/validator';
@@ -23,6 +25,7 @@ import { buildStaticFacts } from '../../inference/facts';
 import type { ReadingLimits } from '../../inference/reading';
 import { closeSession, openSession, runContextFor } from '../../inference/session';
 import type { SubmissionLimits } from '../../inference/submissions';
+import { TranslationJob, TranslationSource, translationTask } from '../../inference/translations';
 import { RepoError } from '../../repo/errors';
 import { createSnapshot, SnapshotLimits, SnapshotManifest } from '../../repo/snapshot';
 import { openSnapshot, SnapshotReader } from '../../repo/snapshot-reader';
@@ -46,6 +49,7 @@ const COARSE_STAGE: Partial<Record<StageKey, AnalysisStage>> = {
   static: 'static',
   architecture: 'agents',
   flows: 'agents',
+  translate: 'agents',
   // Writing the report out belongs to whatever came before it.
 };
 
@@ -63,11 +67,77 @@ function countClaims(report: Report, startedAt: number): void {
     report.stats.claims[claim.source] += 1;
   }
   report.stats.rejected = report.rejected.length;
+  // What a model wrote and nobody translated: counted here, so that it is right however the analysis ended.
+  for (const translation of Object.values(report.translations ?? {})) {
+    translation.untranslated = report.claims.filter(
+      (claim) => claim.source === 'inferred' && translation.claims[claim.id] === undefined,
+    ).length;
+  }
   report.stats.durationMs = Date.now() - startedAt;
 }
 
 const ARCHITECT = 'architect';
 const FLOW_TRACER = 'flow-tracer';
+const TRANSLATOR = 'translator';
+
+/** The language a report is not written in: the one its translation is for. */
+function otherLanguage(language: ReportLanguage): ReportLanguage {
+  return language === 'zh' ? 'en' : 'zh';
+}
+
+/** The translation of a report, created empty the first time it is asked for. */
+function translationOf(report: Report): ReportTranslation {
+  const language = otherLanguage(report.language);
+  report.translations ??= {};
+  report.translations[language] ??= { claims: {}, labels: {}, reasons: {}, steps: {}, untranslated: 0 };
+  return report.translations[language] as ReportTranslation;
+}
+
+/**
+ * A section has nothing to show: record why, in both languages. The texts
+ * come from the same place, so the two always say the same thing.
+ */
+function withhold(report: Report, key: SectionKey, status: 'unavailable' | 'failed', text: (messages: Messages) => string): void {
+  const section = report.sections[key];
+  section.status = status;
+  section.reason = text(messagesFor(report.language));
+  translationOf(report).reasons[key] = text(messagesFor(otherLanguage(report.language)));
+}
+
+/** Leading "3. " of a step drawn in a flow. */
+const STEP_NUMBER = /^\d+\.\s+/;
+
+/**
+ * What a model wrote and the report shows: the text of each of its claims
+ * and, where the claim is drawn, the words in the diagram.
+ */
+function modelWrittenTexts(report: Report): TranslationSource[] {
+  const labels = new Map<string, string>();
+  for (const graph of report.graphs) {
+    if (graph.kind !== 'architecture' && graph.kind !== 'flow') {
+      continue;
+    }
+    for (const node of graph.nodes) {
+      if (node.claimId !== undefined) {
+        labels.set(node.claimId, graph.kind === 'flow' ? node.label.replace(STEP_NUMBER, '') : node.label);
+      }
+    }
+    for (const edge of graph.edges) {
+      if (edge.label !== undefined) {
+        labels.set(edge.claimId, edge.label);
+      }
+    }
+  }
+  for (const flow of report.sections.flows.data?.flows ?? []) {
+    labels.set(flow.claimId, flow.title);
+  }
+  return report.claims
+    .filter((claim) => claim.source === 'inferred')
+    .map((claim) => {
+      const label = labels.get(claim.id);
+      return { id: claim.id, ...(label !== undefined ? { label } : {}), text: claim.text };
+    });
+}
 
 /** `repomap.agents` in the configuration. */
 interface AgentSettings {
@@ -273,6 +343,7 @@ export class AnalysisService implements OnModuleInit {
       draft.graphs = analysis.graphs;
       draft.snippets = analysis.snippets;
       await this.writeSetupGuide(draft, snapshot);
+      await this.translateStaticParts(draft, snapshot);
       signal.throwIfAborted();
 
       // Saved now, with the parts a model writes still pending: a page can show these while it waits.
@@ -288,11 +359,9 @@ export class AnalysisService implements OnModuleInit {
 
       await enter('assemble');
       // Nothing may stay "pending" in a finished report.
-      const notImplemented = messagesFor(meta.language).notImplemented();
-      for (const section of Object.values(report.sections)) {
+      for (const [key, section] of Object.entries(report.sections) as [SectionKey, ReportSection][]) {
         if (section.status === 'pending') {
-          section.status = 'unavailable';
-          section.reason = notImplemented;
+          withhold(report, key, 'unavailable', (messages) => messages.notImplemented());
         }
       }
       report.snippets = await buildSnippets(report.claims, snapshot);
@@ -340,11 +409,9 @@ export class AnalysisService implements OnModuleInit {
     const stopped: AnalysisMeta = { ...meta, status: 'cancelled', progress, updatedAt: new Date().toISOString() };
     try {
       if (report && snapshot) {
-        const reason = messagesFor(meta.language).stopped();
-        for (const section of Object.values(report.sections)) {
+        for (const [key, section] of Object.entries(report.sections) as [SectionKey, ReportSection][]) {
           if (section.status === 'pending') {
-            section.status = 'unavailable';
-            section.reason = reason;
+            withhold(report, key, 'unavailable', (messages) => messages.stopped());
           }
         }
         report.snippets = await buildSnippets(report.claims, snapshot);
@@ -365,12 +432,10 @@ export class AnalysisService implements OnModuleInit {
    */
   private async writeSetupGuide(report: Report, snapshot: SnapshotReader): Promise<void> {
     const section: ReportSection<SetupData> = report.sections.setup;
-    const messages = messagesFor(report.language);
     try {
       const draft = await draftSetup(snapshot, report.language);
       if (!draft) {
-        section.status = 'unavailable';
-        section.reason = messages.setup.unsupported();
+        withhold(report, 'setup', 'unavailable', (messages) => messages.setup.unsupported());
         return;
       }
       // Where each command comes from is checked like every other claim read from the code.
@@ -406,8 +471,45 @@ export class AnalysisService implements OnModuleInit {
       section.claimIds = accepted.map((claim) => claim.id);
     } catch (error) {
       this.logger.error(`Setup guide failed for analysis ${report.id}`, error instanceof Error ? error.stack : String(error));
-      section.status = 'failed';
-      section.reason = messages.setup.failed();
+      withhold(report, 'setup', 'failed', (messages) => messages.setup.failed());
+    }
+  }
+
+  /**
+   * The texts of the parts that need no model, in the other language. They
+   * are written by code from the same facts, so writing them again in the
+   * other language says exactly the same thing. No model. Never throws: a
+   * text that is missing is shown as written.
+   */
+  private async translateStaticParts(report: Report, snapshot: SnapshotReader): Promise<void> {
+    const language = otherLanguage(report.language);
+    const translation = translationOf(report);
+    try {
+      const shown = new Set(report.claims.map((claim) => claim.id));
+      const analysis = await runStaticAnalysis(snapshot, language);
+      for (const claim of analysis.claims) {
+        if (shown.has(claim.id)) {
+          translation.claims[claim.id] = claim.text;
+        }
+      }
+      for (const key of ['stack', 'structure', 'dependencies'] as const) {
+        const reason = analysis.sections[key].reason;
+        if (reason !== undefined) {
+          translation.reasons[key] = reason;
+        }
+      }
+      const steps = new Set((report.sections.setup.data?.steps ?? []).map((step) => step.id));
+      if (steps.size > 0) {
+        const draft = await draftSetup(snapshot, language);
+        for (const step of draft?.steps ?? []) {
+          if (steps.has(step.id) && shown.has(step.claim.id)) {
+            translation.claims[step.claim.id] = step.claim.text;
+            translation.steps[step.id] = { title: step.title, ...(step.note !== undefined ? { note: step.note } : {}) };
+          }
+        }
+      }
+    } catch (error) {
+      this.logger.error(`Could not write the ${language} texts of analysis ${report.id}`, error instanceof Error ? error.stack : String(error));
     }
   }
 
@@ -424,15 +526,13 @@ export class AnalysisService implements OnModuleInit {
     onStage: (key: StageKey) => void,
   ): Promise<void> {
     const messages = messagesFor(report.language);
-    const sections = [report.sections.architecture, report.sections.flows];
     const model = this.agentRunner?.model();
     if (!this.agentRunner || !model?.ready) {
-      for (const section of sections) {
-        section.status = 'unavailable';
-        section.reason = messages.noModel();
-      }
+      withhold(report, 'architecture', 'unavailable', (texts) => texts.noModel());
+      withhold(report, 'flows', 'unavailable', (texts) => texts.noModel());
       await control.stage('architecture', 'skipped', messages.noModel());
       await control.stage('flows', 'skipped', messages.noModel());
+      await control.stage('translate', 'skipped');
       return;
     }
 
@@ -506,7 +606,8 @@ export class AnalysisService implements OnModuleInit {
      * One part must not take the other down with it: whatever goes wrong
      * becomes the stated reason of that part. Only a stop by the user gets out.
      */
-    const guarded = async (agent: string, stage: StageKey, section: ReportSection, work: () => Promise<void>): Promise<void> => {
+    const guarded = async (agent: string, stage: StageKey, key: 'architecture' | 'flows', work: () => Promise<void>): Promise<void> => {
+      const section: ReportSection = report.sections[key];
       control.signal.throwIfAborted();
       onStage(stage);
       await control.stage(stage, 'running');
@@ -517,8 +618,7 @@ export class AnalysisService implements OnModuleInit {
           throw error;
         }
         this.logger.error(`${agent} failed for analysis ${report.id}`, error instanceof Error ? error.stack : String(error));
-        section.status = 'failed';
-        section.reason = messages.agentProducedNothing('error', 0);
+        withhold(report, key, 'failed', (texts) => texts.agentProducedNothing('error', 0));
       }
       // Saved after each part, so that a page can show it while the next one is written.
       report.snippets = await buildSnippets(report.claims, snapshot);
@@ -529,7 +629,7 @@ export class AnalysisService implements OnModuleInit {
     };
 
     try {
-      await guarded(ARCHITECT, 'architecture', report.sections.architecture, async () => {
+      await guarded(ARCHITECT, 'architecture', 'architecture', async () => {
         const section: ReportSection<ArchitectureData> = report.sections.architecture;
         const { outcome, run } = await runAgent(ARCHITECT, messages.architectTask(), 'architecture');
         const draft = assembleArchitecture(session.submissionsOf(ARCHITECT));
@@ -544,8 +644,9 @@ export class AnalysisService implements OnModuleInit {
         };
         if (draft.components === 0) {
           // Nothing that may be shown. What was accepted before a failure is kept; nothing was.
-          section.status = 'failed';
-          section.reason = messages.agentProducedNothing(outcome.ended, draft.rejected.length, outcome.error);
+          withhold(report, 'architecture', 'failed', (texts) =>
+            texts.agentProducedNothing(outcome.ended, draft.rejected.length, outcome.error),
+          );
           return;
         }
 
@@ -556,7 +657,7 @@ export class AnalysisService implements OnModuleInit {
         section.graphIds = [draft.graph.id];
       });
 
-      await guarded(FLOW_TRACER, 'flows', report.sections.flows, async () => {
+      await guarded(FLOW_TRACER, 'flows', 'flows', async () => {
         const section: ReportSection<FlowsData> = report.sections.flows;
         const { outcome, run } = await runAgent(FLOW_TRACER, messages.flowTracerTask(), 'flows');
         const draft = assembleFlows(session.submissionsOf(FLOW_TRACER));
@@ -571,16 +672,50 @@ export class AnalysisService implements OnModuleInit {
           section.graphIds = draft.graphs.map((graph) => graph.id);
         } else if (outcome.ended === 'completed' && draft.stats.submitted === 0) {
           // The model looked and submitted nothing. Not a failure: some repositories have no flow.
-          section.status = 'unavailable';
-          section.reason = messages.noEntryPoint();
+          withhold(report, 'flows', 'unavailable', (texts) => texts.noEntryPoint());
         } else if (draft.incomplete > 0) {
-          section.status = 'failed';
-          section.reason = messages.noCompleteFlow(draft.incomplete, draft.rejected.length);
+          withhold(report, 'flows', 'failed', (texts) => texts.noCompleteFlow(draft.incomplete, draft.rejected.length));
         } else {
-          section.status = 'failed';
-          section.reason = messages.agentProducedNothing(outcome.ended, draft.rejected.length, outcome.error);
+          withhold(report, 'flows', 'failed', (texts) =>
+            texts.agentProducedNothing(outcome.ended, draft.rejected.length, outcome.error),
+          );
         }
       });
+
+      // What the two runs wrote, in the other language. The report is complete without it:
+      // whatever goes wrong here, those texts are shown as written and the report says how many.
+      control.signal.throwIfAborted();
+      onStage('translate');
+      const sources = modelWrittenTexts(report);
+      if (sources.length === 0) {
+        await control.stage('translate', 'skipped');
+        return;
+      }
+      await control.stage('translate', 'running');
+      const translation = translationOf(report);
+      const job = new TranslationJob(otherLanguage(report.language), sources);
+      session.translation = job;
+      try {
+        const { run } = await runAgent(TRANSLATOR, translationTask(job), 'translate');
+        translation.run = run;
+      } catch (error) {
+        if (control.signal.aborted) {
+          throw error;
+        }
+        this.logger.error(`${TRANSLATOR} failed for analysis ${report.id}`, error instanceof Error ? error.stack : String(error));
+      } finally {
+        session.translation = undefined;
+      }
+      for (const [id, item] of job.results()) {
+        translation.claims[id] = item.text;
+        if (item.label !== undefined) {
+          translation.labels[id] = item.label;
+        }
+      }
+      await this.store.saveReport(report).catch((error) => {
+        this.logger.error(`Could not save the report of analysis ${report.id}`, String(error));
+      });
+      await control.stage('translate', job.remaining() === 0 ? 'done' : 'failed');
     } finally {
       closeSession(report.id);
     }

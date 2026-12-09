@@ -1,8 +1,11 @@
 <template>
   <div class="structure-section">
     <p class="summary">
-      {{ data.totals?.files ?? 0 }} files · {{ data.totals?.lines ?? 0 }} lines ·
-      {{ data.totals?.directories ?? 0 }} directories
+      {{ t('structure.summary', {
+        files: data.totals?.files ?? 0,
+        lines: data.totals?.lines ?? 0,
+        directories: data.totals?.directories ?? 0,
+      }) }}
     </p>
     <el-tree
       :data="treeData"
@@ -15,11 +18,11 @@
         <span class="node">
           <span class="name">{{ node.label }}</span>
           <span class="meta" v-if="node.type === 'directory'">
-            {{ node.files }} files · {{ node.lines }} lines
+            {{ t('structure.directory', { files: node.files, lines: node.lines }) }}
           </span>
           <span class="meta" v-else>
-            {{ node.language || node.kind || 'file' }}
-            <template v-if="node.lines !== undefined"> · {{ node.lines }} lines</template>
+            {{ node.language || t(`structure.kind.${node.kind || 'file'}`) }}
+            <template v-if="node.lines !== undefined"> · {{ t('structure.lines', { lines: node.lines }) }}</template>
           </span>
         </span>
       </template>
@@ -29,6 +32,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { t } from './i18n.js';
 
 const props = defineProps({
   data: { type: Object, required: true },

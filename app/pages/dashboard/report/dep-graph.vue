@@ -1,22 +1,21 @@
 <template>
   <div class="dep-graph">
     <div class="toolbar">
-      <span v-if="!grouped" class="hint">Click an edge to open its import evidence.</span>
+      <span v-if="!grouped" class="hint">{{ t('deps.hint') }}</span>
       <span v-else class="hint">
         <span class="crumbs">
           <template v-for="(crumb, index) in crumbs" :key="crumb.path">
             <span v-if="index > 0" class="sep">/</span>
-            <a v-if="index < crumbs.length - 1" href="#" @click.prevent="focus = crumb.path">{{ crumb.label }}</a>
-            <b v-else>{{ crumb.label }}</b>
+            <a v-if="index < crumbs.length - 1" href="#" @click.prevent="focus = crumb.path">{{ crumb.path === '' ? t('deps.all') : crumb.label }}</a>
+            <b v-else>{{ crumb.path === '' ? t('deps.all') : crumb.label }}</b>
           </template>
         </span>
-        {{ fileCount }} files are linked by imports, too many to draw at once: they are shown one directory at a time.
-        Click a directory to open it, an edge to see the imports it stands for.
+        {{ t('deps.grouped', { count: fileCount }) }}
       </span>
       <div class="actions">
         <el-button size="small" @click="copyMermaid">{{ copied }}</el-button>
-        <el-button size="small" @click="exportSvg">Export SVG</el-button>
-        <el-button size="small" @click="fit">Fit</el-button>
+        <el-button size="small" @click="exportSvg">{{ t('graph.exportSvg') }}</el-button>
+        <el-button size="small" @click="fit">{{ t('graph.fit') }}</el-button>
       </div>
     </div>
     <VueFlow
@@ -45,6 +44,7 @@ import { Controls } from '@vue-flow/controls';
 import dagre from '@dagrejs/dagre';
 import '@vue-flow/core/dist/style.css';
 import '@vue-flow/core/dist/theme-default.css';
+import { lang, t } from './i18n.js';
 import { copyText, toMermaid } from './mermaid.js';
 import { breadcrumb, buildView } from './dep-view.js';
 
@@ -155,8 +155,9 @@ function rebuild() {
 
   const labels = new Map();
   const drawnNodes = view.nodes.map((node) => {
-    const label = node.kind === 'dir' ? `${node.label} (${node.files})` : node.label;
-    labels.set(node.id, node.kind === 'file' ? node.path : node.kind === 'dir' ? `${node.path}/` : 'elsewhere');
+    const elsewhere = t('deps.elsewhere');
+    const label = node.kind === 'dir' ? `${node.label} (${node.files})` : node.kind === 'outside' ? elsewhere : node.label;
+    labels.set(node.id, node.kind === 'file' ? node.path : node.kind === 'dir' ? `${node.path}/` : elsewhere);
     return {
       id: node.id,
       label,
@@ -194,6 +195,9 @@ watch(
   { immediate: true },
 );
 
+// The one word the graph itself contributes follows the language of the page.
+watch(lang, () => rebuild());
+
 watch(focus, async () => {
   rebuild();
   await nextTick();
@@ -214,15 +218,16 @@ function onNodeClick({ node }) {
   });
 }
 
-const COPY_LABEL = 'Copy Mermaid';
-const copied = ref(COPY_LABEL);
+// What the copy button says: its name, or for a moment how the copy went.
+const copyState = ref('graph.copy');
+const copied = computed(() => t(copyState.value));
 
 /** The diagram as it is drawn now, as Mermaid text on the clipboard. */
 async function copyMermaid() {
   const ok = await copyText(toMermaid(nodes.value, edges.value, 'LR'));
-  copied.value = ok ? 'Copied' : 'Could not copy';
+  copyState.value = ok ? 'graph.copied' : 'graph.copyFailed';
   setTimeout(() => {
-    copied.value = COPY_LABEL;
+    copyState.value = 'graph.copy';
   }, 1500);
 }
 

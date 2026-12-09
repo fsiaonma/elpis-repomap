@@ -3,21 +3,21 @@
     <el-alert
       v-if="section.status === 'failed'"
       type="warning"
-      :title="section.reason || 'The setup guide could not be produced.'"
+      :title="section.reason || t('setup.failed')"
       show-icon
       :closable="false"
     />
     <p v-else-if="section.status !== 'ready'" class="unavailable">
-      {{ section.reason || section.status }}
+      {{ section.reason || t(`section.status.${section.status}`) }}
     </p>
 
     <template v-if="section.status === 'ready' && data">
       <p class="summary">
-        The steps are read from what the repository declares
-        ({{ data.ecosystem === 'python' ? 'installed with' : 'package manager' }} <code>{{ data.packageManager }}</code><template v-if="data.nodeRequirement">,
-        Node.js <code>{{ data.nodeRequirement }}</code></template><template v-if="data.pythonRequirement">,
-        Python <code>{{ data.pythonRequirement }}</code></template>).
-        Each step shows where it was read.
+        {{ t('setup.summary') }}{{ zh ? '（' : ' (' }}{{ t(`setup.manager.${data.ecosystem === 'python' ? 'python' : 'node'}`) }}
+        <code>{{ data.packageManager }}</code><template v-if="data.nodeRequirement">{{ zh ? '，' : ',' }}
+        Node.js <code>{{ data.nodeRequirement }}</code></template><template v-if="data.pythonRequirement">{{ zh ? '，' : ',' }}
+        Python <code>{{ data.pythonRequirement }}</code></template>{{ zh ? '）。' : ').' }}
+        {{ t('setup.summaryEnd') }}
       </p>
 
       <ol class="steps">
@@ -25,7 +25,7 @@
           <div class="step-head">
             <span class="number">{{ index + 1 }}</span>
             <span class="title">{{ step.title }}</span>
-            <el-button size="small" text type="primary" class="why" @click="select(step)">Where this comes from</el-button>
+            <el-button size="small" text type="primary" class="why" @click="select(step)">{{ t('setup.why') }}</el-button>
           </div>
           <pre class="command"><code>{{ step.command }}</code></pre>
 
@@ -39,6 +39,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { lang, t } from './i18n.js';
 
 /**
  * The setup guide: the steps a repository declares, each with the command
@@ -52,6 +53,7 @@ const emit = defineEmits(['select']);
 
 const section = computed(() => props.report.sections.setup);
 const data = computed(() => section.value.data ?? null);
+const zh = computed(() => lang.value === 'zh');
 
 function select(step) {
   emit('select', { kind: 'node', claimId: step.claimId, title: step.title });

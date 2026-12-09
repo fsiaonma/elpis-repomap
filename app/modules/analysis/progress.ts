@@ -9,7 +9,7 @@ import { Injectable } from '@nestjs/common';
  * - `delta`: something happened inside the running stage;
  * - `done`: the analysis ended.
  */
-export const STAGE_KEYS = ['fetch', 'static', 'architecture', 'flows', 'assemble'] as const;
+export const STAGE_KEYS = ['fetch', 'static', 'architecture', 'flows', 'translate', 'assemble'] as const;
 export type StageKey = (typeof STAGE_KEYS)[number];
 
 /**

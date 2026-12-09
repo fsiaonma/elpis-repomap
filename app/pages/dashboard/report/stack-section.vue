@@ -9,16 +9,20 @@
         <div class="bar">
           <div class="fill" :style="{ width: `${Math.round(lang.share * 100)}%` }"></div>
         </div>
-        <div class="lang-meta">{{ lang.files }} files · {{ lang.lines }} lines</div>
+        <div class="lang-meta">{{ t('stack.languageMeta', { files: lang.files, lines: lang.lines }) }}</div>
       </div>
     </div>
 
-    <el-table :data="items" size="small" class="items" empty-text="No stack items">
-      <el-table-column prop="name" label="Technology" min-width="140" />
-      <el-table-column prop="category" label="Category" width="140" />
-      <el-table-column prop="version" label="Version" width="120" />
-      <el-table-column prop="scope" label="Scope" width="110" />
-      <el-table-column label="Evidence" min-width="220">
+    <el-table :data="items" size="small" class="items" :empty-text="t('stack.empty')">
+      <el-table-column prop="name" :label="t('stack.column.name')" min-width="140" />
+      <el-table-column :label="t('stack.column.category')" width="140">
+        <template #default="{ row }">{{ tOr(`stack.category.${row.category}`, row.category) }}</template>
+      </el-table-column>
+      <el-table-column prop="version" :label="t('stack.column.version')" width="120" />
+      <el-table-column :label="t('stack.column.scope')" width="110">
+        <template #default="{ row }">{{ tOr(`stack.scope.${row.scope}`, row.scope) }}</template>
+      </el-table-column>
+      <el-table-column :label="t('stack.column.evidence')" min-width="220">
         <template #default="{ row }">
           <span class="claim">{{ claims.get(row.claimId)?.text || row.claimId }}</span>
         </template>
@@ -29,6 +33,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { t, tOr } from './i18n.js';
 
 const props = defineProps({
   data: { type: Object, required: true },

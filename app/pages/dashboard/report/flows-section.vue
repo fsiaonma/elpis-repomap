@@ -3,32 +3,30 @@
     <el-alert
       v-if="section.status === 'failed'"
       type="warning"
-      :title="section.reason || 'The model run did not produce a flow.'"
+      :title="section.reason || t('flows.failed')"
       show-icon
       :closable="false"
     />
     <p v-else-if="section.status === 'pending'" class="unavailable" data-pending>
-      A model is writing this part. It appears here when it is ready.
+      {{ t('section.pending') }}
     </p>
     <p v-else-if="section.status !== 'ready'" class="unavailable">
-      {{ section.reason || section.status }}
+      {{ section.reason || t(`section.status.${section.status}`) }}
     </p>
 
     <template v-if="data">
       <template v-if="section.status === 'ready'">
         <p class="summary">
-          <strong>{{ flows.length }}</strong> {{ flows.length === 1 ? 'flow' : 'flows' }}, each followed through the
-          code from its entry point. A model read the code and wrote the steps; a program checked every citation
-          ({{ data.submissions.accepted }} accepted<template v-if="data.submissions.corrected">,
-          {{ data.submissions.corrected }} of them after a correction</template>).
-          Nothing here was run: a flow says what the code would do, step by step.
+          <strong>{{ flows.length }}</strong> {{ t('flows.count', { count: flows.length }) }}{{ t('flows.summary') }}
+          {{ t('model.checked', data.submissions) }}{{ lang === 'zh' ? '。' : '.' }}
+          {{ t('flows.notRun') }}
         </p>
 
         <el-alert v-if="endNote" type="info" :title="endNote" show-icon :closable="false" class="note" />
         <el-alert
           v-if="data.incomplete > 0"
           type="info"
-          :title="`${data.incomplete} more ${data.incomplete === 1 ? 'flow was' : 'flows were'} submitted but ${data.incomplete === 1 ? 'is' : 'are'} not shown: the first step, or all but one step, did not pass the check.`"
+          :title="t('flows.incomplete', { count: data.incomplete })"
           show-icon
           :closable="false"
           class="note"
@@ -37,16 +35,16 @@
         <article v-for="flow in flows" :key="flow.id" class="flow" :data-flow="flow.id">
           <header class="flow-head">
             <h3>{{ flow.title }}</h3>
-            <span class="count">{{ flow.steps }} steps</span>
+            <span class="count">{{ t('flows.steps', { count: flow.steps }) }}</span>
             <el-button size="small" text type="primary" class="entry" @click="selectFlow(flow)">
-              Where it starts
+              {{ t('flows.entry') }}
             </el-button>
           </header>
           <p v-if="flow.text" class="flow-text">{{ flow.text }}</p>
           <el-alert
             v-if="flow.gaps > 0"
             type="info"
-            :title="`${flow.gaps === 1 ? 'A step' : `${flow.gaps} steps`} in between did not pass the check and ${flow.gaps === 1 ? 'is' : 'are'} left out. No arrow is drawn across the gap.`"
+            :title="t('flows.gaps', { count: flow.gaps })"
             show-icon
             :closable="false"
             class="note"
@@ -72,6 +70,7 @@
 import { computed } from 'vue';
 import AgentRunFooter from './agent-run-footer.vue';
 import ArchGraph from './arch-graph.vue';
+import { lang, t } from './i18n.js';
 
 /**
  * The core flows: one diagram per flow, a box per step, in order. Every
@@ -97,10 +96,9 @@ const flows = computed(() => {
 
 const endNote = computed(() => {
   const ended = data.value?.run?.ended;
-  if (ended === 'timeout') return 'The model run was stopped at the time limit. What it had submitted by then is shown.';
-  if (ended === 'max-iterations') return 'The model used up its steps. What it had submitted by then is shown.';
-  if (ended === 'error') return `The model run failed part-way${data.value.run.error ? ` (${data.value.run.error})` : ''}. What it had submitted by then is shown.`;
-  return '';
+  return ['timeout', 'max-iterations', 'error'].includes(ended)
+    ? t(`model.ended.${ended}`, { error: data.value.run.error })
+    : '';
 });
 
 /** Tall enough for the steps to be read without zooming, up to a limit. */

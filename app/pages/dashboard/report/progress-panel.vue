@@ -10,7 +10,7 @@
         class="stop"
         :loading="stopping"
         @click="$emit('stop')"
-      >{{ stopping ? 'Stopping…' : 'Stop' }}</el-button>
+      >{{ t(stopping ? 'progress.stopping' : 'progress.stop') }}</el-button>
     </div>
 
     <ol class="stages">
@@ -20,13 +20,12 @@
         <span class="state">{{ stateLabel(stage.state) }}</span>
         <span class="time" v-if="stage.duration">{{ stage.duration }}</span>
         <p v-if="stage.state === 'running' && activityFor(stage.key)" class="activity">
-          {{ activityFor(stage.key).modelCalls }} model {{ activityFor(stage.key).modelCalls === 1 ? 'call' : 'calls' }} ·
-          {{ activityFor(stage.key).skillCalls }} {{ activityFor(stage.key).skillCalls === 1 ? 'read' : 'reads' }}
+          {{ t('progress.activity', activityFor(stage.key)) }}
           <template v-if="activityFor(stage.key).action">
-            · now: <code>{{ activityFor(stage.key).action }}</code>
+            {{ t('progress.now') }} <code>{{ activityFor(stage.key).action }}</code>
           </template>
         </p>
-        <p v-else-if="stage.detail && stage.state !== 'done'" class="detail">{{ stage.detail }}</p>
+        <p v-else-if="detailOf(stage) && stage.state !== 'done'" class="detail">{{ detailOf(stage) }}</p>
       </li>
     </ol>
   </div>
@@ -34,6 +33,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { errorText, formatDuration, t } from './i18n.js';
 
 /**
  * The stages of an analysis and how far each one got. Shown while the
@@ -47,17 +47,31 @@ const props = defineProps({
   /** What the model run of the running stage has done so far. */
   activity: { type: Object, default: null },
   stopping: { type: Boolean, default: false },
+  /** The report so far, with its texts in the language of the page. Null until the first parts exist. */
+  report: { type: Object, default: null },
+  /** Why the analysis failed, when it did: `{ code, message }`. */
+  error: { type: Object, default: null },
 });
 
 defineEmits(['stop']);
 
-const LABELS = {
-  fetch: 'Fetch the repository',
-  static: 'Read the code: stack, structure, dependencies, setup guide',
-  architecture: 'Architecture, written by a model',
-  flows: 'Core flows, written by a model',
-  assemble: 'Write the report',
-};
+/**
+ * What a stage says about how it ended. The server writes it in the
+ * language of the report; where the page knows the same thing in the
+ * language it is shown in, it says it in that one.
+ */
+function detailOf(stage) {
+  if (stage.key === 'architecture' || stage.key === 'flows') {
+    return props.report?.sections?.[stage.key]?.reason || stage.detail || '';
+  }
+  if (stage.key === 'translate') {
+    return stage.state === 'failed' ? t('progress.translate.partial') : '';
+  }
+  if (stage.state === 'failed' && props.error) {
+    return errorText(props.error);
+  }
+  return stage.detail || '';
+}
 
 // Ticks once a second so that the running stage shows how long it has taken.
 const now = ref(Date.now());
@@ -69,11 +83,6 @@ onMounted(() => {
 });
 onBeforeUnmount(() => clearInterval(ticker));
 
-function formatDuration(ms) {
-  const seconds = Math.max(0, Math.round(ms / 1000));
-  return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
-}
-
 const rows = computed(() =>
   props.stages.map((stage) => {
     let duration = '';
@@ -83,17 +92,17 @@ const rows = computed(() =>
         duration = formatDuration(end - Date.parse(stage.startedAt));
       }
     }
-    return { ...stage, label: LABELS[stage.key] ?? stage.key, duration };
+    return { ...stage, label: t(`progress.stage.${stage.key}`), duration };
   }),
 );
 
 const title = computed(() => {
   if (props.status === 'running') {
     const done = props.stages.filter((stage) => !['pending', 'running'].includes(stage.state)).length;
-    return `Analysing: stage ${Math.min(done + 1, props.stages.length)} of ${props.stages.length}`;
+    return t('progress.title', { current: Math.min(done + 1, props.stages.length), total: props.stages.length });
   }
-  if (props.status === 'cancelled') return 'Stopped. The parts that were ready are shown below.';
-  return 'The analysis did not finish.';
+  if (props.status === 'cancelled') return t('progress.cancelled');
+  return t('progress.unfinished');
 });
 
 function activityFor(key) {
@@ -110,12 +119,7 @@ function mark(state) {
 }
 
 function stateLabel(state) {
-  if (state === 'done') return 'Done';
-  if (state === 'running') return 'Running';
-  if (state === 'failed') return 'Failed';
-  if (state === 'skipped') return 'Skipped';
-  if (state === 'stopped') return 'Stopped';
-  return 'Waiting';
+  return t(`progress.state.${['done', 'running', 'failed', 'skipped', 'stopped'].includes(state) ? state : 'pending'}`);
 }
 </script>
 

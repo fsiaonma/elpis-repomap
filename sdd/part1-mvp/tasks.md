@@ -35,6 +35,7 @@
 | **T12** Eval | ① 评测用例覆盖 spec 禁止项 1、2、3、9；② `npm run eval` 全部通过；③ 报告输出每个样例仓库的结论总数、被拒绝数量、模型用量 |
 | **T13** 静态导出 · 画廊 | ① 导出的目录在没有后端的情况下可打开，证据面板可用；② 至少 5 个知名开源仓库的报告进入 `docs/gallery/`，全部由产品实际生成、未经手工修改；③ 画廊索引页可访问 |
 | **T14** 发布 | ① 英文 README 与中文 README 就位，含演示动图和三条启动命令；② 含 E1–E8 的 elpis 新版本已发布到 npm，本仓库依赖该版本；③ 在全新目录按 README 操作可完成一次完整分析；④ spec §11 验收表逐条通过 |
+| **T15** 报告内切换语言 | ① 「新建分析」只需要填地址；② 报告页可在 English / 中文 之间切换，切换不需要重新分析；③ 切到中文后，页面上的标题、说明、表头、按钮以及报告的文字都是中文，保持原样的只有代码、路径、命令、id 和技术名词；④ 代码写的文字不经过模型；模型写的文字的译文经过检查，丢了代码的译文不采用；⑤ 翻译失败不影响报告本身，页面写明有几条没有译文；⑥ 旧报告仍能打开 |
 
 ---
 
@@ -56,6 +57,7 @@
 | T12 | 完成 | ① 用例覆盖禁止项 1（claims-hold、nothing-unbacked、altered-claims-refused、agents-submitted）、2（setup-not-from-model、setup-commands-fixed、setup-commands-exact）、3（only-git-started、nothing-executed）、9（no-secret-files-in-snapshot、secrets-nowhere）；② `npm run eval` 12 条全过、0 跳过；③ 报告写出每个样例的结论数、被拒数、模型用量（js-app 70/0/105940、python-app 61/0/88119、no-code 8/0/24414、hostile 38/0/62456）。`fixtures/hostile` 带诱饵 README、会留标记的脚本、评测时植入的密钥文件和 git filter。`npm test` 195 条全过。做法见 plan「T12 结论」 |
 | T13 | 完成（③ 仅本机验证） | ① `npm run export -- <id>` 导出的目录放到一个只发静态文件的服务的子路径下打开：六个板块、点边看证据、GitHub 上带 commit 的链接、回放页都可用，页面没有发出 `/api` 请求，也没有失败的请求；② `docs/gallery/` 有 5 份：fsiaonma/elpis、fastapi/fastapi、vuejs/core、nestjs/nest、facebook/react，都是经接口实际分析后用 `--gallery` 导出，`report.json` 与 `data/analyses/<id>/report.json` 逐字节一致，索引页列出各自的 SHA-256；fastapi 有 1 条结论被拒，其余为 0；③ 索引页在本机静态服务上可访问，五份报告都从它点得进去；**GitHub Pages 未开通，外网地址没有验证**，等所有者合并到 `main` 后开通（已放好 `docs/.nojekyll` 和 `docs/index.html`）。nest、react 的依赖图原先要 200 秒以上才画出来，改为按目录画之后五份都在 0.5 秒内。五次分析合计约 593 万 token，超出开工前的估计。`npm test` 202 条全过。做法与限制见 plan「T13 结论」 |
 | T14 | 进行中：① 完成，②③ 等所有者发布 elpis，④ 14 条里 12 条通过、1 条未通过、1 条仅本机 | ① `README.md`、`README.zh-CN.md` 就位，含 `docs/assets/demo.gif` 和三条命令；② **未完成**：npm 上的 `@fsiaonma/elpis` 仍是 2.0.0，不含 E1–E8；③ **未完成**：全新目录里照 README 操作，`npm start` 在编译时失败，原因就是 ②。用 `npm pack` 打出的 elpis `feature/roadmap` 代替之后演练通过：不配 key 时本地路径和 GitHub 地址各分析一次，配 key（`qwen4-max`）后六个板块全部就绪；④ 逐条结果见 plan「T14 结论」，§1 未通过（同 ②），画廊只在本机验证。另：当时的默认模型 `qwen-plus` 试了一次，业务流程没有产出，默认值已按所有者的决定改为 `qwen4-max`；补上了复制 Mermaid；修正了模型以空回答结束时报告里的原因说明。`npm test` 203 条全过 |
+| T15 | 完成 | ① 「新建分析」表单只有地址一项，经接口只传 `input` 实际分析一次；② 报告页右上角 English / 中文 切换，不重新分析，回放页和导出的静态页同样可切；③ `fixtures/js-app` 真实模型跑一次，在无界面 Chrome 里切到中文：标题、说明、表头、按钮、进度、图上的方框和连线、流程标题、证据面板、启动指南、回放页都是中文，代码、路径、命令保持原样；④ 39 条静态结论的中文由代码生成，32 条推断结论由 `translator` 译出并全部通过检查（11,653 token、34 秒），丢了代码或没有翻译的译文被拒有测试；⑤ 翻译失败时分析仍为 `done`、未译条数写进报告，有测试；⑥ 旧报告（vuejs/core）可打开，页面文字随语言切换，内容保持英文并有说明。`npm test` 215 条全过，`npm run eval` 12 条全过。**未做**：画廊五份报告没有译文；分析列表页和新建抽屉是 elpis 的 schema 页面，不随切换改变 |
 
 ---
 
@@ -67,6 +69,7 @@ T1 → T2 → T3 → T4 → T5
 T6 ─────────────┴→ T7 → T8
                    T7 → T9
               T8, T9 → T10 → T11 → T12 → T13 → T14
+                                              T13 → T15
 ```
 
 - **T6 只依赖 elpis 自身**，可以与 T1–T5 并行；但 T7 开始前必须完成。

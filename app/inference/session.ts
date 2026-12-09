@@ -4,6 +4,7 @@ import type { SnapshotReader } from '../repo/snapshot-reader';
 import type { StaticFacts } from './facts';
 import { buildDirectoryIndex, DEFAULT_READING_LIMITS, DirectoryIndex, ReadingLimits } from './reading';
 import { SubmissionLimits, Submissions, SubmittedKind } from './submissions';
+import type { TranslationJob } from './translations';
 
 /**
  * What the skills need to know about the analysis they are called for.
@@ -38,6 +39,8 @@ export class AnalysisSession {
   readonly facts: StaticFacts;
   readonly index: DirectoryIndex;
   readonly reading: ReadingLimits;
+  /** Set while the translator runs: what it was given and what it has submitted. */
+  translation?: TranslationJob;
   private readonly byAgent = new Map<string, Submissions>();
 
   constructor(private readonly init: SessionInit) {

@@ -46,18 +46,6 @@ const formSchema = {
         required: true,
       },
     },
-    language: {
-      type: 'string',
-      label: 'Report language',
-      createFormOption: {
-        comType: 'select',
-        default: 'en',
-        enumList: [
-          { label: 'English', value: 'en' },
-          { label: '中文', value: 'zh' },
-        ],
-      },
-    },
   },
 };
 
@@ -83,10 +71,8 @@ async function save() {
   const res = await $curl({
     method: 'post',
     url: api.value,
-    data: {
-      input: values.input,
-      language: values.language === 'zh' ? 'zh' : 'en',
-    },
+    // The address is all an analysis needs. The language is picked on the report, where both are available.
+    data: { input: values.input },
   });
   loading.value = false;
 

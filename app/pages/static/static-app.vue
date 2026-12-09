@@ -4,9 +4,9 @@
       <header class="static-bar">
         <a class="brand" href="https://github.com/fsiaonma/elpis-repomap" target="_blank" rel="noopener noreferrer">elpis-repomap</a>
         <span class="note">
-          A saved report: produced by the tool and not edited afterwards. Every arrow and every step cites the code it rests on.
+          {{ t('static.note') }}
         </span>
-        <a v-if="indexUrl" class="more" :href="indexUrl">All reports</a>
+        <a v-if="indexUrl" class="more" :href="indexUrl">{{ t('static.all') }}</a>
       </header>
       <router-view />
     </div>
@@ -16,6 +16,7 @@
 <script setup>
 import { elementLocale } from '$elpisCommon/i18n.js';
 import { staticInfo } from '../dashboard/report/data-source.js';
+import { t } from '../dashboard/report/i18n.js';
 
 const indexUrl = staticInfo?.indexUrl || '';
 </script>

@@ -2,21 +2,23 @@
   <div class="report-page" v-loading="loading">
     <header class="page-header" v-if="meta">
       <div>
-        <el-button v-if="!isStatic" text @click="goBack">← Analyses</el-button>
+        <el-button v-if="!isStatic" text @click="goBack">{{ t('report.back') }}</el-button>
         <h1>{{ meta.repoName }}</h1>
         <p class="meta-line">
-          <span>{{ meta.source }}</span>
+          <span>{{ tOr(`report.source.${meta.source}`, meta.source) }}</span>
           <span v-if="meta.commit">· {{ shortCommit }}</span>
-          <span v-if="meta.language">· {{ meta.language }}</span>
         </p>
       </div>
-      <el-tag :type="statusType" class="status-tag" :data-status="meta.status">{{ statusText }}</el-tag>
+      <div class="header-side">
+        <lang-switch />
+        <el-tag :type="statusType" class="status-tag" :data-status="meta.status">{{ statusText }}</el-tag>
+      </div>
     </header>
 
     <el-alert
       v-if="meta?.status === 'failed'"
       type="error"
-      :title="meta.error?.message || 'Analysis failed'"
+      :title="errorText(meta.error)"
       show-icon
       :closable="false"
       class="banner"
@@ -24,6 +26,8 @@
 
     <progress-panel
       v-if="meta && meta.status !== 'done' && stages.length > 0"
+      :report="report"
+      :error="meta.status === 'failed' ? meta.error : null"
       :status="meta.status"
       :stages="stages"
       :activity="activity"
@@ -33,7 +37,7 @@
     <el-alert
       v-else-if="meta?.status === 'running'"
       type="info"
-      title="Running… This page refreshes automatically."
+      :title="t('report.running')"
       show-icon
       :closable="false"
       class="banner"
@@ -41,54 +45,62 @@
 
     <template v-if="report">
       <p class="legend">
-        <span class="source-tag" data-source="static">static</span>
-        {{ report.stats.claims.static }} read from the code by a program
-        <span class="source-tag" data-source="inferred">inferred</span>
-        {{ report.stats.claims.inferred }} concluded by a model, each citing code that a program checked
+        <span class="source-tag" data-source="static">{{ t('source.static') }}</span>
+        {{ t('report.legend.static', { count: report.stats.claims.static }) }}
+        <span class="source-tag" data-source="inferred">{{ t('source.inferred') }}</span>
+        {{ t('report.legend.inferred', { count: report.stats.claims.inferred }) }}
         <template v-if="report.stats.claims.verified > 0">
-          <span class="source-tag" data-source="verified">verified</span>
-          {{ report.stats.claims.verified }} confirmed by running
+          <span class="source-tag" data-source="verified">{{ t('source.verified') }}</span>
+          {{ t('report.legend.verified', { count: report.stats.claims.verified }) }}
         </template>
         <span v-if="report.stats.rejected > 0" class="legend-rejected">
-          · {{ report.stats.rejected }} rejected, not shown as fact
+          {{ t('report.legend.rejected', { count: report.stats.rejected }) }}
         </span>
+      </p>
+      <p v-if="textState.single" class="language-note" data-language-note="single">
+        {{ t('report.single', { language: t(`language.${textState.single}`) }) }}
+      </p>
+      <p v-else-if="textState.untranslated > 0" class="language-note" data-language-note="untranslated">
+        {{ t('report.untranslated', { count: textState.untranslated }) }}
       </p>
       <div class="body">
         <main class="sections">
           <section class="section">
-            <h2>Technology stack</h2>
+            <h2>{{ t('section.stack') }}</h2>
             <p v-if="report.sections.stack.status !== 'ready'" class="unavailable">
-              {{ report.sections.stack.reason || report.sections.stack.status }}
+              {{ report.sections.stack.reason || t(`section.status.${report.sections.stack.status}`) }}
             </p>
             <stack-section v-else :data="report.sections.stack.data" :claims="claimsById" />
           </section>
 
           <section class="section">
-            <h2>Directory structure</h2>
+            <h2>{{ t('section.structure') }}</h2>
             <p v-if="report.sections.structure.status !== 'ready'" class="unavailable">
-              {{ report.sections.structure.reason || report.sections.structure.status }}
+              {{ report.sections.structure.reason || t(`section.status.${report.sections.structure.status}`) }}
             </p>
             <structure-section v-else :data="report.sections.structure.data" />
           </section>
 
           <section class="section">
             <h2>
-              System architecture
-              <span v-if="report.sections.architecture.status === 'ready'" class="source-tag" data-source="inferred">inferred</span>
+              {{ t('section.architecture') }}
+              <span v-if="report.sections.architecture.status === 'ready'" class="source-tag" data-source="inferred">{{ t('source.inferred') }}</span>
             </h2>
             <architecture-section ref="architectureRef" :report="report" @select="onSelect" />
           </section>
 
           <section class="section">
-            <h2>Module dependencies</h2>
+            <h2>{{ t('section.dependencies') }}</h2>
             <p v-if="report.sections.dependencies.status !== 'ready'" class="unavailable">
-              {{ report.sections.dependencies.reason || report.sections.dependencies.status }}
+              {{ report.sections.dependencies.reason || t(`section.status.${report.sections.dependencies.status}`) }}
             </p>
             <template v-else>
               <p class="summary" v-if="report.sections.dependencies.data">
-                {{ report.sections.dependencies.data.files }} files ·
-                {{ report.sections.dependencies.data.imports?.internal ?? 0 }} internal imports ·
-                {{ report.sections.dependencies.data.imports?.external ?? 0 }} external
+                {{ t('deps.summary', {
+                  files: report.sections.dependencies.data.files,
+                  internal: report.sections.dependencies.data.imports?.internal ?? 0,
+                  external: report.sections.dependencies.data.imports?.external ?? 0,
+                }) }}
               </p>
               <dep-graph
                 v-if="dependencyGraph"
@@ -100,19 +112,42 @@
 
           <section class="section">
             <h2>
-              Core business flows
-              <span v-if="report.sections.flows.status === 'ready'" class="source-tag" data-source="inferred">inferred</span>
+              {{ t('section.flows') }}
+              <span v-if="report.sections.flows.status === 'ready'" class="source-tag" data-source="inferred">{{ t('source.inferred') }}</span>
             </h2>
             <flows-section ref="flowsRef" :report="report" @select="onSelect" />
           </section>
 
           <section class="section">
             <h2>
-              Setup guide
-              <span v-if="report.sections.setup.status === 'ready'" class="source-tag" data-source="static">static</span>
+              {{ t('section.setup') }}
+              <span v-if="report.sections.setup.status === 'ready'" class="source-tag" data-source="static">{{ t('source.static') }}</span>
             </h2>
             <setup-section :report="report" @select="onSelect" />
           </section>
+
+          <footer v-for="item in translationRuns" :key="item.language" class="translation-run" :data-translation="item.language">
+            <p>
+              <template v-if="item.run.model">
+                {{ t('translation.by', { language: t(`language.${item.language}`) }) }} <code>{{ item.run.model }}</code>
+              </template>
+              <template v-else>{{ t('translation.byUnknown', { language: t(`language.${item.language}`) }) }}</template>
+              <span>{{ t('run.modelCalls', { count: item.run.modelCalls }) }}</span>
+              <span v-if="item.run.usage">{{ t('run.tokens', {
+                total: formatNumber(item.run.usage.totalTokens),
+                input: formatNumber(item.run.usage.inputTokens),
+                output: formatNumber(item.run.usage.outputTokens),
+              }) }}</span>
+              <span>· {{ formatDuration(item.run.durationMs) }}</span>
+              <router-link v-if="item.run.runId" class="trace-link" :to="traceLink(item.run.runId)">{{ t('run.replay') }}</router-link>
+            </p>
+            <p>
+              <template v-if="item.run.endpoint">
+                {{ t('translation.sentTo') }} <code>{{ item.run.endpoint }}</code>{{ lang === 'zh' ? '。' : '.' }}
+              </template>
+              {{ t('translation.code', { language: t(`language.${item.language}`) }) }}
+            </p>
+          </footer>
         </main>
 
         <evidence-panel
@@ -126,7 +161,7 @@
 
     <el-empty
       v-else-if="!loading && meta?.status === 'done'"
-      description="Report is missing."
+      :description="t('report.missing')"
     />
   </div>
 </template>
@@ -140,6 +175,8 @@ import ArchitectureSection from './architecture-section.vue';
 import DepGraph from './dep-graph.vue';
 import EvidencePanel from './evidence-panel.vue';
 import FlowsSection from './flows-section.vue';
+import { errorText, formatDuration, formatNumber, lang, localize, t, tOr, translationState } from './i18n.js';
+import LangSwitch from './lang-switch.vue';
 import ProgressPanel from './progress-panel.vue';
 import { watchProgress } from './progress-stream.js';
 import SetupSection from './setup-section.vue';
@@ -151,7 +188,10 @@ const router = useRouter();
 
 const loading = ref(false);
 const meta = ref(null);
-const report = ref(null);
+// As the server wrote it, and as it is shown: with its texts in the language picked on the page.
+const rawReport = ref(null);
+const report = computed(() => localize(rawReport.value, lang.value));
+const textState = computed(() => translationState(rawReport.value, lang.value));
 const selection = ref(null);
 let timer = null;
 
@@ -174,7 +214,12 @@ const statusType = computed(() => {
   if (meta.value?.status === 'cancelled') return 'warning';
   return 'info';
 });
-const statusText = computed(() => (meta.value?.status === 'cancelled' ? 'stopped' : meta.value?.status));
+const statusText = computed(() => (meta.value?.status ? t(`report.status.${meta.value.status}`) : ''));
+
+// What is selected carries words of the language it was picked in.
+watch(lang, () => {
+  selection.value = null;
+});
 
 const claimsById = computed(() => {
   const map = new Map();
@@ -189,6 +234,21 @@ const dependencyGraph = computed(() => {
   if (!id) return report.value?.graphs?.[0] ?? null;
   return report.value?.graphs?.find((graph) => graph.id === id) ?? null;
 });
+
+// The model runs that wrote the second language of this report. Shown whatever language the page is in:
+// it is part of what the analysis sent out and what it cost.
+const translationRuns = computed(() =>
+  Object.entries(rawReport.value?.translations ?? {})
+    .filter(([, translation]) => translation?.run)
+    .map(([language, translation]) => ({ language, run: translation.run })),
+);
+
+function traceLink(runId) {
+  return {
+    path: '/view/dashboard/trace',
+    query: { proj_key: route.query.proj_key, runId, analysis: rawReport.value?.id },
+  };
+}
 
 function goBack() {
   router.push({
@@ -216,7 +276,7 @@ async function load() {
     return;
   }
   meta.value = res.data.meta;
-  report.value = res.data.report;
+  rawReport.value = res.data.report;
 }
 
 /** Asks now and then. Only used when the progress stream is not available. */
@@ -251,7 +311,7 @@ function watchRun() {
       }
       if (name === 'step') {
         const next = liveStages.value.filter((stage) => stage.key !== data.key);
-        const order = ['fetch', 'static', 'architecture', 'flows', 'assemble'];
+        const order = ['fetch', 'static', 'architecture', 'flows', 'translate', 'assemble'];
         next.push(data);
         next.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
         liveStages.value = next;
@@ -259,7 +319,7 @@ function watchRun() {
           activity.value = null;
         }
         // A part of the report became ready (or failed): show it without waiting for the rest.
-        if (['static', 'architecture', 'flows'].includes(data.key) && ['done', 'failed'].includes(data.state)) {
+        if (['static', 'architecture', 'flows', 'translate'].includes(data.key) && ['done', 'failed'].includes(data.state)) {
           await load();
         }
       } else if (name === 'delta') {
@@ -298,7 +358,7 @@ watch(
   async () => {
     unwatch();
     meta.value = null;
-    report.value = null;
+    rawReport.value = null;
     selection.value = null;
     liveStages.value = [];
     activity.value = null;
@@ -367,6 +427,46 @@ h1 {
 
 .legend-rejected {
   color: #b91c1c;
+}
+
+.header-side {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.translation-run {
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--el-border-color-lighter);
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+
+  p {
+    margin: 0 0 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .trace-link {
+    margin-left: 6px;
+    color: var(--el-color-primary);
+    text-decoration: none;
+  }
+}
+
+.language-note {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--el-border-color);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--el-text-color-secondary);
 }
 
 .source-tag {
