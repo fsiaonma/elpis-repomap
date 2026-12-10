@@ -33,8 +33,9 @@
           </marker>
         </defs>
         <g data-world :transform="`translate(${view.x} ${view.y}) scale(${view.k})`">
-          <!-- The floor: one strip under each row. -->
-          <polygon v-for="(strip, index) in scene.strips" :key="`strip-${index}`" :points="strip" fill="#94a3b8" fill-opacity="0.045" stroke="#94a3b8" stroke-opacity="0.13" stroke-width="1" />
+          <!-- The floor, and on it a strip under each row. -->
+          <polygon v-if="scene.floor" :points="scene.floor" fill="#94a3b8" fill-opacity="0.03" stroke="#94a3b8" stroke-opacity="0.12" stroke-width="1" />
+          <polygon v-for="(strip, index) in scene.strips" :key="`strip-${index}`" :points="strip" fill="#94a3b8" fill-opacity="0.04" />
 
           <polygon
             v-for="block in scene.blocks"
@@ -44,6 +45,31 @@
             :fill-opacity="isLitBlock(block.id) ? (isHot(block.id) ? 0.5 : 0.2) : 0.04"
             :filter="`url(#${uid}-glow)`"
           />
+
+          <!-- The relations, on the floor between the blocks. Drawn before the blocks: what stands in front is drawn over them. -->
+          <g
+            v-for="link in scene.links"
+            :key="link.id"
+            class="link"
+            :data-link="link.id"
+            :opacity="linkOpacity(link)"
+            @mouseenter="hoverLink = link.id"
+            @mouseleave="hoverLink = null"
+            @click.stop="clickLink(link)"
+          >
+            <path
+              :d="link.path"
+              fill="none"
+              :class="{ flowing: animate }"
+              :stroke="isLitLink(link) && focused ? LIT : AMBER"
+              :stroke-width="isLitLink(link) && focused ? 2.6 : 1.8"
+              stroke-dasharray="7 5"
+              stroke-linecap="round"
+              :marker-end="`url(#${uid}-arrow${isLitLink(link) && focused ? '-lit' : ''})`"
+            />
+            <!-- A wider line that is not seen, to make the thin one easy to hit. -->
+            <path :d="link.path" fill="none" stroke="#000" stroke-opacity="0" stroke-width="16" data-hit />
+          </g>
 
           <!-- The components, the furthest first. -->
           <g
@@ -66,32 +92,7 @@
             <polygon :points="block.top" :fill="isHot(block.id) ? AMBER : '#1b2740'" :stroke="isHot(block.id) ? LIT : AMBER" stroke-width="1.5" stroke-dasharray="6 4" stroke-linejoin="round" />
           </g>
 
-          <!-- The relations, at the height of the tops. -->
-          <g
-            v-for="link in scene.links"
-            :key="link.id"
-            class="link"
-            :data-link="link.id"
-            :opacity="linkOpacity(link)"
-            @mouseenter="hoverLink = link.id"
-            @mouseleave="hoverLink = null"
-            @click.stop="clickLink(link)"
-          >
-            <path
-              :d="link.path"
-              fill="none"
-              :class="{ flowing: animate }"
-              :stroke="isLitLink(link) && focused ? LIT : AMBER"
-              :stroke-width="isLitLink(link) && focused ? 2.4 : 1.6"
-              stroke-dasharray="7 5"
-              stroke-linecap="round"
-              :marker-end="`url(#${uid}-arrow${isLitLink(link) && focused ? '-lit' : ''})`"
-            />
-            <!-- A wider line that is not seen, to make the thin one easy to hit. -->
-            <path :d="link.path" fill="none" stroke="#000" stroke-opacity="0" stroke-width="16" data-hit />
-          </g>
-
-          <!-- The names, upright, over the lines: a line that crosses a block must not cross out its name. -->
+          <!-- The names, upright, over everything else. -->
           <text
             v-for="block in scene.blocks"
             :key="`name-${block.id}`"
@@ -219,7 +220,7 @@ function isLitLink(link) {
   return !focused.value || litLinks.value.has(link.id);
 }
 function linkOpacity(link) {
-  if (!focused.value) return 0.8;
+  if (!focused.value) return 0.9;
   return litLinks.value.has(link.id) ? 1 : 0.07;
 }
 
