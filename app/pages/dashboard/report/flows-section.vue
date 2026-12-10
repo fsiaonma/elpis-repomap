@@ -49,13 +49,12 @@
             :closable="false"
             class="note"
           />
-          <arch-iso
+          <flow-lanes
             v-if="flow.graph"
             :ref="(el) => setGraphRef(flow.id, el)"
-            mode="steps"
             :graph="flow.graph"
+            :refs="refs"
             :flow-id="flow.graphId"
-            :height="heightOf(flow)"
             @select="$emit('select', $event)"
           />
         </article>
@@ -69,12 +68,13 @@
 <script setup>
 import { computed } from 'vue';
 import AgentRunFooter from './agent-run-footer.vue';
-import ArchIso from './arch-iso.vue';
+import FlowLanes from './flow-lanes.vue';
 import { lang, t } from './i18n.js';
 
 /**
- * The core flows: one diagram per flow, a block per step, in order. Every
- * block and arrow is an `inferred` claim and opens the code behind it.
+ * The core flows: one diagram per flow, a node per step, in order, on the
+ * lane of the file the step lands in. Every
+ * node and arrow is an `inferred` claim and opens the code behind it.
  */
 const props = defineProps({
   report: { type: Object, required: true },
@@ -101,11 +101,19 @@ const endNote = computed(() => {
     : '';
 });
 
-/** Tall enough for the names on the blocks to be read without zooming: more steps stand in more rows. */
-function heightOf(flow) {
-  if (flow.steps <= 3) return 440;
-  return flow.steps <= 8 ? 540 : 620;
-}
+/**
+ * For every claim, the code it lands in: the last place it cites. A step
+ * cites first the line where the step before hands over to it, and after
+ * that, when the model added it, the code that line leads to.
+ */
+const refs = computed(() => {
+  const found = {};
+  for (const claim of props.report.claims ?? []) {
+    const last = claim.evidence?.[claim.evidence.length - 1];
+    if (last?.file) found[claim.id] = { file: last.file, line: last.startLine };
+  }
+  return found;
+});
 
 function selectFlow(flow) {
   emit('select', { kind: 'node', claimId: flow.claimId, title: flow.title });

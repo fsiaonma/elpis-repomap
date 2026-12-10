@@ -169,7 +169,7 @@ const en = {
 
   // diagrams
   'graph.hint': 'Click a box or an arrow to see the code behind it.',
-  'flow.hint': 'The steps in the order they happen: follow the numbers and the moving arrows. Click a block or an arrow to see the code behind it. Scroll to zoom, drag to move.',
+  'flow.hint': 'Each column is a file the flow passes through; the steps run from top to bottom, each on the file it lands in. Click a step or an arrow to see the code behind it, point at a file to see its steps. Scroll to zoom, drag to move.',
   'flow.play': 'Play',
   'flow.stop': 'Stop',
   'iso.hint': 'Each block is a component, each moving line a relation, in the colour of the component it starts at; what the others rest on stands nearest. Point at a block to see what its relations say, click a block or a line to see the code behind it. Scroll to zoom, drag to move.',
@@ -388,7 +388,7 @@ const zh = {
   'evidence.openFile': '打开文件',
 
   'graph.hint': '点击方框或箭头，查看它背后的代码。',
-  'flow.hint': '步骤按发生的先后排列：顺着编号和流动的箭头看。点击方块或箭头查看背后的代码。滚轮缩放，拖动平移。',
+  'flow.hint': '每一列是流程经过的一个文件；步骤从上到下，落在哪个文件就画在哪一列。点击步骤或箭头查看背后的代码，鼠标移到文件名上看它包含的步骤。滚轮缩放，拖动平移。',
   'flow.play': '播放',
   'flow.stop': '停止',
   'iso.hint': '每个方块是一个组件，每条流动的线是一条关系，颜色和它出发的组件正面那条色带相同；被依赖的组件离你最近。鼠标移到方块上可以看到它各条关系的说明，点击方块或连线查看背后的代码。滚轮缩放，拖动平移。',
