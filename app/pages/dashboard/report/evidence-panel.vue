@@ -2,7 +2,7 @@
   <aside class="evidence-panel" v-if="selection">
     <header class="panel-header">
       <div>
-        <div class="eyebrow">{{ t(selection.kind === 'edge' ? 'evidence.edgeTitle' : 'evidence.title') }}</div>
+        <div class="eyebrow">{{ t(eyebrowKey) }}</div>
         <h3>{{ selection.title }}</h3>
       </div>
       <el-button text @click="$emit('close')">{{ t('common.close') }}</el-button>
@@ -10,18 +10,18 @@
 
     <template v-if="items">
       <p v-if="picked === null" class="how">
-        {{ t('evidence.imports', { count: items.length }) }}
+        {{ t(ofFile ? 'evidence.fileImports' : 'evidence.imports', { count: items.length }) }}
       </p>
       <ul v-if="picked === null" class="import-list">
         <li v-for="(item, index) in shownItems" :key="item.claimId">
           <a href="#" @click.prevent="picked = index">{{ item.title }}</a>
         </li>
         <li v-if="items.length > shownItems.length" class="more">
-          {{ t('evidence.more', { count: items.length - shownItems.length }) }}
+          {{ t(ofFile ? 'evidence.fileMore' : 'evidence.more', { count: items.length - shownItems.length }) }}
         </li>
       </ul>
       <p v-else class="how">
-        <a href="#" @click.prevent="picked = null">{{ t('evidence.allImports', { count: items.length }) }}</a><br />
+        <a href="#" @click.prevent="picked = null">{{ t(ofFile ? 'evidence.fileAllImports' : 'evidence.allImports', { count: items.length }) }}</a><br />
         <code>{{ items[picked].title }}</code>
       </p>
     </template>
@@ -87,6 +87,12 @@ const MAX_LISTED = 200;
 
 // An edge of a large dependency graph stands for several imports: `selection.items`. One of them is picked to see its code.
 const items = computed(() => (Array.isArray(props.selection?.items) ? props.selection.items : null));
+// A file picked in the dependency map: the list is of its own imports, in and out.
+const ofFile = computed(() => props.selection?.kind === 'file');
+const eyebrowKey = computed(() => {
+  if (ofFile.value) return 'evidence.fileTitle';
+  return props.selection?.kind === 'edge' ? 'evidence.edgeTitle' : 'evidence.title';
+});
 const shownItems = computed(() => (items.value ?? []).slice(0, MAX_LISTED));
 const picked = ref(null);
 watch(

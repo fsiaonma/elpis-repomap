@@ -1,0 +1,519 @@
+<template>
+  <div ref="rootRef" class="dep-galaxy">
+    <div class="toolbar">
+      <span class="hint">{{ t('galaxy.hint') }}</span>
+      <div class="actions">
+        <el-button size="small" @click="exportPng">{{ t('galaxy.exportPng') }}</el-button>
+        <el-button size="small" @click="fit">{{ t('graph.fit') }}</el-button>
+      </div>
+    </div>
+    <div class="legend">
+      <button
+        v-for="group in groups"
+        :key="group.key"
+        type="button"
+        class="chip"
+        :class="{ active: activeGroup === group.key }"
+        :data-group="group.key"
+        @mouseenter="hoverGroup(group.key)"
+        @mouseleave="hoverGroup(null)"
+        @click="pinGroup(group.key)"
+      >
+        <span class="dot" :style="{ background: group.color }"></span>
+        <span class="name">{{ groupLabel(group) }}</span>
+        <span class="count">{{ group.files }}</span>
+      </button>
+    </div>
+    <div class="stage" :style="{ height: `${HEIGHT}px` }">
+      <p v-if="!started" class="waiting">{{ t('galaxy.waiting') }}</p>
+      <!-- The drawing library owns what is inside this element; Vue puts nothing there. -->
+      <div ref="canvasRef" class="canvas" @mouseleave="leave"></div>
+    </div>
+    <p v-if="current" class="current" data-current>
+      <code>{{ current.path }}</code>
+      <span>{{ t('galaxy.fileLinks', { count: current.degree }) }}</span>
+    </p>
+    <p v-else class="current muted">{{ t('galaxy.summary', { files: fileCount, links: linkCount, imports: importCount }) }}</p>
+  </div>
+</template>
+
+<script setup>
+import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import ForceGraph from 'force-graph';
+import { OTHER_GROUP, buildGalaxy, importsOf, neighbours } from './dep-galaxy.js';
+import { t } from './i18n.js';
+
+/**
+ * The whole dependency graph at once: a dot for every file, a line for
+ * every import between two files, coloured by directory and arranged by
+ * what imports what. Pointing at a file lights up what it is linked to;
+ * clicking it lists its imports, each with its line of code.
+ *
+ * Drawn on a canvas, because a repository can have thousands of files. The
+ * drawing starts when the part is scrolled into view and rests when it is
+ * scrolled away.
+ */
+const props = defineProps({
+  graph: { type: Object, required: true },
+});
+
+const emit = defineEmits(['select']);
+
+const HEIGHT = 640;
+const BACKGROUND = '#0b1220';
+const DIM_NODE = 'rgba(100, 116, 139, 0.18)';
+/** How strongly a line is drawn when nothing is picked: the more lines, the fainter each. */
+function linkAlpha() {
+  return galaxy.links.length > 3000 ? '38' : '59';
+}
+const DIM_LINK = 'rgba(148, 163, 184, 0.03)';
+const LIT_LINK = 'rgba(226, 232, 240, 0.85)';
+/** Names are written next to at most this many lit files. */
+const MAX_LABELS = 40;
+
+const rootRef = ref(null);
+const canvasRef = ref(null);
+const groups = shallowRef([]);
+const fileCount = ref(0);
+const linkCount = ref(0);
+const importCount = ref(0);
+const started = ref(false);
+/** The file pointed at or, when none is, the file that was clicked: `{ path, degree }`. */
+const current = ref(null);
+const activeGroup = ref(null);
+
+// Kept out of Vue's reactivity: the drawing library changes these objects on every frame.
+let galaxy = { nodes: [], links: [], groups: [], imports: 0 };
+let linked = new Map();
+let nodeById = new Map();
+let fg = null;
+let visible = false;
+let fitted = false;
+let hoverId = null;
+let selectedId = null;
+let hoveredGroup = null;
+let pinnedGroup = null;
+let observer = null;
+let resizer = null;
+
+function groupLabel(group) {
+  if (group.label === null) return t('galaxy.otherGroup');
+  if (group.label === '') return t('galaxy.rootGroup');
+  return `${group.label}/`;
+}
+
+/**
+ * What is lit. What the pointer is on comes before what was clicked: the
+ * file pointed at, else the directory pointed at in the legend, else the
+ * file that was clicked, else the directory that was clicked. A file lights
+ * up itself and what it is linked to; a directory its own files.
+ */
+function focusId() {
+  if (hoverId !== null) return hoverId;
+  return hoveredGroup === null ? selectedId : null;
+}
+
+function focusGroup() {
+  if (hoverId !== null) return null;
+  if (hoveredGroup !== null) return hoveredGroup;
+  return selectedId === null ? pinnedGroup : null;
+}
+
+function isLitNode(node) {
+  const id = focusId();
+  if (id !== null) {
+    return node.id === id || linked.get(id)?.nodes.has(node.id);
+  }
+  const group = focusGroup();
+  return group === null || node.group === group;
+}
+
+function isLitLink(link) {
+  const id = focusId();
+  return id !== null && Boolean(linked.get(id)?.links.has(link));
+}
+
+function linkColor(link) {
+  if (isLitLink(link)) return LIT_LINK;
+  if (focusId() !== null) return DIM_LINK;
+  // A line has the colour of the file that imports.
+  const tint = `${link.source.color}${linkAlpha()}`;
+  const group = focusGroup();
+  if (group !== null) {
+    return link.source.group === group && link.target.group === group ? tint : DIM_LINK;
+  }
+  return tint;
+}
+
+/**
+ * Two pulls that the layout adds to "linked files attract, all files repel":
+ * every file towards the middle of its directory's files, so that a
+ * directory shows as a cloud of one colour, and towards the middle of the
+ * picture, so that parts with no import between them do not drift apart.
+ */
+function clusterForce(together, inward) {
+  let nodes = [];
+  const force = (alpha) => {
+    const sums = new Map();
+    for (const node of nodes) {
+      let sum = sums.get(node.group);
+      if (!sum) {
+        sum = { x: 0, y: 0, n: 0 };
+        sums.set(node.group, sum);
+      }
+      sum.x += node.x;
+      sum.y += node.y;
+      sum.n += 1;
+    }
+    for (const node of nodes) {
+      const sum = sums.get(node.group);
+      node.vx += (sum.x / sum.n - node.x) * together * alpha - node.x * inward * alpha;
+      node.vy += (sum.y / sum.n - node.y) * together * alpha - node.y * inward * alpha;
+    }
+  };
+  force.initialize = (list) => {
+    nodes = list;
+  };
+  return force;
+}
+
+/** Redraw with what is lit now. The library only redraws on its own while the layout is still moving. */
+function refresh() {
+  if (!fg) return;
+  fg.nodeColor(fg.nodeColor()).linkColor(fg.linkColor()).linkWidth(fg.linkWidth()).linkDirectionalParticles(fg.linkDirectionalParticles());
+  const node = nodeById.get(focusId());
+  current.value = node ? { path: node.path, degree: node.degree } : null;
+  activeGroup.value = focusGroup();
+}
+
+/** The library only looks for the file under the pointer while the pointer is on the drawing. */
+function leave() {
+  if (hoverId !== null) {
+    hoverId = null;
+    refresh();
+  }
+}
+
+function hoverGroup(key) {
+  hoveredGroup = key;
+  refresh();
+}
+
+function pinGroup(key) {
+  pinnedGroup = pinnedGroup === key ? null : key;
+  selectedId = null;
+  refresh();
+}
+
+function select(node) {
+  selectedId = node.id;
+  pinnedGroup = null;
+  refresh();
+  emit('select', {
+    kind: 'file',
+    claimId: null,
+    title: node.path,
+    path: node.path,
+    items: importsOf(galaxy.links, node.id),
+  });
+}
+
+/** Files that many others are linked to get a faint ring, so that the centres of the picture can be found. */
+const HALO_FROM = 12;
+
+/** The name of a lit file, next to its dot. Only when few are lit: more would cover the picture. */
+function drawLabel(node, ctx, scale) {
+  if (node.degree >= HALO_FROM && isLitNode(node)) {
+    ctx.beginPath();
+    ctx.arc(node.x, node.y, radius(node) * 2.2, 0, 2 * Math.PI);
+    ctx.fillStyle = `${node.color}26`;
+    ctx.fill();
+  }
+  const id = focusId();
+  if (id === null || !isLitNode(node)) return;
+  const lit = (linked.get(id)?.nodes.size ?? 0) + 1;
+  if (node.id !== id && lit > MAX_LABELS) return;
+  const size = (node.id === id ? 13 : 11) / scale;
+  ctx.font = `${node.id === id ? '600 ' : ''}${size}px sans-serif`;
+  ctx.textBaseline = 'middle';
+  const x = node.x + (radius(node) + 3 / scale);
+  ctx.lineWidth = 3 / scale;
+  ctx.strokeStyle = BACKGROUND;
+  ctx.strokeText(node.name, x, node.y);
+  ctx.fillStyle = '#e5e7eb';
+  ctx.fillText(node.name, x, node.y);
+}
+
+const NODE_REL_SIZE = 3;
+function nodeVal(node) {
+  return 0.6 + Math.sqrt(node.degree) * 0.7;
+}
+function radius(node) {
+  return Math.sqrt(nodeVal(node)) * NODE_REL_SIZE;
+}
+
+function start() {
+  if (fg || !canvasRef.value || galaxy.nodes.length === 0) return;
+  started.value = true;
+  const large = galaxy.nodes.length > 1500;
+  fg = ForceGraph()(canvasRef.value)
+    .width(canvasRef.value.clientWidth)
+    .height(HEIGHT)
+    .backgroundColor(BACKGROUND)
+    .nodeId('id')
+    .nodeRelSize(NODE_REL_SIZE)
+    .nodeVal(nodeVal)
+    .nodeColor((node) => (isLitNode(node) ? node.color : DIM_NODE))
+    // The path of the file pointed at is written under the picture, not in a tooltip over it.
+    .nodeLabel(() => '')
+    .nodeCanvasObjectMode(() => 'after')
+    .nodeCanvasObject(drawLabel)
+    .linkColor(linkColor)
+    .linkWidth((link) => (isLitLink(link) ? 1.4 : 0.6))
+    .linkDirectionalParticles((link) => (isLitLink(link) ? 2 : 0))
+    .linkDirectionalParticleWidth(2.5)
+    .linkDirectionalParticleSpeed(0.006)
+    .linkDirectionalParticleColor(() => '#fde68a')
+    // Lines are too many and too thin to point at: a file is what is picked.
+    .linkHoverPrecision(0)
+    .enableNodeDrag(!large)
+    .warmupTicks(large ? 40 : 0)
+    .cooldownTime(large ? 12000 : 6000)
+    .d3AlphaDecay(large ? 0.035 : 0.0228)
+    .d3VelocityDecay(0.35)
+    .onNodeHover((node) => {
+      hoverId = node ? node.id : null;
+      if (canvasRef.value) canvasRef.value.style.cursor = node ? 'pointer' : '';
+      refresh();
+    })
+    .onNodeClick(select)
+    .onBackgroundClick(() => {
+      selectedId = null;
+      pinnedGroup = null;
+      refresh();
+    })
+    .onEngineStop(() => {
+      // Once the files have settled, show all of them. Later the reader's own view is left alone.
+      if (!fitted) {
+        fitted = true;
+        fit();
+      }
+    });
+  fg.d3Force('charge').strength(large ? -22 : -60).distanceMax(large ? 300 : 400);
+  fg.d3Force('link').distance(large ? 18 : 34);
+  fg.d3Force('cluster', clusterForce(large ? 0.09 : 0.05, large ? 0.012 : 0.03));
+  fg.graphData({ nodes: galaxy.nodes, links: galaxy.links });
+  linked = neighbours(galaxy);
+  // A first look before the layout has come to rest.
+  setTimeout(() => fg?.zoomToFit(0, 30), 600);
+  if (!visible) {
+    fg.pauseAnimation();
+  }
+}
+
+function stop() {
+  if (fg) {
+    fg.pauseAnimation();
+    fg._destructor?.();
+    fg = null;
+  }
+  if (canvasRef.value) {
+    canvasRef.value.replaceChildren();
+  }
+  started.value = false;
+  fitted = false;
+  hoverId = null;
+  selectedId = null;
+  hoveredGroup = null;
+  pinnedGroup = null;
+  current.value = null;
+  activeGroup.value = null;
+}
+
+function rebuild() {
+  stop();
+  galaxy = buildGalaxy(props.graph);
+  nodeById = new Map(galaxy.nodes.map((node) => [node.id, node]));
+  linked = new Map();
+  groups.value = galaxy.groups;
+  fileCount.value = galaxy.nodes.length;
+  linkCount.value = galaxy.links.length;
+  importCount.value = galaxy.imports;
+  if (visible) start();
+}
+
+function fit() {
+  fg?.zoomToFit(500, 30);
+}
+
+function exportPng() {
+  const canvas = canvasRef.value?.querySelector('canvas');
+  if (!canvas) return;
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'dependency-map.png';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+}
+
+onMounted(() => {
+  observer = new IntersectionObserver(
+    ([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) {
+        if (!fg) start();
+        else fg.resumeAnimation();
+      } else {
+        fg?.pauseAnimation();
+      }
+    },
+    { rootMargin: '200px' },
+  );
+  observer.observe(rootRef.value);
+  // A built page has no other way from an element to its component.
+  rootRef.value.galaxy = inspect;
+  resizer = new ResizeObserver(() => {
+    if (fg && canvasRef.value?.clientWidth) fg.width(canvasRef.value.clientWidth);
+  });
+  resizer.observe(canvasRef.value);
+});
+
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  resizer?.disconnect();
+  stop();
+});
+
+// The graph of a report is the same object in both languages; only a new report draws again.
+watch(() => props.graph?.edges, rebuild, { immediate: true });
+
+/** Used by verification scripts: what is drawn, and a way to pick a file without a mouse. */
+const inspect = {
+  describe: () => ({ files: galaxy.nodes.length, links: galaxy.links.length, imports: galaxy.imports, groups: galaxy.groups, started: Boolean(fg) }),
+  selectPath: (path) => {
+    const node = galaxy.nodes.find((candidate) => candidate.path === path);
+    if (node) select(node);
+    return Boolean(node);
+  },
+  /** Where a file is on the page, in pixels from the top left of the drawing; the most linked file when no path is given. */
+  screenOf: (path) => {
+    const node = path
+      ? galaxy.nodes.find((candidate) => candidate.path === path)
+      : [...galaxy.nodes].sort((x, y) => y.degree - x.degree)[0];
+    if (!node || !fg) return null;
+    return { path: node.path, degree: node.degree, ...fg.graph2ScreenCoords(node.x, node.y) };
+  },
+};
+defineExpose(inspect);
+</script>
+
+<style lang="less" scoped>
+.dep-galaxy {
+  border: 1px solid var(--el-border-color);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0b1220;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.hint {
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 999px;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.chip.active {
+  border-color: #e2e8f0;
+  background: rgba(226, 232, 240, 0.08);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.count {
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+}
+
+.canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.waiting {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 24px 12px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.current {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+  min-height: 20px;
+  margin: 0;
+  padding: 8px 12px 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
+  font-size: 12px;
+  color: #cbd5e1;
+
+  code {
+    color: #f8fafc;
+    word-break: break-all;
+  }
+}
+
+.current.muted {
+  color: #64748b;
+}
+</style>

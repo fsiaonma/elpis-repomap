@@ -110,6 +110,14 @@
             </template>
           </section>
 
+          <section v-if="hasDependencyMap" class="section" data-section="galaxy">
+            <h2>
+              {{ t('section.galaxy') }}
+              <span class="source-tag" data-source="static">{{ t('source.static') }}</span>
+            </h2>
+            <dep-galaxy ref="galaxyRef" :graph="dependencyGraph" @select="onSelect" />
+          </section>
+
           <section class="section">
             <h2>
               {{ t('section.flows') }}
@@ -172,6 +180,7 @@ import { useRoute, useRouter } from 'vue-router';
 import $curl from '$elpisCommon/curl.js';
 import { fetchAnalysis, isStatic } from './data-source.js';
 import ArchitectureSection from './architecture-section.vue';
+import DepGalaxy from './dep-galaxy.vue';
 import DepGraph from './dep-graph.vue';
 import EvidencePanel from './evidence-panel.vue';
 import FlowsSection from './flows-section.vue';
@@ -204,8 +213,9 @@ const stages = computed(() => (liveStages.value.length > 0 ? liveStages.value : 
 
 const architectureRef = ref(null);
 const flowsRef = ref(null);
+const galaxyRef = ref(null);
 // Used by verification scripts to select a node or an edge without a mouse.
-defineExpose({ architectureRef, flowsRef });
+defineExpose({ architectureRef, flowsRef, galaxyRef });
 
 const shortCommit = computed(() => (meta.value?.commit ? meta.value.commit.slice(0, 7) : ''));
 const statusType = computed(() => {
@@ -233,6 +243,15 @@ const dependencyGraph = computed(() => {
   const id = report.value?.sections?.dependencies?.graphIds?.[0];
   if (!id) return report.value?.graphs?.[0] ?? null;
   return report.value?.graphs?.find((graph) => graph.id === id) ?? null;
+});
+
+// The dependency map is a second picture of the same graph: shown when there is an import between two files to draw.
+const hasDependencyMap = computed(() => {
+  if (report.value?.sections?.dependencies?.status !== 'ready') return false;
+  const graph = dependencyGraph.value;
+  if (!graph || graph.kind !== 'dependencies') return false;
+  const files = new Set(graph.nodes.filter((node) => node.kind === 'file').map((node) => node.id));
+  return graph.edges.some((edge) => edge.from !== edge.to && files.has(edge.from) && files.has(edge.to));
 });
 
 // The model runs that wrote the second language of this report. Shown whatever language the page is in:

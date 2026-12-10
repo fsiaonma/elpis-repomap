@@ -28,6 +28,8 @@ It never runs anything from the repository it analyses. The only external progra
 | 5 | Core business flows | inferred: traced from an entry point | no, and the page says why |
 | 6 | Setup guide | read: what the repository declares | yes |
 
+Next to the dependency graph, which is read one directory at a time, a dependency map draws all of it at once: every file a dot, every import a line, coloured by directory. Point at a file to light up what it is linked to; click it to list its imports, each with its line of code.
+
 Click any box, arrow or step and a panel shows the cited lines, with a link to that exact commit on GitHub. For an inferred conclusion you can also replay the model run that produced it, step by step.
 
 ## Quick start
