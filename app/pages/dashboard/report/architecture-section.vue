@@ -31,7 +31,7 @@
         class="note"
       />
 
-      <arch-graph
+      <arch-iso
         v-if="section.status === 'ready' && graph"
         ref="graphRef"
         :graph="graph"
@@ -46,7 +46,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import AgentRunFooter from './agent-run-footer.vue';
-import ArchGraph from './arch-graph.vue';
+import ArchIso from './arch-iso.vue';
 import { lang, t } from './i18n.js';
 
 const props = defineProps({
