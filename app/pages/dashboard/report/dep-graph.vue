@@ -1,5 +1,5 @@
 <template>
-  <div class="dep-graph">
+  <div class="dep-graph" :class="{ 'is-full': full, 'with-panel': full && panelOpen }">
     <div class="toolbar">
       <span v-if="!grouped" class="hint">{{ t('deps.hint') }}</span>
       <span v-else class="hint">
@@ -16,6 +16,7 @@
         <el-button size="small" @click="copyMermaid">{{ copied }}</el-button>
         <el-button size="small" @click="exportSvg">{{ t('graph.exportSvg') }}</el-button>
         <el-button size="small" @click="fit">{{ t('graph.fit') }}</el-button>
+        <el-button size="small" data-fullscreen @click="toggleFull">{{ t(full ? 'graph.exitFullscreen' : 'graph.fullscreen') }}</el-button>
       </div>
     </div>
     <VueFlow
@@ -38,6 +39,7 @@
 
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { panelOpen, useFullscreen } from './fullscreen.js';
 import { VueFlow, useVueFlow } from '@vue-flow/core';
 import { Background } from '@vue-flow/background';
 import { Controls } from '@vue-flow/controls';
@@ -235,6 +237,8 @@ function fit() {
   fitView({ padding: 0.2 });
 }
 
+const { full, toggle: toggleFull } = useFullscreen(fit);
+
 function exportSvg() {
   const padding = 24;
   let minX = Infinity;
@@ -299,6 +303,20 @@ function exportSvg() {
   display: flex;
   flex-direction: column;
   background: #0b1220;
+}
+
+/* Filling the window; see fullscreen.js. Below Element Plus's own layers, which start at 2000. */
+.dep-graph.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 1900;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+}
+
+.dep-graph.is-full.with-panel {
+  right: 440px;
 }
 
 .toolbar {

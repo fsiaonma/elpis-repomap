@@ -1,5 +1,5 @@
 <template>
-  <aside class="evidence-panel" v-if="selection">
+  <aside class="evidence-panel" :class="{ 'over-full': anyFull }" v-if="selection">
     <header class="panel-header">
       <div>
         <div class="eyebrow">{{ t(eyebrowKey) }}</div>
@@ -65,8 +65,9 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { anyFull, panelOpen } from './fullscreen.js';
 import { t } from './i18n.js';
 import { sourceUrl } from './source-link.js';
 
@@ -95,6 +96,14 @@ const eyebrowKey = computed(() => {
 });
 const shownItems = computed(() => (items.value ?? []).slice(0, MAX_LISTED));
 const picked = ref(null);
+// A diagram that fills the window leaves room for this panel while it is open.
+onMounted(() => {
+  panelOpen.value = true;
+});
+onBeforeUnmount(() => {
+  panelOpen.value = false;
+});
+
 watch(
   () => props.selection,
   () => {
@@ -210,6 +219,19 @@ const fileOnlyUrl = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* Next to a diagram that fills the window (fullscreen.js): over the page, at its right edge. */
+.evidence-panel.over-full {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100vh;
+  z-index: 1901;
+  width: 440px;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
 }
 
 .panel-header {

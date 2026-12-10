@@ -1,11 +1,12 @@
 <template>
-  <div class="arch-graph" :style="{ height: `${height}px` }">
+  <div class="arch-graph" :class="{ 'is-full': full, 'with-panel': full && panelOpen }" :style="full ? null : { height: `${height}px` }">
     <div class="toolbar">
       <span class="hint">{{ t('graph.hint') }}</span>
       <div class="actions">
         <el-button size="small" @click="copyMermaid">{{ copied }}</el-button>
         <el-button size="small" @click="exportSvg">{{ t('graph.exportSvg') }}</el-button>
         <el-button size="small" @click="fit">{{ t('graph.fit') }}</el-button>
+        <el-button size="small" data-fullscreen @click="toggleFull">{{ t(full ? 'graph.exitFullscreen' : 'graph.fullscreen') }}</el-button>
       </div>
     </div>
     <VueFlow
@@ -31,6 +32,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { panelOpen, useFullscreen } from './fullscreen.js';
 import { VueFlow, MarkerType } from '@vue-flow/core';
 import { Background } from '@vue-flow/background';
 import { Controls } from '@vue-flow/controls';
@@ -184,6 +186,8 @@ function fit() {
   flow?.fitView({ padding: 0.15 });
 }
 
+const { full, toggle: toggleFull } = useFullscreen(fit);
+
 function escapeXml(text) {
   return String(text ?? '').replace(/[<>&"]/g, (ch) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[ch]));
 }
@@ -251,6 +255,20 @@ function exportSvg() {
   display: flex;
   flex-direction: column;
   background: #fff;
+}
+
+/* Filling the window; see fullscreen.js. Below Element Plus's own layers, which start at 2000. */
+.arch-graph.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 1900;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+}
+
+.arch-graph.is-full.with-panel {
+  right: 440px;
 }
 
 .toolbar {

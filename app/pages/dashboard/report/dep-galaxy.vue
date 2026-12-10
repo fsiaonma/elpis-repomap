@@ -1,10 +1,11 @@
 <template>
-  <div ref="rootRef" class="dep-galaxy">
+  <div ref="rootRef" class="dep-galaxy" :class="{ 'is-full': full, 'with-panel': full && panelOpen }">
     <div class="toolbar">
       <span class="hint">{{ t('galaxy.hint') }}</span>
       <div class="actions">
         <el-button size="small" @click="exportPng">{{ t('galaxy.exportPng') }}</el-button>
         <el-button size="small" @click="fit">{{ t('graph.fit') }}</el-button>
+        <el-button size="small" data-fullscreen @click="toggleFull">{{ t(full ? 'graph.exitFullscreen' : 'graph.fullscreen') }}</el-button>
       </div>
     </div>
     <div class="legend">
@@ -24,7 +25,7 @@
         <span class="count">{{ group.files }}</span>
       </button>
     </div>
-    <div class="stage" :style="{ height: `${HEIGHT}px` }">
+    <div class="stage" :style="full ? null : { height: `${HEIGHT}px` }">
       <p v-if="!started" class="waiting">{{ t('galaxy.waiting') }}</p>
       <!-- The drawing library owns what is inside this element; Vue puts nothing there. -->
       <div ref="canvasRef" class="canvas" @mouseleave="leave"></div>
@@ -40,7 +41,8 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import ForceGraph from 'force-graph';
-import { OTHER_GROUP, buildGalaxy, importsOf, neighbours } from './dep-galaxy.js';
+import { buildGalaxy, importsOf, neighbours } from './dep-galaxy.js';
+import { panelOpen, useFullscreen } from './fullscreen.js';
 import { t } from './i18n.js';
 
 /**
@@ -258,7 +260,7 @@ function start() {
   const large = galaxy.nodes.length > 1500;
   fg = ForceGraph()(canvasRef.value)
     .width(canvasRef.value.clientWidth)
-    .height(HEIGHT)
+    .height(canvasRef.value.clientHeight || HEIGHT)
     .backgroundColor(BACKGROUND)
     .nodeId('id')
     .nodeRelSize(NODE_REL_SIZE)
@@ -346,6 +348,19 @@ function fit() {
   fg?.zoomToFit(500, 30);
 }
 
+/** The drawing takes the size of its element; the library does not follow it on its own. */
+function resize() {
+  const host = canvasRef.value;
+  if (fg && host?.clientWidth && host.clientHeight) {
+    fg.width(host.clientWidth).height(host.clientHeight);
+  }
+}
+
+const { full, toggle: toggleFull } = useFullscreen(() => {
+  resize();
+  fit();
+});
+
 function exportPng() {
   const canvas = canvasRef.value?.querySelector('canvas');
   if (!canvas) return;
@@ -375,9 +390,7 @@ onMounted(() => {
   observer.observe(rootRef.value);
   // A built page has no other way from an element to its component.
   rootRef.value.galaxy = inspect;
-  resizer = new ResizeObserver(() => {
-    if (fg && canvasRef.value?.clientWidth) fg.width(canvasRef.value.clientWidth);
-  });
+  resizer = new ResizeObserver(resize);
   resizer.observe(canvasRef.value);
 });
 
@@ -418,6 +431,30 @@ defineExpose(inspect);
   background: #0b1220;
 }
 
+/* Filling the window; see fullscreen.js. Below Element Plus's own layers, which start at 2000. */
+.dep-galaxy.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 1900;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+}
+
+.dep-galaxy.is-full.with-panel {
+  right: 440px;
+}
+
+.dep-galaxy.is-full {
+  display: flex;
+  flex-direction: column;
+
+  .stage {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
 .toolbar {
   display: flex;
   align-items: center;
@@ -436,6 +473,7 @@ defineExpose(inspect);
 .actions {
   display: flex;
   flex-shrink: 0;
+  gap: 8px;
 }
 
 .legend {
