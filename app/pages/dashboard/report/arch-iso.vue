@@ -64,15 +64,6 @@
             <line :x1="block.accent[0][0]" :y1="block.accent[0][1]" :x2="block.accent[1][0]" :y2="block.accent[1][1]" :stroke="isHot(block.id) ? LIT : AMBER" stroke-opacity="0.75" stroke-width="1.6" stroke-linecap="round" />
             <!-- Dashed amber is how this page marks what a model concluded. -->
             <polygon :points="block.top" :fill="isHot(block.id) ? AMBER : '#1b2740'" :stroke="isHot(block.id) ? LIT : AMBER" stroke-width="1.5" stroke-dasharray="6 4" stroke-linejoin="round" />
-            <text
-              :transform="block.textMatrix"
-              text-anchor="middle"
-              :font-size="scene.fontSize"
-              font-weight="600"
-              :fill="isHot(block.id) ? '#1c1202' : '#fde68a'"
-            >
-              <tspan v-for="(line, row) in block.lines" :key="row" x="0" :y="lineY(block.lines.length, row)">{{ line }}</tspan>
-            </text>
           </g>
 
           <!-- The relations, at the height of the tops. -->
@@ -99,6 +90,27 @@
             <!-- A wider line that is not seen, to make the thin one easy to hit. -->
             <path :d="link.path" fill="none" stroke="#000" stroke-opacity="0" stroke-width="16" data-hit />
           </g>
+
+          <!-- The names, upright, over the lines: a line that crosses a block must not cross out its name. -->
+          <text
+            v-for="block in scene.blocks"
+            :key="`name-${block.id}`"
+            class="name"
+            :class="{ rise: animate }"
+            :transform="`translate(${block.centre[0]} ${block.centre[1]}) scale(${nameScale})`"
+            text-anchor="middle"
+            :font-size="scene.fontSize"
+            font-weight="600"
+            :fill="isHot(block.id) ? '#1c1202' : '#fef3c7'"
+            :stroke="isHot(block.id) ? AMBER : '#1b2740'"
+            stroke-width="5"
+            stroke-linejoin="round"
+            paint-order="stroke"
+            :opacity="isLitBlock(block.id) ? 1 : 0.22"
+            pointer-events="none"
+          >
+            <tspan v-for="(line, row) in block.lines" :key="row" x="0" :y="lineY(block.lines.length, row)">{{ line }}</tspan>
+          </text>
 
           <!-- What a relation says, for the ones that are lit. -->
           <g v-for="link in labelled" :key="`label-${link.id}`" class="link-label" :transform="`translate(${labelAt(link)[0]} ${labelAt(link)[1]}) scale(${1 / view.k})`" pointer-events="none">
@@ -213,21 +225,22 @@ function linkOpacity(link) {
 
 const labelled = computed(() => (focused.value ? scene.value.links.filter((link) => litLinks.value.has(link.id) && link.label) : []));
 
-/** Away from the block being looked at, so that the sentences do not pile up on it. */
+/** In the middle of the line: between the two blocks, on the name of neither. */
 function labelAt(link) {
-  if (focusBlock.value === link.source) return link.labelAt.nearTarget;
-  if (focusBlock.value === link.target) return link.labelAt.nearSource;
-  return link.labelAt.middle;
+  return link.labelAt;
 }
+
+/** Names are not drawn smaller than this on the page, however far the picture is zoomed out. */
+const MIN_NAME_PX = 11.5;
+const nameScale = computed(() => Math.max(1, MIN_NAME_PX / (scene.value.fontSize * view.k)));
 
 function labelWidth(text) {
   return textWidth(text) * 12 + 22;
 }
 
-/** Lines of a label are centred on the top of the block. */
+/** The name stands upright, centred on the top of the block. */
 function lineY(count, row) {
-  const lineHeight = scene.value.fontSize * 1.25;
-  return (row - (count - 1) / 2) * lineHeight + scene.value.fontSize * 0.36;
+  return (row - (count - 1) / 2) * scene.value.lineHeight + scene.value.fontSize * 0.36;
 }
 
 function labelOf(id) {
@@ -473,6 +486,21 @@ svg {
 .link {
   cursor: pointer;
   transition: opacity 0.18s ease;
+}
+
+.name {
+  transition: opacity 0.18s ease, fill 0.18s ease, stroke 0.18s ease;
+}
+
+/* The names appear once the blocks have come up. */
+.name.rise {
+  animation: appear 0.4s ease 0.5s backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 .block polygon,

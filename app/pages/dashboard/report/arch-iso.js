@@ -10,10 +10,15 @@
 
 import dagre from '@dagrejs/dagre';
 
-/** A block, in units of the floor plan: its width along a row, its depth across rows, its height. */
-export const BLOCK = { w: 232, d: 112, h: 40 };
-const ROW_GAP = 76;
+/**
+ * A block, in units of the floor plan: its width along a row, its depth across rows, its height.
+ * Square, so that its top is a wide diamond on the page: the name is written upright across it.
+ */
+export const BLOCK = { w: 204, d: 204, h: 42 };
+const ROW_GAP = 64;
 const COLUMN_GAP = 34;
+const LINE_HEIGHT = 1.25;
+const MAX_LINES = 4;
 /** How far a row's strip of floor reaches beyond its blocks. */
 const STRIP_PAD = 22;
 
@@ -23,12 +28,6 @@ const SIN = 0.5;
 /** A point of the world on the page. `x` runs along a row (to the lower right), `y` across rows (to the lower left), `z` up. */
 export function project(x, y, z = 0) {
   return [(x - y) * COS, (x + y) * SIN - z];
-}
-
-/** The matrix that lays text flat on a horizontal face, reading along a row, centred on the given point. */
-export function floorMatrix(x, y, z) {
-  const [tx, ty] = project(x, y, z);
-  return `matrix(${COS} ${SIN} ${-COS} ${SIN} ${round(tx)} ${round(ty)})`;
 }
 
 function round(value) {
@@ -55,11 +54,13 @@ export function textWidth(text) {
  * a hyphen and between CJK characters where it can, anywhere where it must;
  * what does not fit in `maxLines` ends in an ellipsis.
  */
-export function wrapLabel(label, maxWidth, maxLines) {
+export function wrapLabel(label, widths) {
+  const maxLines = widths.length;
   const chars = [...String(label ?? '').replace(/\s+/g, ' ').trim()];
   const lines = [];
   let start = 0;
   while (start < chars.length && lines.length < maxLines) {
+    const maxWidth = widths[lines.length];
     let width = 0;
     let end = start;
     let lastBreak = -1;
@@ -79,6 +80,7 @@ export function wrapLabel(label, maxWidth, maxLines) {
     while (chars[start] === ' ') start += 1;
   }
   if (start < chars.length && lines.length > 0) {
+    const maxWidth = widths[maxLines - 1];
     let last = lines[lines.length - 1];
     while (last.length > 0 && textWidth(last) + 1 > maxWidth) {
       last = [...last].slice(0, -1).join('');
@@ -86,6 +88,32 @@ export function wrapLabel(label, maxWidth, maxLines) {
     lines[lines.length - 1] = `${last}…`;
   }
   return lines;
+}
+
+/**
+ * How wide each of `count` upright lines may be on the top of a block, in
+ * letter heights. The top is a diamond: the lines away from its middle are
+ * shorter.
+ */
+function lineWidths(count, fontSize) {
+  const half = BLOCK.w * SIN;
+  const widths = [];
+  for (let row = 0; row < count; row += 1) {
+    const offset = Math.abs(row - (count - 1) / 2) * LINE_HEIGHT * fontSize + fontSize * 0.55;
+    widths.push(Math.max(0, 2 * BLOCK.w * COS * (1 - offset / half) - 22) / fontSize);
+  }
+  return widths;
+}
+
+/** The name of a component in as few lines as it takes; in the most lines there are, cut short, when it does not fit. */
+function fitLabel(label, fontSize) {
+  for (let count = 1; count <= MAX_LINES; count += 1) {
+    const lines = wrapLabel(label, lineWidths(count, fontSize));
+    if (count === MAX_LINES || !lines[lines.length - 1].endsWith('…') || String(label).trim().endsWith('…')) {
+      return lines;
+    }
+  }
+  return [];
 }
 
 /** A smooth line through points on the page. */
@@ -130,8 +158,8 @@ function pointAlong(points, t) {
  * @param graph  a diagram of the report: `{ nodes: [{ id, label, claimId }], edges: [{ id, from, to, label, claimId }] }`
  * @param options `{ fontSize }` the letter height on a block, in floor units
  * @returns `{ blocks, links, strips, box }`, everything in page coordinates before zooming:
- *   a block is `{ id, label, claimId, lines, textMatrix, top, left, right, glow, accent, centre, order }`,
- *   a link is `{ id, source, target, label, claimId, path, labelAt: { middle, nearSource, nearTarget } }`,
+ *   a block is `{ id, label, claimId, lines, top, left, right, glow, accent, centre, order }`,
+ *   a link is `{ id, source, target, label, claimId, path, labelAt }`,
  *   a strip is the floor under one row, as polygon points,
  *   `box` is `{ x, y, width, height }` around all of it.
  */
@@ -165,13 +193,12 @@ export function layoutIso(graph, options = {}) {
     const x1 = cx + w / 2;
     const y0 = cy - d / 2;
     const y1 = cy + d / 2;
-    const lines = wrapLabel(node.label, (w - 24) / fontSize, 4);
+    const lines = fitLabel(node.label, fontSize);
     return {
       id: node.id,
       label: node.label,
       claimId: node.claimId,
       lines,
-      textMatrix: floorMatrix(cx, cy, h),
       top: polygon([project(x0, y0, h), project(x1, y0, h), project(x1, y1, h), project(x0, y1, h)].map(note)),
       // The two sides that face the reader.
       left: polygon([project(x0, y1, h), project(x1, y1, h), project(x1, y1, 0), project(x0, y1, 0)].map(note)),
@@ -199,8 +226,8 @@ export function layoutIso(graph, options = {}) {
       label: edge.label ?? '',
       claimId: edge.claimId,
       path: smoothPath(points),
-      // Where what it says is written: in the middle, or nearer one end when the other end is the block being looked at.
-      labelAt: { middle: pointAlong(points, 0.5), nearSource: pointAlong(points, 0.3), nearTarget: pointAlong(points, 0.7) },
+      // Where what it says is written.
+      labelAt: pointAlong(points, 0.5),
     };
   });
 
@@ -228,5 +255,5 @@ export function layoutIso(graph, options = {}) {
     ? { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) }
     : { x: 0, y: 0, width: 1, height: 1 };
 
-  return { blocks, links, strips, box, fontSize };
+  return { blocks, links, strips, box, fontSize, lineHeight: fontSize * LINE_HEIGHT };
 }
