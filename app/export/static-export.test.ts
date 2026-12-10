@@ -10,6 +10,7 @@ import {
   exportReport,
   filesContaining,
   mergeEntries,
+  mainCodeLanguage,
   renderIndex,
   renderPage,
   rewriteScriptBase,
@@ -179,6 +180,18 @@ test('the list of a gallery: one card per report, a newer report of a repository
   assert.match(page, /<b>1,200<\/b> static/);
   assert.match(page, /<b>326,439<\/b> tokens/);
   assert.match(page, /href="expressjs-express\/report\.json"/);
+  // The main programming language is written next to the name, when the report has one.
+  assert.doesNotMatch(page, /<span class="lang">/);
+  const labelled = renderIndex([entry('langchain-ai/langchain', { codeLanguage: 'Python' }), entry('langchain-ai/langchainjs', { codeLanguage: 'TypeScript' })]);
+  assert.match(labelled, /langchain-ai\/langchain<\/a> <span class="lang">Python<\/span>/);
+  assert.match(labelled, /langchain-ai\/langchainjs<\/a> <span class="lang">TypeScript<\/span>/);
+  const stack = (languages: unknown) => ({ sections: { stack: { data: { languages } } } });
+  assert.equal(
+    mainCodeLanguage(stack([{ name: 'Markdown', type: 'prose', share: 0 }, { name: 'JavaScript', type: 'programming', share: 0.1 }, { name: 'Python', type: 'programming', share: 0.9 }])),
+    'Python',
+  );
+  assert.equal(mainCodeLanguage(stack([{ name: 'Markdown', type: 'prose', share: 0 }])), undefined);
+  assert.equal(mainCodeLanguage({ sections: {} }), undefined);
   // Names are text, not markup; the page runs no script.
   assert.match(page, /&lt;b&gt;\/x/);
   assert.doesNotMatch(page, /<script/);

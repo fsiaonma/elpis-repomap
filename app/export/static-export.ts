@@ -137,6 +137,11 @@ export interface GalleryEntry {
   url?: string;
   commit: string | null;
   language: string;
+  /**
+   * The programming language most of the repository is written in, as the stack part of the report has it.
+   * Tells apart two repositories of one project, such as its Python and its JavaScript version.
+   */
+  codeLanguage?: string;
   analysedAt: string;
   claims: { static: number; inferred: number };
   rejected: number;
@@ -183,6 +188,18 @@ export interface ExportOptions {
  * Only finished analyses are exported; a report that is still being written
  * is not something to publish.
  */
+/** The programming language with the largest share in the stack part of a report; undefined when that part has none. */
+export function mainCodeLanguage(report: unknown): string | undefined {
+  const languages = (report as { sections?: { stack?: { data?: { languages?: unknown } } } })?.sections?.stack?.data?.languages;
+  if (!Array.isArray(languages)) return undefined;
+  let best: { name: string; share: number } | undefined;
+  for (const language of languages as Array<{ name?: unknown; type?: unknown; share?: unknown }>) {
+    if (language.type !== 'programming' || typeof language.name !== 'string' || typeof language.share !== 'number') continue;
+    if (best === undefined || language.share > best.share) best = { name: language.name, share: language.share };
+  }
+  return best?.name;
+}
+
 export async function exportReport(options: ExportOptions): Promise<GalleryEntry> {
   if (!ID_PATTERN.test(options.id)) {
     throw new ExportError(`Not an analysis id: ${options.id}`);
@@ -228,6 +245,7 @@ export async function exportReport(options: ExportOptions): Promise<GalleryEntry
   );
 
   const tokens = report.stats.usage?.totalTokens;
+  const codeLanguage = mainCodeLanguage(report);
   return {
     slug: slugOf(report.repo.name),
     id: options.id,
@@ -235,6 +253,7 @@ export async function exportReport(options: ExportOptions): Promise<GalleryEntry
     ...(report.repo.url !== undefined ? { url: report.repo.url } : {}),
     commit: report.repo.commit,
     language: meta.language ?? 'en',
+    ...(codeLanguage !== undefined ? { codeLanguage } : {}),
     analysedAt: meta.createdAt,
     claims: { static: report.stats.claims.static, inferred: report.stats.claims.inferred },
     rejected: report.stats.rejected,
@@ -293,7 +312,7 @@ export function renderIndex(entries: readonly GalleryEntry[]): string {
     ];
     return [
       '\t\t<li class="card">',
-      `\t\t\t<a class="name" href="${escapeHtml(entry.slug)}/">${escapeHtml(entry.name)}</a>`,
+      `\t\t\t<a class="name" href="${escapeHtml(entry.slug)}/">${escapeHtml(entry.name)}</a>${entry.codeLanguage !== undefined ? ` <span class="lang">${escapeHtml(entry.codeLanguage)}</span>` : ''}`,
       `\t\t\t<p class="repo">${repository}</p>`,
       `\t\t\t<p class="facts">${facts.join('')}</p>`,
       `\t\t\t<p class="made">Analysed ${escapeHtml(entry.analysedAt.slice(0, 10))} · <a href="${escapeHtml(entry.slug)}/report.json">report.json</a> <code title="SHA-256 of report.json">${entry.reportSha256.slice(0, 12)}</code></p>`,
@@ -316,6 +335,7 @@ export function renderIndex(entries: readonly GalleryEntry[]): string {
 		ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
 		.card { border: 1px solid #414243; border-radius: 8px; padding: 16px 18px; background: #1d1e1f; }
 		.name { font-size: 18px; font-weight: 600; }
+		.lang { margin-left: 6px; padding: 1px 8px; border: 1px solid #414243; border-radius: 10px; font-size: 12px; color: #a3a6ad; white-space: nowrap; vertical-align: 2px; }
 		.repo, .made { margin: 4px 0 0; font-size: 13px; color: #a3a6ad; }
 		.repo a { color: #a3a6ad; }
 		.facts { margin: 12px 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: #a3a6ad; }

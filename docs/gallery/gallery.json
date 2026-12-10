@@ -7,6 +7,7 @@
       "url": "https://github.com/facebook/react",
       "commit": "ec57b8ff4b6e9ae7f2de1f71968648c99b252130",
       "language": "en",
+      "codeLanguage": "JavaScript",
       "analysedAt": "2026-12-08T15:07:33.526Z",
       "claims": {
         "static": 8443,
@@ -24,6 +25,7 @@
       "url": "https://github.com/fastapi/fastapi",
       "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
       "language": "en",
+      "codeLanguage": "Python",
       "analysedAt": "2026-12-08T14:47:35.969Z",
       "claims": {
         "static": 1838,
@@ -41,6 +43,7 @@
       "url": "https://github.com/fsiaonma/elpis",
       "commit": "6bc8fe447ce8b05403c31fafed9ef1539f0b6160",
       "language": "en",
+      "codeLanguage": "TypeScript",
       "analysedAt": "2026-12-08T14:42:04.909Z",
       "claims": {
         "static": 254,
@@ -58,6 +61,7 @@
       "url": "https://github.com/langchain-ai/langchain",
       "commit": "044f21ae568e54843150efb90db9fe2ce9aa12ce",
       "language": "en",
+      "codeLanguage": "Python",
       "analysedAt": "2026-12-10T14:06:24.711Z",
       "claims": {
         "static": 5981,
@@ -69,12 +73,31 @@
       "reportSha256": "7ac343629ca8ba3cf428eb37c7548fbcd2ae11020635f6b82ccf7f81b691048f"
     },
     {
+      "slug": "langchain-ai-langchainjs",
+      "id": "20261210-143418-e12446",
+      "name": "langchain-ai/langchainjs",
+      "url": "https://github.com/langchain-ai/langchainjs",
+      "commit": "8285a085ac74972958b963ae9ece5353f7109aac",
+      "language": "en",
+      "codeLanguage": "TypeScript",
+      "analysedAt": "2026-12-10T14:34:18.674Z",
+      "claims": {
+        "static": 7847,
+        "inferred": 33
+      },
+      "rejected": 3,
+      "tokens": 1018805,
+      "seconds": 338,
+      "reportSha256": "a8921041dfe739ea2de7df616aa013836baebab11cbbbcb1329c16a22780c8e5"
+    },
+    {
       "slug": "langchain-ai-langgraph",
       "id": "20261210-140043-7d6f60",
       "name": "langchain-ai/langgraph",
       "url": "https://github.com/langchain-ai/langgraph",
       "commit": "fe46975acd566eea20a5e5304d46f6af07adcbe3",
       "language": "en",
+      "codeLanguage": "Python",
       "analysedAt": "2026-12-10T14:00:43.525Z",
       "claims": {
         "static": 2075,
@@ -86,12 +109,31 @@
       "reportSha256": "ded97a89facc333f96d3adb2168ad29bff8abc5b773548982b57976a51748695"
     },
     {
+      "slug": "langchain-ai-langgraphjs",
+      "id": "20261210-142655-3b5a1b",
+      "name": "langchain-ai/langgraphjs",
+      "url": "https://github.com/langchain-ai/langgraphjs",
+      "commit": "b7c4f82fe3ab1a4390ac5ff3f13f91ef19279022",
+      "language": "en",
+      "codeLanguage": "TypeScript",
+      "analysedAt": "2026-12-10T14:26:55.699Z",
+      "claims": {
+        "static": 3524,
+        "inferred": 47
+      },
+      "rejected": 0,
+      "tokens": 1828760,
+      "seconds": 435,
+      "reportSha256": "9af9353b69beb67cc196ae911da546146d40bd5e039a7c0a37f77521d0a2543c"
+    },
+    {
       "slug": "nestjs-nest",
       "id": "20261208-150056-1119e9",
       "name": "nestjs/nest",
       "url": "https://github.com/nestjs/nest",
       "commit": "b60a70f089f6b783205f6ffd3a0e6e82c2de1ef3",
       "language": "en",
+      "codeLanguage": "TypeScript",
       "analysedAt": "2026-12-08T15:00:56.300Z",
       "claims": {
         "static": 6939,
@@ -109,6 +151,7 @@
       "url": "https://github.com/vuejs/core",
       "commit": "13c67bd85bc1c8205a7c03ac4f2d25d226326596",
       "language": "en",
+      "codeLanguage": "TypeScript",
       "analysedAt": "2026-12-08T14:52:16.670Z",
       "claims": {
         "static": 1869,

@@ -6,7 +6,7 @@ English | [简体中文](./README.zh-CN.md)
 
 ![A report: the architecture diagram with an arrow opened to the code it cites, the dependency map, a business flow, the setup guide](./docs/assets/demo.gif)
 
-**See finished reports without installing anything:** the [gallery](https://fsiaonma.github.io/elpis-repomap/gallery/) has reports of vuejs/core, nestjs/nest, fastapi/fastapi, facebook/react, langchain-ai/langchain, langchain-ai/langgraph and elpis, exactly as the product wrote them.
+**See finished reports without installing anything:** the [gallery](https://fsiaonma.github.io/elpis-repomap/gallery/) has reports of vuejs/core, nestjs/nest, fastapi/fastapi, facebook/react, LangChain and LangGraph (the Python and the JavaScript repositories of each) and elpis, exactly as the product wrote them.
 
 ## Why another one
 
