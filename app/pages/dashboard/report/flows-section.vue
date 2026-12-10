@@ -49,13 +49,13 @@
             :closable="false"
             class="note"
           />
-          <arch-graph
+          <arch-iso
             v-if="flow.graph"
             :ref="(el) => setGraphRef(flow.id, el)"
+            mode="steps"
             :graph="flow.graph"
             :flow-id="flow.graphId"
             :height="heightOf(flow)"
-            :node-width="300"
             @select="$emit('select', $event)"
           />
         </article>
@@ -69,12 +69,12 @@
 <script setup>
 import { computed } from 'vue';
 import AgentRunFooter from './agent-run-footer.vue';
-import ArchGraph from './arch-graph.vue';
+import ArchIso from './arch-iso.vue';
 import { lang, t } from './i18n.js';
 
 /**
- * The core flows: one diagram per flow, a box per step, in order. Every
- * box and arrow is an `inferred` claim and opens the code behind it.
+ * The core flows: one diagram per flow, a block per step, in order. Every
+ * block and arrow is an `inferred` claim and opens the code behind it.
  */
 const props = defineProps({
   report: { type: Object, required: true },
@@ -101,9 +101,10 @@ const endNote = computed(() => {
     : '';
 });
 
-/** Tall enough for the steps to be read without zooming, up to a limit. */
+/** Tall enough for the names on the blocks to be read without zooming: more steps stand in more rows. */
 function heightOf(flow) {
-  return Math.min(720, 120 + flow.steps * 96);
+  if (flow.steps <= 3) return 440;
+  return flow.steps <= 8 ? 540 : 620;
 }
 
 function selectFlow(flow) {

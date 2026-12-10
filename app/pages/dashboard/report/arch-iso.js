@@ -126,10 +126,10 @@ function lineWidths(count, fontSize) {
 }
 
 /** The name of a component in as few lines as it takes; in the most lines there are, cut short, when it does not fit. */
-function fitLabel(label, fontSize) {
-  for (let count = 1; count <= MAX_LINES; count += 1) {
+function fitLabel(label, fontSize, maxLines = MAX_LINES) {
+  for (let count = 1; count <= maxLines; count += 1) {
     const lines = wrapLabel(label, lineWidths(count, fontSize));
-    if (count === MAX_LINES || !lines[lines.length - 1].endsWith('…') || String(label).trim().endsWith('…')) {
+    if (count === maxLines || !lines[lines.length - 1].endsWith('…') || String(label).trim().endsWith('…')) {
       return lines;
     }
   }
@@ -369,6 +369,153 @@ function pointAlong(points, t) {
   return points[0].map(round);
 }
 
+/** The shapes of a block that stands with its middle at a point of the plan. `note` is told every corner, for the box around the picture. */
+function blockAt(cx, cy, note) {
+  const { w, d, h } = BLOCK;
+  const x0 = cx - w / 2;
+  const x1 = cx + w / 2;
+  const y0 = cy - d / 2;
+  const y1 = cy + d / 2;
+  return {
+    top: polygon([project(x0, y0, h), project(x1, y0, h), project(x1, y1, h), project(x0, y1, h)].map(note)),
+    // The two sides that face the reader.
+    left: polygon([project(x0, y1, h), project(x1, y1, h), project(x1, y1, 0), project(x0, y1, 0)].map(note)),
+    right: polygon([project(x1, y0, h), project(x1, y1, h), project(x1, y1, 0), project(x1, y0, 0)].map(note)),
+    // The light it throws on the floor.
+    glow: polygon([project(x0 - 10, y0 - 10), project(x1 + 14, y0 - 10), project(x1 + 14, y1 + 14), project(x0 - 10, y1 + 14)]),
+    // A thin line under the top edge of the front side.
+    accent: [project(x0 + 10, y1, h - 7), project(x1 - 10, y1, h - 7)].map(([x, y]) => [round(x), round(y)]),
+    centre: project(cx, cy, h).map(round),
+    // The corner furthest from the reader, a little way in: where a step has its number.
+    corner: project(x0 + 30, y0 + 30, h).map(round),
+    // Further from the reader first, so that nearer blocks are drawn over them.
+    order: cx + cy,
+    row: cy,
+    span: [x0, x1],
+    rect: { x0, x1, y0, y1 },
+  };
+}
+
+function boxAround(seen) {
+  if (seen.length === 0) return { x: 0, y: 0, width: 1, height: 1 };
+  const xs = seen.map((point) => point[0]);
+  const ys = seen.map((point) => point[1]);
+  return { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+}
+
+/** The steps of a flow in the order they happen: along the arrows from the step nothing points to. */
+function chainOrder(nodes, edges) {
+  const next = new Map(edges.map((edge) => [edge.from, edge.to]));
+  const pointedAt = new Set(edges.map((edge) => edge.to));
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const ordered = [];
+  const seen = new Set();
+  let id = nodes.find((node) => !pointedAt.has(node.id))?.id;
+  while (id !== undefined && byId.has(id) && !seen.has(id)) {
+    seen.add(id);
+    ordered.push(byId.get(id));
+    id = next.get(id);
+  }
+  // Whatever the arrows do not reach keeps the order of the report.
+  for (const node of nodes) {
+    if (!seen.has(node.id)) ordered.push(node);
+  }
+  return ordered;
+}
+
+const CHAIN_GAP = 92;
+
+/**
+ * A flow: its steps one after another, as blocks in rows that turn back at
+ * the end like a path through a garden, each joined to the next by a short
+ * bridge at the height of the tops. Two steps that follow each other always
+ * stand next to each other, so no bridge crosses a block.
+ *
+ * @param graph  a flow diagram of the report; its nodes are steps, labelled "1. …", "2. …"
+ * @returns what `layoutIso` returns, and for each block `step` (its number) and `corner` (where the number is written),
+ *          and `track`: the block ids in the order the flow runs.
+ */
+export function layoutChain(graph, options = {}) {
+  const fontSize = options.fontSize ?? 19;
+  const all = graph?.nodes ?? [];
+  const known = new Set(all.map((node) => node.id));
+  const edges = (graph?.edges ?? []).filter((edge) => known.has(edge.from) && known.has(edge.to));
+  const nodes = chainOrder(all, edges);
+  const count = nodes.length;
+  const perRow = count <= 3 ? Math.max(count, 1) : count === 4 ? 2 : count <= 6 ? 3 : count <= 12 ? 4 : 5;
+  const pitch = BLOCK.w + CHAIN_GAP;
+  const { h } = BLOCK;
+  const seen = [];
+  const note = (point) => {
+    seen.push(point);
+    return point;
+  };
+
+  const place = new Map();
+  const blocks = nodes.map((node, index) => {
+    const row = Math.floor(index / perRow);
+    const along = index % perRow;
+    // Every other row runs back the way the one before came.
+    const column = row % 2 === 0 ? along : perRow - 1 - along;
+    const cx = column * pitch;
+    const cy = row * pitch;
+    place.set(node.id, { row, column, cx, cy });
+    const numbered = /^\s*(\d+)[.．、)]\s*(.*)$/s.exec(node.label ?? '');
+    return {
+      ...blockAt(cx, cy, note),
+      id: node.id,
+      label: node.label,
+      claimId: node.claimId,
+      color: 0,
+      step: numbered ? Number(numbered[1]) : index + 1,
+      lines: fitLabel(numbered ? numbered[2] : node.label, fontSize, 3),
+    };
+  });
+  const track = blocks.map((block) => block.id);
+  blocks.sort((a, b) => a.order - b.order);
+
+  const half = BLOCK.w / 2;
+  const links = edges.map((edge) => {
+    const a = place.get(edge.from);
+    const b = place.get(edge.to);
+    let from = [a.cx, a.cy];
+    let to = [b.cx, b.cy];
+    if (a.row === b.row && Math.abs(a.column - b.column) === 1) {
+      const side = Math.sign(b.cx - a.cx);
+      from = [a.cx + side * half, a.cy];
+      to = [b.cx - side * half, b.cy];
+    } else if (a.column === b.column && Math.abs(a.row - b.row) === 1) {
+      const side = Math.sign(b.cy - a.cy);
+      from = [a.cx, a.cy + side * half];
+      to = [b.cx, b.cy - side * half];
+    }
+    const start = project(from[0], from[1], h);
+    const end = project(to[0], to[1], h);
+    return {
+      id: edge.id,
+      source: edge.from,
+      target: edge.to,
+      label: edge.label ?? '',
+      claimId: edge.claimId,
+      color: 0,
+      path: `M${round(start[0])} ${round(start[1])} L${round(end[0])} ${round(end[1])}`,
+      labelAt: [round((start[0] + end[0]) / 2), round((start[1] + end[1]) / 2)],
+    };
+  });
+
+  let floor = '';
+  if (blocks.length > 0) {
+    const rects = blocks.map((block) => block.rect);
+    const x0 = Math.min(...rects.map((rect) => rect.x0)) - FLOOR_PAD;
+    const x1 = Math.max(...rects.map((rect) => rect.x1)) + FLOOR_PAD;
+    const y0 = Math.min(...rects.map((rect) => rect.y0)) - FLOOR_PAD;
+    const y1 = Math.max(...rects.map((rect) => rect.y1)) + FLOOR_PAD;
+    floor = polygon([project(x0, y0), project(x1, y0), project(x1, y1), project(x0, y1)].map(note));
+  }
+
+  return { blocks, links, strips: [], floor, box: boxAround(seen), fontSize, lineHeight: fontSize * LINE_HEIGHT, track };
+}
+
 /**
  * @param graph  a diagram of the report: `{ nodes: [{ id, label, claimId }], edges: [{ id, from, to, label, claimId }] }`
  * @param options `{ fontSize }` the letter height on a block, in floor units
@@ -412,32 +559,14 @@ export function layoutIso(graph, options = {}) {
 
   const blocks = nodes.map((node) => {
     const { x: cx, y: cy } = g.node(node.id);
-    const x0 = cx - w / 2;
-    const x1 = cx + w / 2;
-    const y0 = cy - d / 2;
-    const y1 = cy + d / 2;
-    const lines = fitLabel(node.label, fontSize);
     return {
+      ...blockAt(cx, cy, note),
       id: node.id,
       label: node.label,
       claimId: node.claimId,
       // The colour of the lines that leave it, as an index into `LINE_COLORS`; null when none does.
       color: colorOf.get(node.id) ?? null,
-      lines,
-      top: polygon([project(x0, y0, h), project(x1, y0, h), project(x1, y1, h), project(x0, y1, h)].map(note)),
-      // The two sides that face the reader.
-      left: polygon([project(x0, y1, h), project(x1, y1, h), project(x1, y1, 0), project(x0, y1, 0)].map(note)),
-      right: polygon([project(x1, y0, h), project(x1, y1, h), project(x1, y1, 0), project(x1, y0, 0)].map(note)),
-      // The light it throws on the floor.
-      glow: polygon([project(x0 - 10, y0 - 10), project(x1 + 14, y0 - 10), project(x1 + 14, y1 + 14), project(x0 - 10, y1 + 14)]),
-      // A thin line under the top edge of the front side.
-      accent: [project(x0 + 10, y1, h - 7), project(x1 - 10, y1, h - 7)].map(([x, y]) => [round(x), round(y)]),
-      centre: project(cx, cy, h),
-      // Further from the reader first, so that nearer blocks are drawn over them.
-      order: cx + cy,
-      row: cy,
-      span: [x0, x1],
-      rect: { x0, x1, y0, y1 },
+      lines: fitLabel(node.label, fontSize),
     };
   });
   blocks.sort((a, b) => a.order - b.order);
@@ -501,11 +630,5 @@ export function layoutIso(graph, options = {}) {
       );
     });
 
-  const xs = seen.map((point) => point[0]);
-  const ys = seen.map((point) => point[1]);
-  const box = seen.length
-    ? { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) }
-    : { x: 0, y: 0, width: 1, height: 1 };
-
-  return { blocks, links, strips, floor, box, fontSize, lineHeight: fontSize * LINE_HEIGHT };
+  return { blocks, links, strips, floor, box: boxAround(seen), fontSize, lineHeight: fontSize * LINE_HEIGHT, track: [] };
 }

@@ -1,8 +1,9 @@
 <template>
   <div class="arch-iso" :class="{ 'is-full': full, 'with-panel': full && panelOpen }" :style="full ? null : { height: `${height}px` }">
     <div class="toolbar">
-      <span class="hint">{{ t('iso.hint') }}</span>
+      <span class="hint">{{ t(steps ? 'flow.hint' : 'iso.hint') }}</span>
       <div class="actions">
+        <el-button v-if="steps" size="small" type="warning" plain data-play @click="togglePlay">{{ t(playing ? 'flow.stop' : 'flow.play') }}</el-button>
         <el-button size="small" @click="copyMermaid">{{ copied }}</el-button>
         <el-button size="small" @click="exportSvg">{{ t('graph.exportSvg') }}</el-button>
         <el-button size="small" @click="fit">{{ t('graph.fit') }}</el-button>
@@ -44,7 +45,10 @@
             :filter="`url(#${uid}-glow)`"
           />
 
-          <!-- The relations, on the floor between the blocks. Drawn before the blocks: what stands in front is drawn over them. -->
+          <!-- The relations of an architecture run on the floor and are drawn before the blocks: what stands in front
+               is drawn over them. The bridges of a flow are at the height of the tops, in front of the sides, and come after. -->
+          <template v-for="layer in layers" :key="layer">
+          <template v-if="layer === 'links'">
           <g
             v-for="link in scene.links"
             :key="link.id"
@@ -60,7 +64,7 @@
               fill="none"
               :class="{ flowing: animate }"
               :stroke="LINE_COLORS[link.color]"
-              :stroke-width="isLitLink(link) && focused ? 3 : 1.8"
+              :stroke-width="isLitLink(link) && focused ? 3 : steps ? 2.4 : 1.8"
               vector-effect="non-scaling-stroke"
               stroke-dasharray="7 5"
               stroke-linecap="round"
@@ -69,8 +73,10 @@
             <!-- A wider line that is not seen, to make the thin one easy to hit. -->
             <path :d="link.path" fill="none" stroke="#000" stroke-opacity="0" stroke-width="16" data-hit />
           </g>
+          </template>
 
           <!-- The components, the furthest first. -->
+          <template v-else>
           <g
             v-for="(block, index) in scene.blocks"
             :key="block.id"
@@ -90,6 +96,8 @@
             <!-- Dashed amber is how this page marks what a model concluded. -->
             <polygon :points="block.top" :fill="isHot(block.id) ? AMBER : '#1b2740'" :stroke="isHot(block.id) ? LIT : AMBER" stroke-width="1.5" stroke-dasharray="6 4" stroke-linejoin="round" />
           </g>
+          </template>
+          </template>
 
           <!-- The names, upright, over everything else. -->
           <text
@@ -112,6 +120,23 @@
             <tspan v-for="(line, row) in block.lines" :key="row" x="0" :y="lineY(block.lines.length, row)">{{ line }}</tspan>
           </text>
 
+          <!-- The number of each step of a flow, at the far corner of its block. -->
+          <template v-if="steps">
+            <g
+              v-for="block in scene.blocks"
+              :key="`step-${block.id}`"
+              class="name"
+              :class="{ rise: animate }"
+              :transform="`translate(${block.corner[0]} ${block.corner[1]}) scale(${nameScale})`"
+              :opacity="isLitBlock(block.id) ? 1 : 0.22"
+              pointer-events="none"
+              data-step
+            >
+              <circle r="15" :fill="isHot(block.id) ? '#1c1202' : AMBER" :stroke="isHot(block.id) ? LIT : '#0b1220'" stroke-width="2" />
+              <text text-anchor="middle" y="5.5" font-size="15" font-weight="700" :fill="isHot(block.id) ? LIT : '#1c1202'">{{ block.step }}</text>
+            </g>
+          </template>
+
           <!-- What a relation says, for the ones that are lit. -->
           <g v-for="link in labelled" :key="`label-${link.id}`" class="link-label" :transform="`translate(${labelAt(link)[0]} ${labelAt(link)[1]}) scale(${1 / view.k})`" pointer-events="none">
             <rect :x="-labelWidth(link.label) / 2" y="-11" :width="labelWidth(link.label)" height="22" rx="11" fill="#0b1220" :stroke="LINE_COLORS[link.color]" stroke-width="1.2" />
@@ -125,7 +150,7 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import { LINE_COLORS, layoutIso, textWidth } from './arch-iso.js';
+import { LINE_COLORS, layoutChain, layoutIso, textWidth } from './arch-iso.js';
 import { panelOpen, useFullscreen } from './fullscreen.js';
 import { t } from './i18n.js';
 import { copyText, toMermaid } from './mermaid.js';
@@ -149,7 +174,16 @@ const props = defineProps({
   /** The name of the exported file. */
   flowId: { type: String, default: 'architecture' },
   height: { type: Number, default: 700 },
+  /**
+   * What the diagram is of. `layers`: an architecture, rows by what points to what, lines on the floor.
+   * `steps`: a flow, its steps in order along a path that turns back at the end of each row, and a
+   * button that walks through them.
+   */
+  mode: { type: String, default: 'layers' },
 });
+
+const steps = computed(() => props.mode === 'steps');
+const layers = computed(() => (steps.value ? ['blocks', 'links'] : ['links', 'blocks']));
 
 const emit = defineEmits(['select']);
 
@@ -167,7 +201,7 @@ const view = reactive({ x: 0, y: 0, k: 1 });
 /** Whether the reader has moved or zoomed the picture: from then on it is not refitted behind their back. */
 let moved = false;
 
-const scene = computed(() => layoutIso(props.graph));
+const scene = computed(() => (steps.value ? layoutChain(props.graph) : layoutIso(props.graph)));
 
 const hoverBlock = ref(null);
 const hoverLink = ref(null);
@@ -210,22 +244,60 @@ const litBlocks = computed(() => {
   return ids;
 });
 
+// ---- Walking through a flow ----------------------------------------------
+
+/** How far the walk has come, as a place in `scene.track`; null when nobody is walking. */
+const walked = ref(null);
+const playing = computed(() => walked.value !== null);
+const STEP_MS = 850;
+let walker = null;
+
+function placeOf(id) {
+  return scene.value.track.indexOf(id);
+}
+
+function stopPlay() {
+  clearInterval(walker);
+  walker = null;
+  walked.value = null;
+}
+
+/** Lights the steps one after another, the way the flow runs, and leaves the picture as it was. */
+function togglePlay() {
+  if (playing.value) {
+    stopPlay();
+    return;
+  }
+  const last = scene.value.track.length - 1;
+  if (last < 0) return;
+  hoverBlock.value = null;
+  hoverLink.value = null;
+  walked.value = 0;
+  walker = setInterval(() => {
+    if (walked.value >= last) stopPlay();
+    else walked.value += 1;
+  }, STEP_MS);
+}
+
 function isLitBlock(id) {
+  if (playing.value) return placeOf(id) <= walked.value;
   return !focused.value || litBlocks.value.has(id);
 }
 /** The component itself, as against the ones lit because they are linked to it. */
 function isHot(id) {
+  if (playing.value) return placeOf(id) === walked.value;
   return focusBlock.value === id;
 }
 function isLitLink(link) {
   return !focused.value || litLinks.value.has(link.id);
 }
 function linkOpacity(link) {
+  if (playing.value) return placeOf(link.target) <= walked.value ? 1 : 0.07;
   if (!focused.value) return 0.9;
   return litLinks.value.has(link.id) ? 1 : 0.07;
 }
 
-const labelled = computed(() => (focused.value ? scene.value.links.filter((link) => litLinks.value.has(link.id) && link.label) : []));
+const labelled = computed(() => (focused.value && !playing.value ? scene.value.links.filter((link) => litLinks.value.has(link.id) && link.label) : []));
 
 /** In the middle of the line: between the two blocks, on the name of neither. */
 function labelAt(link) {
@@ -334,10 +406,14 @@ onMounted(() => {
   });
   resizer.observe(stageRef.value);
 });
-onBeforeUnmount(() => resizer?.disconnect());
+onBeforeUnmount(() => {
+  resizer?.disconnect();
+  stopPlay();
+});
 
 // Another report, or the same one in the other language: the labels have other lengths.
 watch(scene, () => {
+  stopPlay();
   hoverBlock.value = null;
   hoverLink.value = null;
   picked.value = null;
@@ -367,6 +443,7 @@ async function copyMermaid() {
 async function exportSvg() {
   const source = svgRef.value;
   if (!source || scene.value.blocks.length === 0) return;
+  stopPlay();
   hoverBlock.value = null;
   hoverLink.value = null;
   picked.value = null;
@@ -401,7 +478,9 @@ async function exportSvg() {
 /** Used by verification scripts: what is drawn, and a way to select without a mouse. */
 function describe() {
   return {
-    nodes: scene.value.blocks.map((block) => ({ id: block.id, label: block.label, claimId: block.claimId, lines: block.lines })),
+    nodes: scene.value.blocks.map((block) => ({ id: block.id, label: block.label, claimId: block.claimId, lines: block.lines, step: block.step })),
+    track: scene.value.track,
+    walked: walked.value,
     edges: scene.value.links.map((link) => ({ id: link.id, claimId: link.claimId, label: link.label })),
   };
 }
@@ -420,7 +499,7 @@ function selectById(id) {
   }
   return false;
 }
-defineExpose({ describe, selectById });
+defineExpose({ describe, selectById, togglePlay });
 </script>
 
 <style lang="less" scoped>
