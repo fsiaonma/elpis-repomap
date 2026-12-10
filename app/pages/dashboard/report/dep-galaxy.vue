@@ -29,7 +29,7 @@
     <div class="stage" :style="full ? null : { height: `${HEIGHT}px` }">
       <p v-if="!started" class="waiting">{{ t('galaxy.waiting') }}</p>
       <!-- The drawing library owns what is inside this element; Vue puts nothing there. -->
-      <div ref="canvasRef" class="canvas" @mouseleave="leave"></div>
+      <div ref="canvasRef" class="canvas" @pointermove="track" @mouseleave="leave"></div>
     </div>
     <p v-if="current" class="current" data-current>
       <code>{{ current.path }}</code>
@@ -77,6 +77,12 @@ const LIT_LINK = 'rgba(226, 232, 240, 0.85)';
  */
 const MAX_AMBIENT = 180;
 const AMBIENT_SHARE = 0.12;
+/** A dot is not drawn smaller than this on the page, however far the picture is zoomed out. */
+const MIN_DOT_PX = 2.6;
+/** The pointer takes the nearest file within this distance of its dot, in pixels: a dot is too small to aim at. */
+const SNAP_PX = 16;
+/** The most linked files have their names written while nothing is picked. */
+const HUB_LABELS = 10;
 /** Names are written next to at most this many lit files. */
 const MAX_LABELS = 40;
 
@@ -103,6 +109,11 @@ let fg = null;
 let visible = false;
 let fitted = false;
 let hoverId = null;
+/** The file the drawing library finds under the pointer, and the file near the pointer when there is none under it. */
+let underId = null;
+let nearId = null;
+let hubs = [];
+let trackFrame = 0;
 let selectedId = null;
 let hoveredGroup = null;
 let pinnedGroup = null;
@@ -229,12 +240,54 @@ function refresh() {
   activeGroup.value = focusGroup();
 }
 
-/** The library only looks for the file under the pointer while the pointer is on the drawing. */
-function leave() {
-  if (hoverId !== null) {
-    hoverId = null;
+/** The file pointed at: the one under the pointer, else the one nearest to it. */
+function point() {
+  const id = underId ?? nearId;
+  if (canvasRef.value) canvasRef.value.style.cursor = id !== null ? 'pointer' : '';
+  if (id !== hoverId) {
+    hoverId = id;
     refresh();
   }
+}
+
+/** The file whose dot is nearest to a place on the drawing, when it is within reach. */
+function nearest(x, y) {
+  if (!fg) return null;
+  const scale = fg.zoom();
+  const at = fg.screen2GraphCoords(x, y);
+  let best = null;
+  let bestGap = SNAP_PX;
+  for (const node of galaxy.nodes) {
+    if (node.x === undefined) continue;
+    // From the edge of the dot, in pixels.
+    const gap = (Math.hypot(node.x - at.x, node.y - at.y) - shown(node, scale)) * scale;
+    if (gap < bestGap) {
+      bestGap = gap;
+      best = node.id;
+    }
+  }
+  return best;
+}
+
+/** Follows the pointer over the drawing, at most once a frame. */
+function track(event) {
+  // A button is down: the picture or a file is being dragged.
+  if (event.buttons !== 0 || trackFrame) return;
+  const rect = canvasRef.value.getBoundingClientRect();
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+  trackFrame = requestAnimationFrame(() => {
+    trackFrame = 0;
+    nearId = nearest(x, y);
+    point();
+  });
+}
+
+/** The library only looks for the file under the pointer while the pointer is on the drawing. */
+function leave() {
+  underId = null;
+  nearId = null;
+  point();
 }
 
 function hoverGroup(key) {
@@ -264,29 +317,105 @@ function select(node) {
 /** Files that many others are linked to get a faint ring, so that the centres of the picture can be found. */
 const HALO_FROM = 12;
 
-/** The name of a lit file, next to its dot. Only when few are lit: more would cover the picture. */
-function drawLabel(node, ctx, scale) {
-  if (node.degree >= HALO_FROM && isLitNode(node)) {
+/** Names many files share say nothing alone: `index.ts`, `__init__.py`, `mod.rs` are written with their directory. */
+const SHARED_NAME = /^(index|main|mod|__init__|__main__)\./;
+const GENERIC_DIR = /^(src|lib|source|sources|app)$/;
+function nameOf(node) {
+  if (!SHARED_NAME.test(node.name)) return node.name;
+  // Up to the first directory that is not itself a name every package has.
+  const parts = node.path.split('/');
+  let from = parts.length - 2;
+  while (from > 0 && GENERIC_DIR.test(parts[from])) from -= 1;
+  return parts.slice(Math.max(from, 0)).join('/');
+}
+
+/** A name next to a dot, with an edge in the colour of the background so that it reads over lines and dots. */
+function writeName(ctx, scale, node, px, bold) {
+  ctx.font = `${bold ? '600 ' : ''}${px / scale}px sans-serif`;
+  ctx.textBaseline = 'middle';
+  // Clear of the ring round the file that is picked.
+  const x = node.x + shown(node, scale) + (bold ? 7 : 3) / scale;
+  ctx.lineWidth = 3 / scale;
+  ctx.strokeStyle = BACKGROUND;
+  ctx.strokeText(nameOf(node), x, node.y);
+  ctx.fillStyle = '#e5e7eb';
+  ctx.fillText(nameOf(node), x, node.y);
+}
+
+/** The room a name takes next to its dot, in the units of the drawing. */
+function nameBox(ctx, scale, node, px) {
+  ctx.font = `${px / scale}px sans-serif`;
+  const x = node.x + shown(node, scale) + 3 / scale;
+  const half = (px * 0.7) / scale;
+  return { left: x, right: x + ctx.measureText(nameOf(node)).width, top: node.y - half, bottom: node.y + half };
+}
+function overlaps(a, b) {
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
+
+/** One file: its ring when many are linked to it, its dot, and its name when it is lit and few are. */
+function drawNode(node, ctx, scale) {
+  const lit = isLitNode(node);
+  const r = shown(node, scale);
+  if (node.degree >= HALO_FROM && lit) {
     // With motion on the ring slowly swells and fades, each file at its own moment.
     const beat = motion.value ? (Math.sin(performance.now() / 900 + node.index * 1.7) + 1) / 2 : 0;
     ctx.beginPath();
-    ctx.arc(node.x, node.y, radius(node) * (2.2 + beat * 1.1), 0, 2 * Math.PI);
+    ctx.arc(node.x, node.y, r * (2.2 + beat * 1.1), 0, 2 * Math.PI);
     ctx.fillStyle = `${node.color}${beat > 0.5 ? '1c' : '26'}`;
     ctx.fill();
   }
+  ctx.beginPath();
+  ctx.arc(node.x, node.y, r, 0, 2 * Math.PI);
+  ctx.fillStyle = lit ? node.color : DIM_NODE;
+  ctx.fill();
   const id = focusId();
-  if (id === null || !isLitNode(node)) return;
-  const lit = (linked.get(id)?.nodes.size ?? 0) + 1;
-  if (node.id !== id && lit > MAX_LABELS) return;
-  const size = (node.id === id ? 13 : 11) / scale;
-  ctx.font = `${node.id === id ? '600 ' : ''}${size}px sans-serif`;
-  ctx.textBaseline = 'middle';
-  const x = node.x + (radius(node) + 3 / scale);
-  ctx.lineWidth = 3 / scale;
-  ctx.strokeStyle = BACKGROUND;
-  ctx.strokeText(node.name, x, node.y);
-  ctx.fillStyle = '#e5e7eb';
-  ctx.fillText(node.name, x, node.y);
+  if (node.id === id) {
+    // A ring round the file pointed at or clicked: the pointer may be beside it, not on it.
+    ctx.beginPath();
+    ctx.arc(node.x, node.y, r + 3 / scale, 0, 2 * Math.PI);
+    ctx.lineWidth = 1.5 / scale;
+    ctx.strokeStyle = '#f8fafc';
+    ctx.stroke();
+  }
+  if (id === null || !lit) return;
+  const count = (linked.get(id)?.nodes.size ?? 0) + 1;
+  // The name of the picked file itself is written last, over everything: see drawNamesOnTop.
+  if (node.id === id || count > MAX_LABELS) return;
+  // A neighbour so close that its name would lie under that of the picked file goes without.
+  const picked = nodeById.get(id);
+  if (picked && overlaps(nameBox(ctx, scale, node, 11), nameBox(ctx, scale, picked, 15))) return;
+  writeName(ctx, scale, node, 11, false);
+}
+
+/** Where the library looks for the file under the pointer: the dot, a little larger. */
+function paintPointerArea(node, color, ctx, scale) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(node.x, node.y, shown(node, scale) + 2 / scale, 0, 2 * Math.PI);
+  ctx.fill();
+}
+
+/**
+ * Over everything else. With a file picked: its name. With none: the names of the most linked files, to start
+ * from, the most linked first, leaving out a name that would lie over one already written.
+ */
+function drawNamesOnTop(ctx, scale) {
+  const id = focusId();
+  if (id !== null) {
+    const node = nodeById.get(id);
+    if (node && node.x !== undefined) writeName(ctx, scale, node, 13, true);
+    return;
+  }
+  const group = focusGroup();
+  const taken = [];
+  for (const node of hubs) {
+    if (node.x === undefined || (group !== null && node.group !== group)) continue;
+    const box = nameBox(ctx, scale, node, 11);
+    if (taken.some((other) => overlaps(box, other))) continue;
+    taken.push(box);
+    writeName(ctx, scale, node, 11, false);
+  }
 }
 
 const NODE_REL_SIZE = 3;
@@ -295,6 +424,10 @@ function nodeVal(node) {
 }
 function radius(node) {
   return Math.sqrt(nodeVal(node)) * NODE_REL_SIZE;
+}
+/** The radius a dot is drawn with at a zoom: its own, and never less than the smallest that can be seen. */
+function shown(node, scale) {
+  return Math.max(radius(node), MIN_DOT_PX / scale);
 }
 
 function start() {
@@ -311,8 +444,10 @@ function start() {
     .nodeColor((node) => (isLitNode(node) ? node.color : DIM_NODE))
     // The path of the file pointed at is written under the picture, not in a tooltip over it.
     .nodeLabel(() => '')
-    .nodeCanvasObjectMode(() => 'after')
-    .nodeCanvasObject(drawLabel)
+    .nodeCanvasObjectMode(() => 'replace')
+    .nodeCanvasObject(drawNode)
+    .nodePointerAreaPaint(paintPointerArea)
+    .onRenderFramePost(drawNamesOnTop)
     .linkColor(linkColor)
     .linkWidth((link) => (isLitLink(link) ? 1.4 : 0.6))
     .linkDirectionalParticles(particlesOf)
@@ -331,12 +466,17 @@ function start() {
     .d3AlphaDecay(large ? 0.035 : 0.0228)
     .d3VelocityDecay(0.35)
     .onNodeHover((node) => {
-      hoverId = node ? node.id : null;
-      if (canvasRef.value) canvasRef.value.style.cursor = node ? 'pointer' : '';
-      refresh();
+      underId = node ? node.id : null;
+      point();
     })
     .onNodeClick(select)
     .onBackgroundClick(() => {
+      // A click beside a dot is a click on it.
+      const near = nodeById.get(nearId);
+      if (near) {
+        select(near);
+        return;
+      }
       selectedId = null;
       pinnedGroup = null;
       refresh();
@@ -373,6 +513,10 @@ function stop() {
   }
   started.value = false;
   fitted = false;
+  cancelAnimationFrame(trackFrame);
+  trackFrame = 0;
+  underId = null;
+  nearId = null;
   hoverId = null;
   selectedId = null;
   hoveredGroup = null;
@@ -385,6 +529,10 @@ function rebuild() {
   stop();
   galaxy = buildGalaxy(props.graph);
   nodeById = new Map(galaxy.nodes.map((node) => [node.id, node]));
+  hubs = galaxy.nodes
+    .filter((node) => node.degree >= HALO_FROM)
+    .sort((a, b) => b.degree - a.degree)
+    .slice(0, HUB_LABELS);
   linked = new Map();
   groups.value = galaxy.groups;
   fileCount.value = galaxy.nodes.length;
@@ -460,6 +608,9 @@ const inspect = {
     if (node) select(node);
     return Boolean(node);
   },
+  /** A file with the fewest links: the smallest dot there is. */
+  leaf: () => [...galaxy.nodes].sort((x, y) => x.degree - y.degree)[0]?.path ?? null,
+  hubs: () => hubs.map(nameOf),
   /** Where a file is on the page, in pixels from the top left of the drawing; the most linked file when no path is given. */
   screenOf: (path) => {
     const node = path
