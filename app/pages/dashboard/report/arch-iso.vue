@@ -25,11 +25,9 @@
           <filter :id="`${uid}-glow`" x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="12" />
           </filter>
-          <marker :id="`${uid}-arrow`" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-            <path d="M0 0.8L10 5L0 9.2z" :fill="AMBER" />
-          </marker>
-          <marker :id="`${uid}-arrow-lit`" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-            <path d="M0 0.8L10 5L0 9.2z" :fill="LIT" />
+          <!-- One arrowhead for each colour a line can have. -->
+          <marker v-for="(color, index) in LINE_COLORS" :id="`${uid}-arrow-${index}`" :key="color" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="20" orient="auto">
+            <path d="M0 0.8L10 5L0 9.2z" :fill="color" />
           </marker>
         </defs>
         <g data-world :transform="`translate(${view.x} ${view.y}) scale(${view.k})`">
@@ -61,11 +59,12 @@
               :d="link.path"
               fill="none"
               :class="{ flowing: animate }"
-              :stroke="isLitLink(link) && focused ? LIT : AMBER"
-              :stroke-width="isLitLink(link) && focused ? 2.6 : 1.8"
+              :stroke="LINE_COLORS[link.color]"
+              :stroke-width="isLitLink(link) && focused ? 3 : 1.8"
+              vector-effect="non-scaling-stroke"
               stroke-dasharray="7 5"
               stroke-linecap="round"
-              :marker-end="`url(#${uid}-arrow${isLitLink(link) && focused ? '-lit' : ''})`"
+              :marker-end="`url(#${uid}-arrow-${link.color})`"
             />
             <!-- A wider line that is not seen, to make the thin one easy to hit. -->
             <path :d="link.path" fill="none" stroke="#000" stroke-opacity="0" stroke-width="16" data-hit />
@@ -87,7 +86,7 @@
             <title>{{ block.label }}</title>
             <polygon :points="block.right" :fill="isHot(block.id) ? '#78350f' : '#0b1322'" :stroke="AMBER" stroke-opacity="0.35" stroke-width="1" stroke-linejoin="round" />
             <polygon :points="block.left" :fill="isHot(block.id) ? '#92400e' : '#111b30'" :stroke="AMBER" stroke-opacity="0.35" stroke-width="1" stroke-linejoin="round" />
-            <line :x1="block.accent[0][0]" :y1="block.accent[0][1]" :x2="block.accent[1][0]" :y2="block.accent[1][1]" :stroke="isHot(block.id) ? LIT : AMBER" stroke-opacity="0.75" stroke-width="1.6" stroke-linecap="round" />
+            <line :x1="block.accent[0][0]" :y1="block.accent[0][1]" :x2="block.accent[1][0]" :y2="block.accent[1][1]" :stroke="block.color === null ? AMBER : LINE_COLORS[block.color]" :stroke-opacity="block.color === null ? 0.35 : 1" stroke-width="2.4" stroke-linecap="round" />
             <!-- Dashed amber is how this page marks what a model concluded. -->
             <polygon :points="block.top" :fill="isHot(block.id) ? AMBER : '#1b2740'" :stroke="isHot(block.id) ? LIT : AMBER" stroke-width="1.5" stroke-dasharray="6 4" stroke-linejoin="round" />
           </g>
@@ -115,8 +114,8 @@
 
           <!-- What a relation says, for the ones that are lit. -->
           <g v-for="link in labelled" :key="`label-${link.id}`" class="link-label" :transform="`translate(${labelAt(link)[0]} ${labelAt(link)[1]}) scale(${1 / view.k})`" pointer-events="none">
-            <rect :x="-labelWidth(link.label) / 2" y="-11" :width="labelWidth(link.label)" height="22" rx="11" fill="#0b1220" :stroke="LIT" stroke-opacity="0.7" stroke-width="1" />
-            <text text-anchor="middle" y="4" font-size="12" :fill="LIT">{{ link.label }}</text>
+            <rect :x="-labelWidth(link.label) / 2" y="-11" :width="labelWidth(link.label)" height="22" rx="11" fill="#0b1220" :stroke="LINE_COLORS[link.color]" stroke-width="1.2" />
+            <text text-anchor="middle" y="4" font-size="12" fill="#f8fafc">{{ link.label }}</text>
           </g>
         </g>
       </svg>
@@ -126,7 +125,7 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import { layoutIso, textWidth } from './arch-iso.js';
+import { LINE_COLORS, layoutIso, textWidth } from './arch-iso.js';
 import { panelOpen, useFullscreen } from './fullscreen.js';
 import { t } from './i18n.js';
 import { copyText, toMermaid } from './mermaid.js';
@@ -136,8 +135,10 @@ import { copyText, toMermaid } from './mermaid.js';
  * above at an angle: a block for every component, a line for every
  * relation, rows by what points to what. Every block and every line is an
  * `inferred` claim and opens its evidence when clicked, as in the flat
- * diagram this replaced; the amber dashes that mark inferred content on
- * this page are kept on the tops and on the lines.
+ * diagram this replaced; the dashes that mark inferred content on this
+ * page are kept on the tops and on the lines. The lines that leave one
+ * component share a colour, which the strip on its front repeats: a line
+ * can be followed back to where it starts.
  *
  * What a relation says is written when the pointer is on it or on one of
  * its two components, or when one of them was clicked: nineteen sentences at

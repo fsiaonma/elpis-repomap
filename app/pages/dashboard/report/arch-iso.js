@@ -21,14 +21,21 @@ export const BLOCK = { w: 204, d: 204, h: 42 };
  * each gap is that much wider than the band the lines use: the band lies
  * against the block further from the reader.
  */
-const ROW_BAND = 84;
-const COLUMN_BAND = 56;
+const ROW_BAND = 126;
+const COLUMN_BAND = 84;
 const ROW_GAP = BLOCK.h + ROW_BAND + 8;
 const COLUMN_GAP = BLOCK.h + COLUMN_BAND + 8;
 /** How far the first line of a band keeps from the block it lies against. */
-const BAND_START = 14;
+const BAND_START = 18;
 const CORNER = 11;
-const STAGGER = 6;
+
+/**
+ * The colours of the lines. All lines that leave one component have the
+ * same one, so that a line can be told from its neighbours and followed
+ * back to where it starts. With more components than colours they repeat.
+ */
+export const LINE_COLORS = ['#f59e0b', '#38bdf8', '#34d399', '#f472b6', '#a78bfa', '#a3e635', '#fb7185', '#22d3ee', '#fb923c', '#e879f9'];
+const STAGGER = 8;
 const LINE_HEIGHT = 1.25;
 const MAX_LINES = 4;
 /** How far a row's strip of floor reaches beyond its blocks. */
@@ -247,7 +254,7 @@ export function routeOnFloor(rects, edges) {
     const ids = [...hop.entering, ...hop.passing];
     const blocks = rows[hop.row].blocks;
     const open = hop.gap === 0 || hop.gap === blocks.length;
-    const step = open ? 12 : Math.min(12, (COLUMN_BAND - BAND_START - STAGGER) / Math.max(1, ids.length - 1));
+    const step = open ? 16 : Math.min(16, (COLUMN_BAND - BAND_START - STAGGER) / Math.max(1, ids.length - 1));
     // Blocks of two rows often stand in line; set off, the ways past one row do not run into those past the next.
     const stagger = (hop.row % 2) * STAGGER;
     ids.forEach((id, index) => {
@@ -278,12 +285,16 @@ export function routeOnFloor(rects, edges) {
     list.forEach((plan, index) => {
       const { x0, x1 } = plan.upperBlock;
       const wanted = x0 + ((x1 - x0) * (index + 1)) / (list.length + 1);
+      // As far from the others as there is room for on this side of the block.
+      const apart = Math.max(3, Math.min(10, (x1 - x0) / (list.length + 1) - 1));
+      const free = (x) => x >= x0 + 4 && x <= x1 - 4 && !taken.some((other) => Math.abs(other - x) < apart);
       let x = wanted;
-      for (let attempt = 1; attempt <= 40; attempt += 1) {
-        if (x >= x0 + 4 && x <= x1 - 4 && !taken.some((other) => Math.abs(other - x) < 6)) break;
+      for (let attempt = 1; attempt <= 60 && !free(x); attempt += 1) {
         // A little to the right, a little to the left, a little further to the right, and so on.
-        x = wanted + Math.ceil(attempt / 2) * 7 * (attempt % 2 === 1 ? 1 : -1);
+        x = wanted + Math.ceil(attempt / 2) * (apart + 1) * (attempt % 2 === 1 ? 1 : -1);
       }
+      // No free place at all: where it would have been, rather than off the block.
+      if (!free(x)) x = wanted;
       taken.push(x);
       portX.set(plan.id, x);
     });
@@ -310,12 +321,12 @@ export function routeOnFloor(rects, edges) {
     stretches.sort((a, b) => a.from - b.from || a.to - b.to);
     const ends = [];
     for (const stretch of stretches) {
-      let track = ends.findIndex((end) => end < stretch.from - 6);
+      let track = ends.findIndex((end) => end < stretch.from - 12);
       if (track === -1) track = ends.length;
       ends[track] = stretch.to;
       stretch.track = track;
     }
-    const step = Math.min(14, (ROW_BAND - BAND_START) / Math.max(1, ends.length - 1));
+    const step = Math.min(22, (ROW_BAND - BAND_START) / Math.max(1, ends.length - 1));
     for (const stretch of stretches) {
       trackY.set(stretch, rows[corridor].y1 + BAND_START + stretch.track * step);
     }
@@ -391,6 +402,14 @@ export function layoutIso(graph, options = {}) {
     return point;
   };
 
+  // A colour for every component that a relation starts at, in the order of the report.
+  const colorOf = new Map();
+  for (const node of nodes) {
+    if (edges.some((edge) => edge.from === node.id)) {
+      colorOf.set(node.id, colorOf.size % LINE_COLORS.length);
+    }
+  }
+
   const blocks = nodes.map((node) => {
     const { x: cx, y: cy } = g.node(node.id);
     const x0 = cx - w / 2;
@@ -402,6 +421,8 @@ export function layoutIso(graph, options = {}) {
       id: node.id,
       label: node.label,
       claimId: node.claimId,
+      // The colour of the lines that leave it, as an index into `LINE_COLORS`; null when none does.
+      color: colorOf.get(node.id) ?? null,
       lines,
       top: polygon([project(x0, y0, h), project(x1, y0, h), project(x1, y1, h), project(x0, y1, h)].map(note)),
       // The two sides that face the reader.
@@ -440,6 +461,7 @@ export function layoutIso(graph, options = {}) {
       target: edge.to,
       label: edge.label ?? '',
       claimId: edge.claimId,
+      color: colorOf.get(edge.from),
       path: floorPath(way),
       // Where what it says is written.
       labelAt: pointAlong(points, 0.5),

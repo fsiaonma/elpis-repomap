@@ -169,7 +169,7 @@ const en = {
 
   // diagrams
   'graph.hint': 'Click a box or an arrow to see the code behind it.',
-  'iso.hint': 'Each block is a component, each moving line a relation; what the others rest on stands nearest. Point at a block to see what its relations say, click a block or a line to see the code behind it. Scroll to zoom, drag to move.',
+  'iso.hint': 'Each block is a component, each moving line a relation, in the colour of the component it starts at; what the others rest on stands nearest. Point at a block to see what its relations say, click a block or a line to see the code behind it. Scroll to zoom, drag to move.',
   'graph.copy': 'Copy Mermaid',
   'graph.copied': 'Copied',
   'graph.copyFailed': 'Could not copy',
@@ -385,7 +385,7 @@ const zh = {
   'evidence.openFile': '打开文件',
 
   'graph.hint': '点击方框或箭头，查看它背后的代码。',
-  'iso.hint': '每个方块是一个组件，每条流动的线是一条关系；被依赖的组件离你最近。鼠标移到方块上可以看到它各条关系的说明，点击方块或连线查看背后的代码。滚轮缩放，拖动平移。',
+  'iso.hint': '每个方块是一个组件，每条流动的线是一条关系，颜色和它出发的组件正面那条色带相同；被依赖的组件离你最近。鼠标移到方块上可以看到它各条关系的说明，点击方块或连线查看背后的代码。滚轮缩放，拖动平移。',
   'graph.copy': '复制 Mermaid',
   'graph.copied': '已复制',
   'graph.copyFailed': '复制失败',
