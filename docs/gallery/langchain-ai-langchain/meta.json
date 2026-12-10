@@ -1,0 +1,57 @@
+{
+  "id": "20261210-140624-5e2bf6",
+  "input": "https://github.com/langchain-ai/langchain",
+  "repoName": "langchain-ai/langchain",
+  "source": "github",
+  "language": "en",
+  "commit": "044f21ae568e54843150efb90db9fe2ce9aa12ce",
+  "dirty": false,
+  "status": "done",
+  "stage": "agents",
+  "createdAt": "2026-12-10T14:06:24.711Z",
+  "updatedAt": "2026-12-10T14:11:29.880Z",
+  "progress": [
+    {
+      "key": "fetch",
+      "state": "done",
+      "startedAt": "2026-12-10T14:06:24.712Z",
+      "endedAt": "2026-12-10T14:06:31.139Z"
+    },
+    {
+      "key": "static",
+      "state": "done",
+      "startedAt": "2026-12-10T14:06:31.139Z",
+      "endedAt": "2026-12-10T14:06:37.736Z"
+    },
+    {
+      "key": "architecture",
+      "state": "done",
+      "startedAt": "2026-12-10T14:06:37.742Z",
+      "endedAt": "2026-12-10T14:09:19.885Z"
+    },
+    {
+      "key": "flows",
+      "state": "done",
+      "startedAt": "2026-12-10T14:09:19.887Z",
+      "endedAt": "2026-12-10T14:10:57.056Z"
+    },
+    {
+      "key": "translate",
+      "state": "done",
+      "startedAt": "2026-12-10T14:10:57.057Z",
+      "endedAt": "2026-12-10T14:11:29.535Z"
+    },
+    {
+      "key": "assemble",
+      "state": "done",
+      "startedAt": "2026-12-10T14:11:29.536Z",
+      "endedAt": "2026-12-10T14:11:29.880Z"
+    }
+  ],
+  "claims": {
+    "static": 5981,
+    "inferred": 47,
+    "verified": 0,
+    "rejected": 0
+  }
+}

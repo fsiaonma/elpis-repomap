@@ -52,6 +52,40 @@
       "reportSha256": "0201d354ecec4213919f5b3733a1f16d9687b0f33b9917a05e1dae3d1d06b4e7"
     },
     {
+      "slug": "langchain-ai-langchain",
+      "id": "20261210-140624-5e2bf6",
+      "name": "langchain-ai/langchain",
+      "url": "https://github.com/langchain-ai/langchain",
+      "commit": "044f21ae568e54843150efb90db9fe2ce9aa12ce",
+      "language": "en",
+      "analysedAt": "2026-12-10T14:06:24.711Z",
+      "claims": {
+        "static": 5981,
+        "inferred": 47
+      },
+      "rejected": 0,
+      "tokens": 524993,
+      "seconds": 305,
+      "reportSha256": "7ac343629ca8ba3cf428eb37c7548fbcd2ae11020635f6b82ccf7f81b691048f"
+    },
+    {
+      "slug": "langchain-ai-langgraph",
+      "id": "20261210-140043-7d6f60",
+      "name": "langchain-ai/langgraph",
+      "url": "https://github.com/langchain-ai/langgraph",
+      "commit": "fe46975acd566eea20a5e5304d46f6af07adcbe3",
+      "language": "en",
+      "analysedAt": "2026-12-10T14:00:43.525Z",
+      "claims": {
+        "static": 2075,
+        "inferred": 38
+      },
+      "rejected": 0,
+      "tokens": 1035707,
+      "seconds": 332,
+      "reportSha256": "ded97a89facc333f96d3adb2168ad29bff8abc5b773548982b57976a51748695"
+    },
+    {
       "slug": "nestjs-nest",
       "id": "20261208-150056-1119e9",
       "name": "nestjs/nest",

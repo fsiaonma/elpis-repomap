@@ -6,7 +6,7 @@
 
 ![一份报告：架构图和点开的证据、依赖星图、一条业务流程、启动指南](./docs/assets/demo.gif)
 
-**不安装也能看成品：**[画廊](https://fsiaonma.github.io/elpis-repomap/gallery/)里有 vuejs/core、nestjs/nest、fastapi/fastapi、facebook/react 和 elpis 的报告，都是产品原样写出来的。
+**不安装也能看成品：**[画廊](https://fsiaonma.github.io/elpis-repomap/gallery/)里有 vuejs/core、nestjs/nest、fastapi/fastapi、facebook/react、langchain-ai/langchain、langchain-ai/langgraph 和 elpis 的报告，都是产品原样写出来的。
 
 ## 为什么再做一个
 
