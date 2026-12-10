@@ -3,6 +3,7 @@
     <div class="toolbar">
       <span class="hint">{{ t('galaxy.hint') }}</span>
       <div class="actions">
+        <el-button size="small" data-motion @click="toggleMotion">{{ t(motion ? 'galaxy.motionOff' : 'galaxy.motionOn') }}</el-button>
         <el-button size="small" @click="exportPng">{{ t('galaxy.exportPng') }}</el-button>
         <el-button size="small" @click="fit">{{ t('graph.fit') }}</el-button>
         <el-button size="small" data-fullscreen @click="toggleFull">{{ t(full ? 'graph.exitFullscreen' : 'graph.fullscreen') }}</el-button>
@@ -70,6 +71,12 @@ function linkAlpha() {
 }
 const DIM_LINK = 'rgba(148, 163, 184, 0.03)';
 const LIT_LINK = 'rgba(226, 232, 240, 0.85)';
+/**
+ * Lights run along at most this many lines when nothing is picked. Enough to show that the picture is of
+ * things that use one another, few enough to tell apart; the drawing is then redrawn on every frame.
+ */
+const MAX_AMBIENT = 180;
+const AMBIENT_SHARE = 0.12;
 /** Names are written next to at most this many lit files. */
 const MAX_LABELS = 40;
 
@@ -83,11 +90,15 @@ const started = ref(false);
 /** The file pointed at or, when none is, the file that was clicked: `{ path, degree }`. */
 const current = ref(null);
 const activeGroup = ref(null);
+/** Whether the picture moves when nothing is picked. Off from the start for a reader who asked the system for less motion. */
+const motion = ref(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 // Kept out of Vue's reactivity: the drawing library changes these objects on every frame.
 let galaxy = { nodes: [], links: [], groups: [], imports: 0 };
 let linked = new Map();
 let nodeById = new Map();
+/** The lines a light runs along while nothing is picked. */
+let ambient = new Set();
 let fg = null;
 let visible = false;
 let fitted = false;
@@ -145,6 +156,36 @@ function linkColor(link) {
     return link.source.group === group && link.target.group === group ? tint : DIM_LINK;
   }
   return tint;
+}
+
+/** A part of the lines, taken evenly from all of them. */
+function pickAmbient(links) {
+  const wanted = Math.min(MAX_AMBIENT, Math.ceil(links.length * AMBIENT_SHARE));
+  const picked = new Set();
+  if (wanted === 0) return picked;
+  const step = links.length / wanted;
+  for (let at = step / 2; at < links.length; at += step) picked.add(links[Math.floor(at)]);
+  return picked;
+}
+
+/**
+ * How many lights run along a line, from the file that imports to the file
+ * it imports. Two on each line of the file that is picked; else, with
+ * motion on, one on some of the lines — in a directory that is picked, on
+ * its own lines only.
+ */
+function particlesOf(link) {
+  if (isLitLink(link)) return 2;
+  if (!motion.value || focusId() !== null || !ambient.has(link)) return 0;
+  const group = focusGroup();
+  return group === null || (link.source.group === group && link.target.group === group) ? 1 : 0;
+}
+
+function toggleMotion() {
+  motion.value = !motion.value;
+  // With nothing moving the library can stop redrawing once the layout has come to rest.
+  fg?.autoPauseRedraw(!motion.value);
+  refresh();
 }
 
 /**
@@ -226,9 +267,11 @@ const HALO_FROM = 12;
 /** The name of a lit file, next to its dot. Only when few are lit: more would cover the picture. */
 function drawLabel(node, ctx, scale) {
   if (node.degree >= HALO_FROM && isLitNode(node)) {
+    // With motion on the ring slowly swells and fades, each file at its own moment.
+    const beat = motion.value ? (Math.sin(performance.now() / 900 + node.index * 1.7) + 1) / 2 : 0;
     ctx.beginPath();
-    ctx.arc(node.x, node.y, radius(node) * 2.2, 0, 2 * Math.PI);
-    ctx.fillStyle = `${node.color}26`;
+    ctx.arc(node.x, node.y, radius(node) * (2.2 + beat * 1.1), 0, 2 * Math.PI);
+    ctx.fillStyle = `${node.color}${beat > 0.5 ? '1c' : '26'}`;
     ctx.fill();
   }
   const id = focusId();
@@ -272,10 +315,12 @@ function start() {
     .nodeCanvasObject(drawLabel)
     .linkColor(linkColor)
     .linkWidth((link) => (isLitLink(link) ? 1.4 : 0.6))
-    .linkDirectionalParticles((link) => (isLitLink(link) ? 2 : 0))
-    .linkDirectionalParticleWidth(2.5)
-    .linkDirectionalParticleSpeed(0.006)
-    .linkDirectionalParticleColor(() => '#fde68a')
+    .linkDirectionalParticles(particlesOf)
+    .linkDirectionalParticleWidth((link) => (isLitLink(link) ? 2.5 : 2))
+    // Slower when nothing is picked, and not all at one pace.
+    .linkDirectionalParticleSpeed((link) => (isLitLink(link) ? 0.006 : 0.0025 + (link.index % 5) * 0.0006))
+    .linkDirectionalParticleColor((link) => (isLitLink(link) ? '#fde68a' : link.source.color))
+    .autoPauseRedraw(!motion.value)
     // Lines are too many and too thin to point at: a file is what is picked.
     .linkHoverPrecision(0)
     .enableNodeDrag(!large)
@@ -306,6 +351,8 @@ function start() {
   fg.d3Force('cluster', clusterForce(large ? 0.09 : 0.05, large ? 0.012 : 0.03));
   fg.graphData({ nodes: galaxy.nodes, links: galaxy.links });
   linked = neighbours(galaxy);
+  ambient = pickAmbient(galaxy.links);
+  refresh();
   // A first look before the layout has come to rest.
   setTimeout(() => fg?.zoomToFit(0, 30), 600);
   if (!visible) {
@@ -405,7 +452,7 @@ watch(() => props.graph?.edges, rebuild, { immediate: true });
 
 /** Used by verification scripts: what is drawn, and a way to pick a file without a mouse. */
 const inspect = {
-  describe: () => ({ files: galaxy.nodes.length, links: galaxy.links.length, imports: galaxy.imports, groups: galaxy.groups, started: Boolean(fg) }),
+  describe: () => ({ motion: motion.value, ambient: ambient.size, files: galaxy.nodes.length, links: galaxy.links.length, imports: galaxy.imports, groups: galaxy.groups, started: Boolean(fg) }),
   selectPath: (path) => {
     const node = galaxy.nodes.find((candidate) => candidate.path === path);
     if (node) select(node);
