@@ -26,6 +26,9 @@
       :min-zoom="0.2"
       :max-zoom="2"
       fit-view-on-init
+      :zoom-on-scroll="wheelZoom"
+      :prevent-scrolling="wheelZoom"
+      zoom-on-pinch
       nodes-draggable
       :edges-updatable="false"
       class="flow"
@@ -38,7 +41,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { panelOpen, useFullscreen } from './fullscreen.js';
 import { VueFlow, useVueFlow } from '@vue-flow/core';
 import { Background } from '@vue-flow/background';
@@ -238,6 +241,28 @@ function fit() {
 }
 
 const { full, toggle: toggleFull } = useFullscreen(fit);
+
+// In the page the wheel is left to scroll the page (see `wheelZooms` in fullscreen.js). The drawing library
+// zooms on a pinch by itself, but with the page free to scroll it takes no key for the wheel: ⌘ / Ctrl held
+// is followed here.
+const zoomKey = ref(false);
+const wheelZoom = computed(() => full.value || zoomKey.value);
+function onZoomKey(event) {
+  zoomKey.value = event.metaKey || event.ctrlKey;
+}
+function offZoomKey() {
+  zoomKey.value = false;
+}
+onMounted(() => {
+  window.addEventListener('keydown', onZoomKey);
+  window.addEventListener('keyup', onZoomKey);
+  window.addEventListener('blur', offZoomKey);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onZoomKey);
+  window.removeEventListener('keyup', onZoomKey);
+  window.removeEventListener('blur', offZoomKey);
+});
 
 function exportSvg() {
   const padding = 24;

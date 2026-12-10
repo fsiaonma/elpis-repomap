@@ -13,7 +13,7 @@
       ref="stageRef"
       class="stage"
       :class="{ dragging: drag !== null }"
-      @wheel.prevent="onWheel"
+      @wheel="onWheel"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
@@ -126,7 +126,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { LINE_COLORS, layoutIso, textWidth } from './arch-iso.js';
-import { panelOpen, useFullscreen } from './fullscreen.js';
+import { panelOpen, useFullscreen, wheelZooms } from './fullscreen.js';
 import { t } from './i18n.js';
 import { copyText, toMermaid } from './mermaid.js';
 
@@ -283,15 +283,23 @@ function fit() {
 }
 
 function onWheel(event) {
+  // Otherwise the page scrolls, as it would anywhere else.
+  if (!wheelZooms(event, full.value)) return;
+  event.preventDefault();
   const rect = stageRef.value.getBoundingClientRect();
   const px = event.clientX - rect.left;
   const py = event.clientY - rect.top;
-  const k = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, view.k * Math.exp(-event.deltaY * 0.0015)));
+  const k = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, view.k * Math.exp(-wheelStep(event))));
   // The point under the pointer stays where it is.
   view.x = px - ((px - view.x) / view.k) * k;
   view.y = py - ((py - view.y) / view.k) * k;
   view.k = k;
   moved = true;
+}
+
+/** A pinch arrives in much smaller steps than a wheel; a wheel turned with Ctrl held must not jump. */
+function wheelStep(event) {
+  return event.ctrlKey ? Math.max(-0.3, Math.min(0.3, event.deltaY * 0.01)) : event.deltaY * 0.0015;
 }
 
 const drag = ref(null);

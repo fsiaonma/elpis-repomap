@@ -13,6 +13,16 @@ export const panelOpen = ref(false);
 /** Whether some diagram fills the window: the evidence panel then lies over the page instead of beside it. */
 export const anyFull = computed(() => current.value !== null);
 
+/**
+ * Whether a turn of the wheel over a diagram zooms it. Two fingers moved over a trackpad arrive as the same
+ * event, and a reader on the way down the page must not have a diagram take it: in the page a diagram zooms
+ * on a pinch (which browsers report as a wheel with Ctrl) or with ⌘ / Ctrl held, and lets the rest scroll
+ * the page. A diagram that fills the window has no page to scroll, and zooms on any turn.
+ */
+export function wheelZooms(event, full) {
+  return full || event.ctrlKey || event.metaKey;
+}
+
 /** The width of the evidence panel next to a diagram that fills the window. */
 export const PANEL_WIDTH = 440;
 

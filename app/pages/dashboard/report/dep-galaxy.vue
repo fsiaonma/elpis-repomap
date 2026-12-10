@@ -43,7 +43,7 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import ForceGraph from 'force-graph';
 import { buildGalaxy, importsOf, neighbours } from './dep-galaxy.js';
-import { panelOpen, useFullscreen } from './fullscreen.js';
+import { panelOpen, useFullscreen, wheelZooms } from './fullscreen.js';
 import { t } from './i18n.js';
 
 /**
@@ -323,6 +323,8 @@ function start() {
     .autoPauseRedraw(!motion.value)
     // Lines are too many and too thin to point at: a file is what is picked.
     .linkHoverPrecision(0)
+    // In the page a plain turn of the wheel is left to scroll the page; see `wheelZooms`.
+    .enableZoomInteraction((event) => wheelZooms(event, full.value))
     .enableNodeDrag(!large)
     .warmupTicks(large ? 40 : 0)
     .cooldownTime(large ? 12000 : 6000)
