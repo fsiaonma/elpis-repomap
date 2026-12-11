@@ -1,7 +1,10 @@
 // What the dependency map draws: every file that imports or is imported, as
 // one dot, and every import between two files, as one line. Nothing is
-// folded and nothing is left out; the directory view next to it is the one
-// for reading, this one is for seeing the whole at once.
+// folded; the directory view next to it is the one for reading, this one is
+// for seeing the whole at once.
+//
+// Two ways to see less: tests and examples can be left out, and the map can
+// be narrowed to one file and what lies around it.
 //
 // The data is the dependency graph of the report, unchanged. Each line keeps
 // the claims of the imports it stands for, so the code behind it can still
@@ -78,8 +81,18 @@ function groupKeys(paths) {
   return keyOf;
 }
 
+const ASIDE_DIR =
+  /(^|\/)(([\w.-]*[_-])?tests?|__tests__|specs?|e2e|examples?|samples?|demos?|fixtures|__fixtures__|__mocks__|(__)?benchmarks?(__)?)\//i;
+const ASIDE_FILE = /(^|\/)(test_[^/]*|conftest\.py|[^/]*[._-](test|spec)(-d)?\.[^./]+)$/i;
+
+/** Whether a file is a test or an example: code that uses the repository, not code the repository is made of. */
+export function isAside(path) {
+  return ASIDE_DIR.test(path) || ASIDE_FILE.test(path);
+}
+
 /**
  * @param graph the dependency graph of a report
+ * @param skip  leaves out the files it returns true for, with their imports
  * @returns `{ nodes, links, groups, imports }`.
  *   A node is `{ id, path, name, group, color, degree }`.
  *   A link is `{ source, target, imports: [{ claimId, from, to }] }`: all imports from one file to another.
@@ -87,11 +100,12 @@ function groupKeys(paths) {
  *   and '' for files at the top of the repository.
  *   `imports` is the number of imports the links stand for.
  */
-export function buildGalaxy(graph) {
+export function buildGalaxy(graph, skip = null) {
   const pathOf = new Map();
   for (const node of graph?.nodes ?? []) {
     if (node.kind === 'file') {
-      pathOf.set(node.id, node.path ?? stripPrefix(node.id));
+      const path = node.path ?? stripPrefix(node.id);
+      if (!skip || !skip(path)) pathOf.set(node.id, path);
     }
   }
 
@@ -150,8 +164,8 @@ export function neighbours(galaxy) {
   const map = new Map(galaxy.nodes.map((node) => [node.id, { nodes: new Set(), links: new Set() }]));
   for (const link of galaxy.links) {
     // The drawing library replaces the two ids by the nodes themselves once it has the data.
-    const source = typeof link.source === 'object' ? link.source.id : link.source;
-    const target = typeof link.target === 'object' ? link.target.id : link.target;
+    const source = endOf(link.source);
+    const target = endOf(link.target);
     map.get(source)?.nodes.add(target);
     map.get(source)?.links.add(link);
     map.get(target)?.nodes.add(source);
@@ -174,4 +188,68 @@ export function importsOf(links, id) {
     }
   }
   return [...out, ...into].map((item) => ({ claimId: item.claimId, title: `${item.from} → ${item.to}` }));
+}
+
+function endOf(end) {
+  return typeof end === 'object' ? end.id : end;
+}
+
+/**
+ * One file and what lies around it: the files it is linked to, and with
+ * `depth` 2 the files those are linked to. New nodes and links, so that the
+ * part is laid out on its own; a node also says how many links away from
+ * the file it is, as `hop`.
+ */
+export function around(galaxy, id, depth = 1) {
+  const linked = neighbours(galaxy);
+  const hop = new Map([[id, 0]]);
+  let edge = [id];
+  for (let step = 1; step <= depth; step += 1) {
+    const next = [];
+    for (const from of edge) {
+      for (const to of linked.get(from)?.nodes ?? []) {
+        if (!hop.has(to)) {
+          hop.set(to, step);
+          next.push(to);
+        }
+      }
+    }
+    edge = next;
+  }
+  const nodes = galaxy.nodes
+    .filter((node) => hop.has(node.id))
+    .map(({ id: nodeId, path, name, group, color, degree }) => ({ id: nodeId, path, name, group, color, degree, hop: hop.get(nodeId) }));
+  const links = galaxy.links
+    .filter((link) => hop.has(endOf(link.source)) && hop.has(endOf(link.target)))
+    .map((link) => ({ source: endOf(link.source), target: endOf(link.target), imports: link.imports }));
+  return { nodes, links, groups: galaxy.groups, imports: links.reduce((sum, link) => sum + link.imports.length, 0) };
+}
+
+/**
+ * Files for what was typed into the search box: a file whose name is what
+ * was typed first, then names that start with it, names that contain it,
+ * paths that contain it; among equals the most linked first. Several words
+ * must all be in the path. With nothing typed: the most linked files.
+ */
+export function searchFiles(nodes, query, limit = 12) {
+  const words = String(query ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const scored = [];
+  for (const node of nodes) {
+    const path = node.path.toLowerCase();
+    const name = node.name.toLowerCase();
+    let score = 0;
+    if (words.length === 1) {
+      const [word] = words;
+      if (name === word || path === word) score = 0;
+      else if (name.startsWith(word)) score = 1;
+      else if (name.includes(word)) score = 2;
+      else if (path.includes(word)) score = 3;
+      else continue;
+    } else if (!words.every((word) => path.includes(word))) {
+      continue;
+    }
+    scored.push({ node, score });
+  }
+  scored.sort((a, b) => a.score - b.score || b.node.degree - a.node.degree || (a.node.path < b.node.path ? -1 : 1));
+  return scored.slice(0, limit).map((item) => item.node);
 }

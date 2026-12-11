@@ -9,6 +9,39 @@
         <el-button size="small" data-fullscreen @click="toggleFull">{{ t(full ? 'graph.exitFullscreen' : 'graph.fullscreen') }}</el-button>
       </div>
     </div>
+    <div class="finder">
+      <el-autocomplete
+        v-model="query"
+        class="search"
+        style="width: 340px"
+        size="small"
+        clearable
+        data-search
+        value-key="path"
+        :fetch-suggestions="suggest"
+        :placeholder="t('galaxy.search')"
+        :debounce="120"
+        @select="pickFound"
+      >
+        <template #default="{ item }">
+          <span class="found-path">{{ item.path }}</span>
+          <span class="found-count">{{ item.degree }}</span>
+        </template>
+      </el-autocomplete>
+      <label class="switch">
+        <el-switch :model-value="showAll" size="small" data-all @change="setShowAll" />
+        <span>{{ t('galaxy.allFiles') }}</span>
+      </label>
+      <el-button v-if="asideCount > 0" size="small" data-aside @click="toggleAside">
+        {{ t(hideAside ? 'galaxy.showAside' : 'galaxy.hideAside', { count: asideCount }) }}
+      </el-button>
+    </div>
+    <p v-if="centre" class="centre" data-centre>
+      <span>{{ t('galaxy.around') }}</span>
+      <code>{{ centre }}</code>
+      <span data-ways>{{ t('galaxy.ways', { out: centreOut, into: centreIn }) }}</span>
+      <el-button size="small" link type="primary" data-depth @click="toggleDepth">{{ t(depth === 1 ? 'galaxy.twoHops' : 'galaxy.oneHop') }}</el-button>
+    </p>
     <div class="legend">
       <button
         v-for="group in groups"
@@ -34,15 +67,19 @@
     <p v-if="current" class="current" data-current>
       <code>{{ current.path }}</code>
       <span>{{ t('galaxy.fileLinks', { count: current.degree }) }}</span>
+      <el-button v-if="current.path !== centre" size="small" link type="primary" data-narrow @click="centreOn(current.path)">{{ t('galaxy.narrow') }}</el-button>
     </p>
-    <p v-else class="current muted">{{ t('galaxy.summary', { files: fileCount, links: linkCount, imports: importCount }) }}</p>
+    <p v-else class="current muted">
+      {{ t('galaxy.summary', { files: fileCount, links: linkCount, imports: importCount }) }}
+      <template v-if="hiddenCount > 0"> · {{ t('galaxy.hidden', { count: hiddenCount }) }}</template>
+    </p>
   </div>
 </template>
 
 <script setup>
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import ForceGraph from 'force-graph';
-import { buildGalaxy, importsOf, neighbours } from './dep-galaxy.js';
+import { around, buildGalaxy, importsOf, isAside, neighbours, searchFiles } from './dep-galaxy.js';
 import { panelOpen, useFullscreen, wheelZooms } from './fullscreen.js';
 import { t } from './i18n.js';
 
@@ -51,6 +88,12 @@ import { t } from './i18n.js';
  * every import between two files, coloured by directory and arranged by
  * what imports what. Pointing at a file lights up what it is linked to;
  * clicking it lists its imports, each with its line of code.
+ *
+ * A repository of thousands of files is too much to read at once, so there
+ * are two ways to see less. Tests and examples are left out until asked
+ * for. And the map can be narrowed to one file and what lies around it: by
+ * searching for the file, by clicking it and asking for it, or by turning
+ * "all files" off, which starts from the most linked file.
  *
  * Drawn on a canvas, because a repository can have thousands of files. The
  * drawing starts when the part is scrolled into view and rests when it is
@@ -67,7 +110,7 @@ const BACKGROUND = '#0b1220';
 const DIM_NODE = 'rgba(100, 116, 139, 0.18)';
 /** How strongly a line is drawn when nothing is picked: the more lines, the fainter each. */
 function linkAlpha() {
-  return galaxy.links.length > 3000 ? '38' : '59';
+  return drawn.links.length > 3000 ? '38' : '59';
 }
 const DIM_LINK = 'rgba(148, 163, 184, 0.03)';
 const LIT_LINK = 'rgba(226, 232, 240, 0.85)';
@@ -85,6 +128,9 @@ const SNAP_PX = 16;
 const HUB_LABELS = 10;
 /** Names are written next to at most this many lit files. */
 const MAX_LABELS = 40;
+/** Around one file, names are written for up to this many files without pointing at any. */
+const AROUND_LABELS = 60;
+const CENTRE_RING = '#fbbf24';
 
 const rootRef = ref(null);
 const canvasRef = ref(null);
@@ -98,9 +144,31 @@ const current = ref(null);
 const activeGroup = ref(null);
 /** Whether the picture moves when nothing is picked. Off from the start for a reader who asked the system for less motion. */
 const motion = ref(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+/** What is typed into the search box. */
+const query = ref('');
+/** All files, or only one file and what lies around it. */
+const showAll = ref(true);
+/** The path of that one file while the map is narrowed to it, else null. */
+const centre = ref(null);
+/** How many files that file imports, and how many import it. */
+const centreOut = ref(0);
+const centreIn = ref(0);
+/** How many links away from that file the map reaches: 1 or 2. */
+const depth = ref(1);
+/** Tests and examples are left out until asked for. */
+const hideAside = ref(true);
+/** How many tests and examples there are to leave out; 0 when there are none, or nothing else. */
+const asideCount = ref(0);
+/** How many of them are left out now. */
+const hiddenCount = ref(0);
 
 // Kept out of Vue's reactivity: the drawing library changes these objects on every frame.
+/** The files the map is of: all of them, or all but tests and examples. */
 let galaxy = { nodes: [], links: [], groups: [], imports: 0 };
+/** What is drawn: `galaxy`, or one file of it and what lies around that. */
+let drawn = galaxy;
+/** The file the map is narrowed to; kept while all files are shown, to return to. */
+let centreId = null;
 let linked = new Map();
 let nodeById = new Map();
 /** The lines a light runs along while nothing is picked. */
@@ -257,7 +325,7 @@ function nearest(x, y) {
   const at = fg.screen2GraphCoords(x, y);
   let best = null;
   let bestGap = SNAP_PX;
-  for (const node of galaxy.nodes) {
+  for (const node of drawn.nodes) {
     if (node.x === undefined) continue;
     // From the edge of the dot, in pixels.
     const gap = (Math.hypot(node.x - at.x, node.y - at.y) - shown(node, scale)) * scale;
@@ -320,7 +388,23 @@ const HALO_FROM = 12;
 /** Names many files share say nothing alone: `index.ts`, `__init__.py`, `mod.rs` are written with their directory. */
 const SHARED_NAME = /^(index|main|mod|__init__|__main__)\./;
 const GENERIC_DIR = /^(src|lib|source|sources|app)$/;
+/** Names that several of the files with a written name share, written with as much of the path as tells them apart. */
+let longNames = new Map();
+function tellApart(nodes) {
+  longNames = new Map();
+  let same = nodes;
+  for (let dirs = 1; dirs <= 3 && same.length > 0; dirs += 1) {
+    const byName = new Map();
+    for (const node of same) {
+      const name = nameOf(node);
+      byName.set(name, [...(byName.get(name) ?? []), node]);
+    }
+    same = [...byName.values()].filter((list) => list.length > 1).flat();
+    for (const node of same) longNames.set(node.id, node.path.split('/').slice(-(dirs + 1)).join('/'));
+  }
+}
 function nameOf(node) {
+  if (longNames.has(node.id)) return longNames.get(node.id);
   if (!SHARED_NAME.test(node.name)) return node.name;
   // Up to the first directory that is not itself a name every package has.
   const parts = node.path.split('/');
@@ -357,7 +441,8 @@ function overlaps(a, b) {
 function drawNode(node, ctx, scale) {
   const lit = isLitNode(node);
   const r = shown(node, scale);
-  if (node.degree >= HALO_FROM && lit) {
+  // Around one file every file is one of its neighbours; a ring would say nothing.
+  if (node.degree >= HALO_FROM && lit && centre.value === null) {
     // With motion on the ring slowly swells and fades, each file at its own moment.
     const beat = motion.value ? (Math.sin(performance.now() / 900 + node.index * 1.7) + 1) / 2 : 0;
     ctx.beginPath();
@@ -370,6 +455,14 @@ function drawNode(node, ctx, scale) {
   ctx.fillStyle = lit ? node.color : DIM_NODE;
   ctx.fill();
   const id = focusId();
+  if (centre.value !== null && node.hop === 0 && node.id !== id) {
+    // The file the map is narrowed to.
+    ctx.beginPath();
+    ctx.arc(node.x, node.y, r + 3 / scale, 0, 2 * Math.PI);
+    ctx.lineWidth = 1.5 / scale;
+    ctx.strokeStyle = CENTRE_RING;
+    ctx.stroke();
+  }
   if (node.id === id) {
     // A ring round the file pointed at or clicked: the pointer may be beside it, not on it.
     ctx.beginPath();
@@ -398,7 +491,8 @@ function paintPointerArea(node, color, ctx, scale) {
 
 /**
  * Over everything else. With a file picked: its name. With none: the names of the most linked files, to start
- * from, the most linked first, leaving out a name that would lie over one already written.
+ * from, the most linked first, leaving out a name that would lie over one already written. Around one file
+ * these are that file and, when they are few enough, all the others.
  */
 function drawNamesOnTop(ctx, scale) {
   const id = focusId();
@@ -411,10 +505,11 @@ function drawNamesOnTop(ctx, scale) {
   const taken = [];
   for (const node of hubs) {
     if (node.x === undefined || (group !== null && node.group !== group)) continue;
-    const box = nameBox(ctx, scale, node, 11);
+    const first = centre.value !== null && node.hop === 0;
+    const box = nameBox(ctx, scale, node, first ? 15 : 11);
     if (taken.some((other) => overlaps(box, other))) continue;
     taken.push(box);
-    writeName(ctx, scale, node, 11, false);
+    writeName(ctx, scale, node, first ? 13 : 11, first);
   }
 }
 
@@ -431,9 +526,9 @@ function shown(node, scale) {
 }
 
 function start() {
-  if (fg || !canvasRef.value || galaxy.nodes.length === 0) return;
+  if (fg || !canvasRef.value || drawn.nodes.length === 0) return;
   started.value = true;
-  const large = galaxy.nodes.length > 1500;
+  const large = drawn.nodes.length > 1500;
   fg = ForceGraph()(canvasRef.value)
     .width(canvasRef.value.clientWidth)
     .height(canvasRef.value.clientHeight || HEIGHT)
@@ -455,6 +550,9 @@ function start() {
     // Slower when nothing is picked, and not all at one pace.
     .linkDirectionalParticleSpeed((link) => (isLitLink(link) ? 0.006 : 0.0025 + (link.index % 5) * 0.0006))
     .linkDirectionalParticleColor((link) => (isLitLink(link) ? '#fde68a' : link.source.color))
+    // Around one file the lines are few enough to show which way each import goes.
+    .linkDirectionalArrowLength(centre.value !== null && drawn.links.length <= 600 ? 3.5 : 0)
+    .linkDirectionalArrowRelPos(1)
     .autoPauseRedraw(!motion.value)
     // Lines are too many and too thin to point at: a file is what is picked.
     .linkHoverPrecision(0)
@@ -488,15 +586,20 @@ function start() {
         fit();
       }
     });
-  fg.d3Force('charge').strength(large ? -22 : -60).distanceMax(large ? 300 : 400);
-  fg.d3Force('link').distance(large ? 18 : 34);
+  // A few files are spread out, so that their names have room.
+  const few = centre.value !== null && drawn.nodes.length <= 150;
+  fg.d3Force('charge').strength(large ? -22 : few ? -260 : -60).distanceMax(large ? 300 : 400);
+  fg.d3Force('link').distance(large ? 18 : few ? 70 : 34);
   fg.d3Force('cluster', clusterForce(large ? 0.09 : 0.05, large ? 0.012 : 0.03));
-  fg.graphData({ nodes: galaxy.nodes, links: galaxy.links });
-  linked = neighbours(galaxy);
-  ambient = pickAmbient(galaxy.links);
+  fg.graphData({ nodes: drawn.nodes, links: drawn.links });
+  linked = neighbours(drawn);
+  ambient = pickAmbient(drawn.links);
   refresh();
   // A first look before the layout has come to rest.
-  setTimeout(() => fg?.zoomToFit(0, 30), 600);
+  setTimeout(() => {
+    fg?.zoomToFit(0, 30);
+    if (fg && fg.zoom() > MAX_FIT_ZOOM) fg.zoom(MAX_FIT_ZOOM, 0);
+  }, 600);
   if (!visible) {
     fg.pauseAnimation();
   }
@@ -525,24 +628,108 @@ function stop() {
   activeGroup.value = null;
 }
 
+/** The whole map of the report, and the same without tests and examples. Built once for a report. */
+let whole = galaxy;
+let core = galaxy;
+
 function rebuild() {
+  whole = buildGalaxy(props.graph);
+  const aside = whole.nodes.filter((node) => isAside(node.path)).length;
+  // Nothing to leave out, or nothing else to show: a repository of examples is shown as it is.
+  const part = aside > 0 ? buildGalaxy(props.graph, isAside) : whole;
+  core = part.nodes.length > 0 ? part : whole;
+  asideCount.value = core === whole ? 0 : whole.nodes.length - core.nodes.length;
+  centreId = null;
+  showAll.value = true;
+  query.value = '';
+  compose();
+}
+
+/** Draw again from the start with what is asked for now: with or without tests and examples, all files or around one. */
+function compose() {
   stop();
-  galaxy = buildGalaxy(props.graph);
-  nodeById = new Map(galaxy.nodes.map((node) => [node.id, node]));
-  hubs = galaxy.nodes
-    .filter((node) => node.degree >= HALO_FROM)
-    .sort((a, b) => b.degree - a.degree)
-    .slice(0, HUB_LABELS);
+  galaxy = hideAside.value ? core : whole;
+  hiddenCount.value = whole.nodes.length - galaxy.nodes.length;
+  const byId = new Map(galaxy.nodes.map((node) => [node.id, node]));
+  if (!byId.has(centreId)) {
+    // The file is a test or an example that is left out now.
+    centreId = null;
+    showAll.value = true;
+  }
+  const narrowed = !showAll.value && centreId !== null;
+  drawn = narrowed ? around(galaxy, centreId, depth.value) : galaxy;
+  centre.value = narrowed ? byId.get(centreId).path : null;
+  nodeById = new Map(drawn.nodes.map((node) => [node.id, node]));
+  const ranked = [...drawn.nodes].sort((a, b) => (a.hop ?? 1) - (b.hop ?? 1) || b.degree - a.degree);
+  hubs = narrowed
+    ? ranked.slice(0, drawn.nodes.length <= AROUND_LABELS ? AROUND_LABELS : HUB_LABELS + 1)
+    : ranked.filter((node) => node.degree >= HALO_FROM).slice(0, HUB_LABELS);
+  tellApart(hubs);
+  centreOut.value = narrowed ? galaxy.links.filter((link) => idOf(link.source) === centreId).length : 0;
+  centreIn.value = narrowed ? galaxy.links.filter((link) => idOf(link.target) === centreId).length : 0;
   linked = new Map();
   groups.value = galaxy.groups;
-  fileCount.value = galaxy.nodes.length;
-  linkCount.value = galaxy.links.length;
-  importCount.value = galaxy.imports;
+  fileCount.value = drawn.nodes.length;
+  linkCount.value = drawn.links.length;
+  importCount.value = drawn.imports;
   if (visible) start();
 }
 
+/** An end of a line: the drawing library replaces the id by the file itself once it has the data. */
+function idOf(end) {
+  return typeof end === 'object' ? end.id : end;
+}
+
+/** Files for the search box; with nothing typed, the most linked ones. */
+function suggest(text, done) {
+  done(searchFiles(galaxy.nodes, text));
+}
+
+function pickFound(node) {
+  centreOn(node.path);
+}
+
+/** Narrow the map to one file and what lies around it. */
+function centreOn(path) {
+  const node = galaxy.nodes.find((candidate) => candidate.path === path);
+  if (!node) return false;
+  centreId = node.id;
+  showAll.value = false;
+  query.value = path;
+  compose();
+  return true;
+}
+
+function setShowAll(on) {
+  if (!on && centreId === null) {
+    // No file was asked for yet: start from the one most others are linked to.
+    const top = [...galaxy.nodes].sort((a, b) => b.degree - a.degree)[0];
+    if (!top) return;
+    centreId = top.id;
+    query.value = top.path;
+  }
+  showAll.value = on;
+  compose();
+}
+
+function toggleDepth() {
+  depth.value = depth.value === 1 ? 2 : 1;
+  compose();
+}
+
+function toggleAside() {
+  hideAside.value = !hideAside.value;
+  compose();
+}
+
+/** A handful of files is not blown up to fill the picture. */
+const MAX_FIT_ZOOM = 1.6;
 function fit() {
-  fg?.zoomToFit(500, 30);
+  if (!fg) return;
+  fg.zoomToFit(500, 30);
+  setTimeout(() => {
+    if (fg && fg.zoom() > MAX_FIT_ZOOM) fg.zoom(MAX_FIT_ZOOM, 200);
+  }, 520);
 }
 
 /** The drawing takes the size of its element; the library does not follow it on its own. */
@@ -602,20 +789,36 @@ watch(() => props.graph?.edges, rebuild, { immediate: true });
 
 /** Used by verification scripts: what is drawn, and a way to pick a file without a mouse. */
 const inspect = {
-  describe: () => ({ motion: motion.value, ambient: ambient.size, files: galaxy.nodes.length, links: galaxy.links.length, imports: galaxy.imports, groups: galaxy.groups, started: Boolean(fg) }),
+  describe: () => ({
+    motion: motion.value,
+    ambient: ambient.size,
+    files: drawn.nodes.length,
+    links: drawn.links.length,
+    imports: drawn.imports,
+    groups: galaxy.groups,
+    started: Boolean(fg),
+    all: whole.nodes.length,
+    hidden: hiddenCount.value,
+    centre: centre.value,
+    depth: depth.value,
+  }),
+  centreOn,
+  setShowAll,
+  toggleAside,
+  search: (text) => searchFiles(galaxy.nodes, text).map((node) => node.path),
   selectPath: (path) => {
-    const node = galaxy.nodes.find((candidate) => candidate.path === path);
+    const node = drawn.nodes.find((candidate) => candidate.path === path);
     if (node) select(node);
     return Boolean(node);
   },
   /** A file with the fewest links: the smallest dot there is. */
-  leaf: () => [...galaxy.nodes].sort((x, y) => x.degree - y.degree)[0]?.path ?? null,
+  leaf: () => [...drawn.nodes].sort((x, y) => x.degree - y.degree)[0]?.path ?? null,
   hubs: () => hubs.map(nameOf),
   /** Where a file is on the page, in pixels from the top left of the drawing; the most linked file when no path is given. */
   screenOf: (path) => {
     const node = path
-      ? galaxy.nodes.find((candidate) => candidate.path === path)
-      : [...galaxy.nodes].sort((x, y) => y.degree - x.degree)[0];
+      ? drawn.nodes.find((candidate) => candidate.path === path)
+      : [...drawn.nodes].sort((x, y) => y.degree - x.degree)[0];
     if (!node || !fg) return null;
     return { path: node.path, degree: node.degree, ...fg.graph2ScreenCoords(node.x, node.y) };
   },
@@ -674,6 +877,56 @@ defineExpose(inspect);
   display: flex;
   flex-shrink: 0;
   gap: 8px;
+}
+
+.finder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 0;
+}
+
+.search {
+  width: 340px;
+  max-width: 100%;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.centre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px 0;
+  font-size: 12px;
+  color: #94a3b8;
+
+  code {
+    color: #fbbf24;
+    word-break: break-all;
+  }
+}
+
+.found-path {
+  font-size: 12px;
+}
+
+.found-count {
+  float: right;
+  margin-left: 12px;
+  color: #64748b;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .legend {
