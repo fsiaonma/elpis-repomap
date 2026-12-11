@@ -114,6 +114,8 @@ npm test           # 单元测试
 npm run eval       # 对上面几条承诺的端到端检查；配置了 key 时会调用模型
 ```
 
+欢迎提 Pull Request。每个 PR 会在 GitHub Actions 上跑 `npm test`、页面构建和画廊检查（[`ci.yml`](./.github/workflows/ci.yml)），Linux 和 Windows 各一遍，不需要 key。请不要在 PR 里改 `docs/gallery/`：那里的报告由工具根据真实分析写出。
+
 ## 许可证
 
 [MIT](./LICENSE)

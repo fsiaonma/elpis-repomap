@@ -114,6 +114,8 @@ npm test           # unit tests
 npm run eval       # end-to-end checks of the promises above; uses the model when a key is set
 ```
 
+Pull requests are welcome. Each one runs `npm test`, the page build and a check of the gallery on GitHub Actions ([`ci.yml`](./.github/workflows/ci.yml)), on Linux and Windows; no key is needed. Please leave `docs/gallery/` out of a pull request: the reports there are written by the tool from a real analysis.
+
 ## License
 
 [MIT](./LICENSE)

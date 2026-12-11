@@ -707,3 +707,19 @@ elpis 2.1.0 发到 npm 之后做的（`dev` 的 `73b7d72`）。把 `dev` 克隆�
 
 - 本仓库依赖 npm 上的 `@fsiaonma/elpis` `^2.1.0`（含 E1–E8，所有者于 2026-12-10 发布）。开发目录里仍是指向同级 elpis 源码的本地链接，两者是同一份代码。
 - elpis 的合并与发版由仓库所有者执行。
+
+---
+
+## PR 自动检查（GitHub Actions）
+
+所有者提出：外部开始有人提 PR，希望在 GitHub 上自动检查，降低合入有问题代码的风险。选定范围：基础检查 + 画廊保护 + 标出需要细看的文件；带模型的评测不进 CI，继续在本机跑。
+
+- **`.github/workflows/ci.yml`**，PR 和 `main`、`dev` 的 push 触发。
+  - `test`（Linux、Windows 各一遍，Node 22）：`npm install` → `npm test` → `npm run build:web` → `node scripts/check-gallery.js`。Windows 上先关掉换行符转换，因为样例的预期输出和画廊的哈希都按字节比较。
+  - `notes`（只在 PR 上）：`node scripts/pr-notes.js`，按文件名把改动归到几组——画廊、检查本身、样例预期输出、启动命令、仓库快照与敏感文件、证据校验、模型能读和提交的内容、配置与依赖——在 PR 上给出警告，并写进运行摘要。只有一种情况失败：来自 fork 的 PR 改了 `docs/gallery/`。
+- **不用密钥。** 触发方式是 `pull_request`，不是 `pull_request_target`；权限只有 `contents: read`；检出时不保留凭据。fork 的 PR 拿不到任何密钥，所以 `npm run eval` 不在里面。
+- **`notes` 跑的是基准分支上的脚本**，PR 改这个脚本不影响它对自己的判断。工作流文件本身仍然取自 PR，这一点 GitHub 上无法避免，所以 `.github/` 的改动单独归为一组提醒。
+- **`scripts/check-gallery.js`**：`gallery.json` 里每份报告的目录存在、`report.json` 的 SHA-256 与记录一致、`meta.json` 的分析编号一致，目录里没有清单之外的报告。它查得出报告被单独改过，查不出报告和哈希一起改——后者靠上面那条「fork 不得改画廊」。
+- **没有锁文件。** `package-lock.json` 在 `.gitignore` 里，CI 用 `npm install`，每次装到的是当时符合范围的最新版本；依赖发了坏版本时，CI 会在和代码无关的地方失败。
+- **拦不住的。** 模型写出的内容质量、页面的观感和交互、能通过测试的恶意改动。后者仍然靠人看，`notes` 只负责指出该看哪里。
+- **需要所有者在 GitHub 网页上做的。** `main` 的分支保护（要求 `Build and test` 两项通过才能合并）；确认 fork 的工作流需要批准后才运行。

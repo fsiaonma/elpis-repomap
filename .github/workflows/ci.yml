@@ -1,0 +1,90 @@
+name: CI
+
+# What runs on every pull request, and on main and dev after a push.
+#
+# Nothing here needs a secret, and none is passed: a pull request from a fork
+# runs code nobody has read yet. The evaluation that calls a model
+# (`npm run eval`) is therefore not part of this file.
+#
+# `pull_request`, never `pull_request_target`: the latter would give that
+# unread code a token that can write to the repository.
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      # The tests compare files byte for byte; keep line endings as committed.
+      - name: Keep line endings as committed
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      # Compiles the TypeScript, then runs every test, including the ones that
+      # compare the static analysis of fixtures/ with fixtures/expected/.
+      - name: Test
+        run: npm test
+
+      - name: Build the pages
+        run: npm run build:web
+
+      - name: Gallery matches its list
+        run: node ./scripts/check-gallery.js
+
+  notes:
+    name: What to read with care
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The base branch, not the pull request: the script that runs below is
+      # the one already reviewed.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: List the guarded files this pull request changes
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          OUTSIDE: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |
+          if [ ! -f scripts/pr-notes.js ]; then
+            echo "::notice::The base branch has no scripts/pr-notes.js yet; nothing to list."
+            exit 0
+          fi
+
+          # The merge of the pull request into its base: its first parent is the base.
+          git fetch --quiet --depth=2 origin "+refs/pull/${PR_NUMBER}/merge"
+
+          if [ "$OUTSIDE" = "true" ]; then
+            node ./scripts/pr-notes.js FETCH_HEAD^1 FETCH_HEAD --outside
+          else
+            node ./scripts/pr-notes.js FETCH_HEAD^1 FETCH_HEAD
+          fi
