@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@fsiaonma/elpis/nest';
 import { randomBytes } from 'crypto';
 import { promises as fs } from 'fs';
+import { setTimeout as delay } from 'node:timers/promises';
 import * as path from 'path';
 import { parseReport } from '../../evidence/report';
 import type { Report, ReportLanguage } from '../../evidence/types';
@@ -20,6 +21,24 @@ export type AnalysisStage = 'fetch' | 'static' | 'agents';
 
 const META_FILE = 'meta.json';
 const REPORT_FILE = 'report.json';
+const RENAME_RETRY_DELAYS = [10, 25, 50, 100];
+
+async function replaceFile(temporary: string, file: string): Promise<void> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await fs.rename(temporary, file);
+      return;
+    } catch (error) {
+      // A reader outside this store can briefly block replacement on Windows.
+      const waitMs = RENAME_RETRY_DELAYS[attempt];
+      const code = (error as NodeJS.ErrnoException).code;
+      if (waitMs === undefined || process.platform !== 'win32' || (code !== 'EPERM' && code !== 'EBUSY')) {
+        throw error;
+      }
+      await delay(waitMs);
+    }
+  }
+}
 
 /** One analysis. Stored at <dataDir>/analyses/<id>/meta.json. */
 export interface AnalysisMeta {
@@ -67,6 +86,7 @@ const ID_PATTERN = /^\d{8}-\d{6}-[0-9a-f]{6}$/;
 export class AnalysisStore {
   private readonly analysesDir: string;
   private readonly reposDir: string;
+  private readonly fileOperations = new Map<string, Promise<unknown>>();
 
   constructor(configService: ConfigService) {
     const configured = (configService.get('repomap.dataDir') as string | undefined) ?? './data';
@@ -160,10 +180,17 @@ export class AnalysisStore {
   private async write(id: string, name: string, content: string): Promise<void> {
     this.assertId(id);
     const file = path.join(this.analysesDir, id, name);
-    await fs.mkdir(path.dirname(file), { recursive: true });
-    const temporary = `${file}.${randomBytes(4).toString('hex')}.tmp`;
-    await fs.writeFile(temporary, content);
-    await fs.rename(temporary, file);
+    await this.withFile(file, async () => {
+      await fs.mkdir(path.dirname(file), { recursive: true });
+      const temporary = `${file}.${randomBytes(4).toString('hex')}.tmp`;
+      try {
+        await fs.writeFile(temporary, content);
+        await replaceFile(temporary, file);
+      } catch (error) {
+        await fs.rm(temporary, { force: true }).catch(() => undefined);
+        throw error;
+      }
+    });
   }
 
   private assertId(id: string): void {
@@ -178,14 +205,32 @@ export class AnalysisStore {
   }
 
   private async read(id: string, name: string): Promise<string | null> {
+    const file = path.join(this.analysesDir, id, name);
     try {
-      return await fs.readFile(path.join(this.analysesDir, id, name), 'utf-8');
+      return await this.withFile(file, () => fs.readFile(file, 'utf-8'));
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
       if (code === 'ENOENT' || code === 'ENOTDIR') {
         return null;
       }
       throw error;
+    }
+  }
+
+  /** Windows can refuse to replace a file until every reader has closed it. */
+  private async withFile<T>(file: string, operation: () => Promise<T>): Promise<T> {
+    if (process.platform !== 'win32') {
+      return operation();
+    }
+    const previous = this.fileOperations.get(file);
+    const current = previous ? previous.then(operation, operation) : operation();
+    this.fileOperations.set(file, current);
+    try {
+      return await current;
+    } finally {
+      if (this.fileOperations.get(file) === current) {
+        this.fileOperations.delete(file);
+      }
     }
   }
 }

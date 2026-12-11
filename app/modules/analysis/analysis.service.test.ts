@@ -793,6 +793,92 @@ test('every stage is announced as it starts and ends, and the record keeps where
   assert.equal(hub.snapshot(created.id), undefined);
 });
 
+test('on Windows, a metadata write waits for a read of the same file', {
+  skip: process.platform !== 'win32',
+}, async (t) => {
+  process.env.IP = '127.0.0.1';
+  const { dataDir, store, service } = setup();
+  const created = await service.create(project);
+  const settled = await waitUntilSettled(store, created.id);
+  const target = path.join(dataDir, 'analyses', created.id, 'meta.json');
+  const readFile = fs.readFile;
+  let markReadStarted!: () => void;
+  let releaseRead!: () => void;
+  const readStarted = new Promise<void>((resolve) => { markReadStarted = resolve; });
+  const holdRead = new Promise<void>((resolve) => { releaseRead = resolve; });
+  t.mock.method(fs, 'readFile', async (file: string, encoding: BufferEncoding) => {
+    if (file === target) {
+      markReadStarted();
+      await holdRead;
+    }
+    return readFile(file, encoding);
+  });
+  const mkdir = t.mock.method(fs, 'mkdir', fs.mkdir);
+
+  const reading = store.get(created.id);
+  await readStarted;
+  const updated = { ...settled, status: 'failed' as const };
+  const writing = store.save(updated);
+  try {
+    assert.equal(mkdir.mock.callCount(), 0);
+  } finally {
+    releaseRead();
+    await writing;
+  }
+
+  assert.deepEqual(await reading, settled);
+  assert.deepEqual(await store.get(created.id), updated);
+});
+
+test('on Windows, a busy metadata file does not stop an analysis from finishing', {
+  skip: process.platform !== 'win32',
+}, async (t) => {
+  process.env.IP = '127.0.0.1';
+  const { store, service } = setup();
+  const rename = fs.rename;
+  let temporaryToRetry: string | undefined;
+  let assembleAttempts = 0;
+  t.mock.method(fs, 'rename', async (temporary: string, target: string) => {
+    if (path.basename(target) === 'meta.json') {
+      const meta = JSON.parse(await fs.readFile(temporary, 'utf8')) as AnalysisMeta;
+      if (meta.status === 'running' && meta.progress?.some(({ key, state }) => key === 'assemble' && state === 'running')) {
+        assembleAttempts += 1;
+        if (assembleAttempts === 1) {
+          temporaryToRetry = temporary;
+          throw Object.assign(new Error('Sharing violation'), { code: 'EPERM' });
+        }
+        assert.equal(temporary, temporaryToRetry);
+      }
+    }
+    await rename(temporary, target);
+  });
+
+  const created = await service.create(project);
+  const settled = await waitUntilSettled(store, created.id);
+
+  assert.ok(assembleAttempts >= 2);
+  assert.equal(settled.status, 'done');
+  assert.equal(settled.progress?.find(({ key }) => key === 'assemble')?.state, 'done');
+  assert.ok(await store.getReport(created.id));
+});
+
+test('a failed metadata replacement preserves the previous file and cleans up the temporary file', async (t) => {
+  process.env.IP = '127.0.0.1';
+  const { dataDir, store, service } = setup();
+  const created = await service.create(project);
+  const settled = await waitUntilSettled(store, created.id);
+  assert.equal(settled.status, 'done');
+
+  const locked = Object.assign(new Error('File is busy'), { code: 'EBUSY' });
+  const rename = t.mock.method(fs, 'rename', async () => { throw locked; });
+  await assert.rejects(store.save({ ...settled, status: 'failed' }), (error) => error === locked);
+
+  assert.equal(rename.mock.callCount(), process.platform === 'win32' ? 5 : 1);
+  assert.deepEqual(await store.get(created.id), settled);
+  const files = await fs.readdir(path.join(dataDir, 'analyses', created.id));
+  assert.ok(files.every((name) => !name.endsWith('.tmp')));
+});
+
 test('the parts that need no model can be read while a model is still at work', async () => {
   process.env.IP = '127.0.0.1';
   let release: () => void = () => undefined;
