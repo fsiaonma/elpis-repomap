@@ -22,16 +22,13 @@
         :placeholder="t('galaxy.search')"
         :debounce="120"
         @select="pickFound"
+        @clear="backToAll"
       >
         <template #default="{ item }">
           <span class="found-path">{{ item.path }}</span>
           <span class="found-count">{{ item.degree }}</span>
         </template>
       </el-autocomplete>
-      <label class="switch">
-        <el-switch :model-value="showAll" size="small" data-all @change="setShowAll" />
-        <span>{{ t('galaxy.allFiles') }}</span>
-      </label>
       <el-button v-if="asideCount > 0" size="small" data-aside @click="toggleAside">
         {{ t(hideAside ? 'galaxy.showAside' : 'galaxy.hideAside', { count: asideCount }) }}
       </el-button>
@@ -41,6 +38,7 @@
       <code>{{ centre }}</code>
       <span data-ways>{{ t('galaxy.ways', { out: centreOut, into: centreIn }) }}</span>
       <el-button size="small" link type="primary" data-depth @click="toggleDepth">{{ t(depth === 1 ? 'galaxy.twoHops' : 'galaxy.oneHop') }}</el-button>
+      <el-button size="small" link type="primary" data-all @click="backToAll">{{ t('galaxy.allFiles') }}</el-button>
     </p>
     <div class="legend">
       <button
@@ -92,8 +90,8 @@ import { t } from './i18n.js';
  * A repository of thousands of files is too much to read at once, so there
  * are two ways to see less. Tests and examples are left out until asked
  * for. And the map can be narrowed to one file and what lies around it: by
- * searching for the file, by clicking it and asking for it, or by turning
- * "all files" off, which starts from the most linked file.
+ * searching for the file, or by clicking it and asking for it. Emptying
+ * the search box, or "back to all files", shows all of them again.
  *
  * Drawn on a canvas, because a repository can have thousands of files. The
  * drawing starts when the part is scrolled into view and rests when it is
@@ -167,7 +165,7 @@ const hiddenCount = ref(0);
 let galaxy = { nodes: [], links: [], groups: [], imports: 0 };
 /** What is drawn: `galaxy`, or one file of it and what lies around that. */
 let drawn = galaxy;
-/** The file the map is narrowed to; kept while all files are shown, to return to. */
+/** The file the map is narrowed to. */
 let centreId = null;
 let linked = new Map();
 let nodeById = new Map();
@@ -700,15 +698,11 @@ function centreOn(path) {
   return true;
 }
 
-function setShowAll(on) {
-  if (!on && centreId === null) {
-    // No file was asked for yet: start from the one most others are linked to.
-    const top = [...galaxy.nodes].sort((a, b) => b.degree - a.degree)[0];
-    if (!top) return;
-    centreId = top.id;
-    query.value = top.path;
-  }
-  showAll.value = on;
+/** All files again. */
+function backToAll() {
+  if (showAll.value) return;
+  showAll.value = true;
+  query.value = '';
   compose();
 }
 
@@ -803,7 +797,7 @@ const inspect = {
     depth: depth.value,
   }),
   centreOn,
-  setShowAll,
+  backToAll,
   toggleAside,
   search: (text) => searchFiles(galaxy.nodes, text).map((node) => node.path),
   selectPath: (path) => {
@@ -890,15 +884,6 @@ defineExpose(inspect);
 .search {
   width: 340px;
   max-width: 100%;
-}
-
-.switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: #cbd5e1;
-  cursor: pointer;
 }
 
 .centre {
