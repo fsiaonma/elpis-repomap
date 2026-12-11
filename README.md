@@ -66,7 +66,7 @@ The default configuration points at [DashScope](https://bailian.console.aliyun.c
 | facebook/react | 4,481 | 1.62 million | 6.1 min |
 | vuejs/core | 540 | 1.95 million | 8.5 min |
 
-"Source files" counts the JavaScript, TypeScript, Vue and Python files the dependency graph covers. Each number is one run; a second run of the same repository will differ. The report shows what its own run used.
+"Source files" counts the files the dependency graph covers (JavaScript, TypeScript, Vue and Python for the repositories in this table). Each number is one run; a second run of the same repository will differ. The report shows what its own run used.
 
 ## What leaves your machine
 
@@ -89,8 +89,8 @@ Diagrams can be exported as SVG or copied as Mermaid text from the report page.
 
 ## Limits
 
-- **Dependency graph:** JavaScript, TypeScript, Vue and Python. For other languages that part says so; the stack, the tree and the two model-written diagrams still work.
-- **Setup guide:** Node.js projects (a top-level `package.json`) and Python projects (`pyproject.toml`, `requirements.txt`, `setup.py` or `Pipfile`).
+- **Dependency graph:** JavaScript, TypeScript, Vue, Python, Go and Java. A Go import names a package, so it is drawn to the files of that package that define the names in use; Go and Java files that use their own package's names without an import are linked too, each line citing the use. For other languages that part says so; the stack, the tree and the two model-written diagrams still work.
+- **Setup guide:** Node.js projects (a top-level `package.json`), Python projects (`pyproject.toml`, `requirements.txt`, `setup.py` or `Pipfile`), Go projects (`go.mod`) and Java projects (`pom.xml` or `build.gradle`, through `mvnw` / `gradlew` when the repository has them).
 - **Size:** repositories over 20,000 files or 100 MB are refused with the reason (both limits are in `config/config.default.js`).
 - **What the check proves:** that a cited line exists and contains the quoted text. It does not prove that the model's sentence about that line is right, or that the steps of a flow are in the right order. That is why the lines are one click away.
 - **Inferred parts vary:** two runs on the same commit give the same static parts and can give different diagrams.

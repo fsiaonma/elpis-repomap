@@ -2,6 +2,7 @@ import ts from 'typescript';
 import type { Evidence, ReportLanguage, SetupStepKind } from '../evidence/types';
 import type { SnapshotReader } from '../repo/snapshot-reader';
 import { messagesFor } from './messages';
+import { draftGoSetup, draftJavaSetup, hasGoSetup, hasJavaSetup } from './setup-go-java';
 import { draftPythonSetup, hasPythonSetup } from './setup-python';
 import { lineIndex } from './text';
 
@@ -14,8 +15,9 @@ import { lineIndex } from './text';
  * Nothing is run: the guide says what the repository declares.
  *
  * This version covers Node.js projects with a package.json at the top of
- * the repository, and Python projects with a pyproject.toml, a
- * requirements.txt or the like there (setup-python.ts).
+ * the repository, Python projects with a pyproject.toml, a requirements.txt
+ * or the like there (setup-python.ts), Go projects with a go.mod there and
+ * Java projects with a pom.xml or build.gradle there (setup-go-java.ts).
  */
 
 export type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
@@ -33,13 +35,17 @@ export interface DraftStep {
 }
 
 export interface SetupDraft {
-  ecosystem: 'node' | 'python';
-  /** npm, pnpm, yarn or bun; for Python: uv, poetry, pdm, pipenv or pip. */
+  ecosystem: 'node' | 'python' | 'go' | 'java';
+  /** npm, pnpm, yarn or bun; for Python: uv, poetry, pdm, pipenv or pip; go; maven or gradle. */
   packageManager: string;
   /** `engines.node` or the content of the version file, as written. */
   nodeRequirement?: string;
   /** `.python-version` or `requires-python`, as written. */
   pythonRequirement?: string;
+  /** The `go` line of go.mod. */
+  goRequirement?: string;
+  /** The Java version the build names. */
+  javaRequirement?: string;
   steps: DraftStep[];
 }
 
@@ -129,30 +135,45 @@ function runScript(manager: PackageManager, script: string): string {
   return `${manager} run ${script}`;
 }
 
-const JS_FILE = /\.(?:[cm]?[jt]s|[jt]sx|vue)$/i;
-const PYTHON_FILE = /\.pyi?$/i;
+type Ecosystem = SetupDraft['ecosystem'];
+
+/** The files of each ecosystem's code, to choose by when the top of the repository declares several. */
+const CODE: Record<Ecosystem, RegExp> = {
+  node: /\.(?:[cm]?[jt]s|[jt]sx|vue)$/i,
+  python: /\.pyi?$/i,
+  go: /\.go$/i,
+  java: /\.java$/i,
+};
 
 /**
  * Draft the setup steps of a repository, or return null when it is not one
  * this version covers.
  */
 export async function draftSetup(snapshot: SnapshotReader, language: ReportLanguage): Promise<SetupDraft | null> {
-  const node = snapshot.file(MANIFEST)?.kind === 'text';
-  const python = hasPythonSetup(snapshot);
+  const declared: Ecosystem[] = [];
+  if (snapshot.file(MANIFEST)?.kind === 'text') declared.push('node');
+  if (hasPythonSetup(snapshot)) declared.push('python');
+  if (hasGoSetup(snapshot)) declared.push('go');
+  if (hasJavaSetup(snapshot)) declared.push('java');
 
-  // Both at the top (a Python project with front-end tooling, or the reverse): go by which language has more code.
-  let usePython = python && !node;
-  if (python && node) {
-    let js = 0;
-    let py = 0;
+  // Several at the top (a Python project with front-end tooling, a Go server with a web client): go by which language has more code.
+  let chosen = declared[0];
+  if (declared.length > 1) {
+    const size = new Map<Ecosystem, number>(declared.map((ecosystem) => [ecosystem, 0]));
     for (const file of snapshot.manifest.files) {
-      if (JS_FILE.test(file.path)) js += file.size;
-      else if (PYTHON_FILE.test(file.path)) py += file.size;
+      const ecosystem = declared.find((candidate) => CODE[candidate].test(file.path));
+      if (ecosystem !== undefined) size.set(ecosystem, size.get(ecosystem)! + file.size);
     }
-    usePython = py > js;
+    chosen = [...declared].sort((a, b) => size.get(b)! - size.get(a)!)[0];
   }
 
-  const draft = usePython ? await draftPythonSetup(snapshot, language) : node ? await draftNodeSetup(snapshot, language) : null;
+  const drafts: Record<Ecosystem, () => Promise<SetupDraft | null>> = {
+    node: () => draftNodeSetup(snapshot, language),
+    python: () => draftPythonSetup(snapshot, language),
+    go: () => draftGoSetup(snapshot, language),
+    java: () => draftJavaSetup(snapshot, language),
+  };
+  const draft = chosen === undefined ? null : await drafts[chosen]();
   if (!draft) {
     return null;
   }

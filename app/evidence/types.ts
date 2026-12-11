@@ -366,13 +366,17 @@ export interface SetupStep {
 }
 
 export interface SetupData {
-  ecosystem: 'node' | 'python';
-  /** npm, pnpm, yarn or bun; for Python: uv, poetry, pdm, pipenv or pip. */
+  ecosystem: 'node' | 'python' | 'go' | 'java';
+  /** npm, pnpm, yarn or bun; for Python: uv, poetry, pdm, pipenv or pip; go; maven or gradle. */
   packageManager: string;
   /** `engines.node` or the version file, as written. */
   nodeRequirement?: string;
   /** `.python-version` or `requires-python`, as written. */
   pythonRequirement?: string;
+  /** The `go` line of go.mod. */
+  goRequirement?: string;
+  /** The Java version the build names. */
+  javaRequirement?: string;
   steps: SetupStep[];
 }
 

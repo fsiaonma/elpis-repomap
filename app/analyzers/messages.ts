@@ -5,7 +5,8 @@ import type { AgentRunEnd, ReportLanguage } from '../evidence/types';
  * Kept in one place so that both languages stay in step.
  */
 
-export type ImportKind = 'import' | 'type' | 'export' | 'require' | 'dynamic';
+/** `same-package`: Go and Java code uses what its own package defines without importing it. */
+export type ImportKind = 'import' | 'type' | 'export' | 'require' | 'dynamic' | 'same-package';
 
 export interface StackReason {
   type: 'dependency' | 'config' | 'field';
@@ -30,6 +31,15 @@ export interface SetupMessages {
   djangoClaim(file: string): string;
   /** What to do before installing with pip. */
   venvNote(): string;
+  /** Claims of a Go project's steps. */
+  goInstallClaim(file: string, module: string): string;
+  goBuildClaim(file: string): string;
+  goRunClaim(file: string): string;
+  goTestClaim(file: string): string;
+  /** Claims of a Java project's steps. `wrapper` is `mvnw` or `gradlew` when the repository has it. */
+  javaBuildClaim(tool: string, file: string, wrapper?: string): string;
+  javaRunClaim(file: string, plugin: 'spring-boot' | 'application'): string;
+  javaTestClaim(tool: string, file: string): string;
   /** Claim: a script declared in package.json. */
   scriptClaim(script: string, body: string): string;
   /** Claim: the repository ships a template of its environment file. */
@@ -72,6 +82,7 @@ const en: Messages = {
       if (kind === 'export') verb = 're-exports from';
       if (kind === 'require') verb = 'requires';
       if (kind === 'dynamic') verb = 'dynamically imports';
+      if (kind === 'same-package') verb = 'uses, from its own package,';
     }
     return `\`${from}\` ${verb} \`${to}\``;
   },
@@ -122,7 +133,7 @@ const en: Messages = {
   },
   setup: {
     unsupported() {
-      return 'This version writes a setup guide for Node.js projects with a package.json at the top of the repository, and for Python projects with a pyproject.toml, requirements.txt, setup.py or Pipfile there. This repository has none of these at the top.';
+      return 'This version writes a setup guide for Node.js projects with a package.json at the top of the repository, Python projects with a pyproject.toml, requirements.txt, setup.py or Pipfile there, Go projects with a go.mod there and Java projects with a pom.xml or build.gradle there. This repository has none of these at the top.';
     },
     title(kind, script) {
       if (kind === 'env') return 'Create your environment file';
@@ -152,6 +163,31 @@ const en: Messages = {
     venvNote() {
       return 'Run it inside a virtual environment (`python -m venv .venv`, then activate it), so the packages stay out of your system Python.';
     },
+    goInstallClaim(file, module) {
+      return `\`${file}\` declares the Go module \`${module}\`; \`go mod download\` fetches the modules it requires.`;
+    },
+    goBuildClaim(file) {
+      return `\`go build ./...\` compiles every package of the module that \`${file}\` declares.`;
+    },
+    goRunClaim(file) {
+      return `\`${file}\` at the top of the module is in package \`main\`, so \`go run .\` builds and starts the program.`;
+    },
+    goTestClaim(file) {
+      return `The repository has Go tests, such as \`${file}\`; \`go test ./...\` runs all of them.`;
+    },
+    javaBuildClaim(tool, file, wrapper) {
+      return wrapper !== undefined
+        ? `The project is built with ${tool}: the repository has \`${file}\` and the wrapper \`${wrapper}\`, which fetches the right ${tool} itself.`
+        : `The project is built with ${tool}: the repository has \`${file}\`. ${tool} needs to be installed.`;
+    },
+    javaRunClaim(file, plugin) {
+      return plugin === 'spring-boot'
+        ? `\`${file}\` uses the Spring Boot plugin, which starts the application.`
+        : `\`${file}\` uses Gradle's \`application\` plugin, which starts the program.`;
+    },
+    javaTestClaim(tool, file) {
+      return `The repository has tests under \`src/test/java\`, such as \`${file}\`; ${tool} runs them.`;
+    },
     scriptClaim(script, body) {
       return `\`package.json\` declares the script \`${script}\`: \`${body}\`.`;
     },
@@ -176,6 +212,7 @@ const zh: Messages = {
       if (kind === 'export') verb = '转导出';
       if (kind === 'require') verb = '通过 require 引入';
       if (kind === 'dynamic') verb = '动态导入';
+      if (kind === 'same-package') verb = '使用同一个包里的';
     }
     return `\`${from}\` ${verb} \`${to}\``;
   },
@@ -225,7 +262,7 @@ const zh: Messages = {
   },
   setup: {
     unsupported() {
-      return '当前版本为仓库顶层有 package.json 的 Node.js 项目，以及顶层有 pyproject.toml、requirements.txt、setup.py 或 Pipfile 的 Python 项目生成启动指南。这个仓库的顶层没有这些文件。';
+      return '当前版本为以下项目生成启动指南：仓库顶层有 package.json 的 Node.js 项目，顶层有 pyproject.toml、requirements.txt、setup.py 或 Pipfile 的 Python 项目，顶层有 go.mod 的 Go 项目，顶层有 pom.xml 或 build.gradle 的 Java 项目。这个仓库的顶层没有这些文件。';
     },
     title(kind, script) {
       if (kind === 'env') return '创建环境变量文件';
@@ -254,6 +291,31 @@ const zh: Messages = {
     },
     venvNote() {
       return '在虚拟环境里执行（先 `python -m venv .venv`，再激活它），这样安装的包不会进入系统的 Python。';
+    },
+    goInstallClaim(file, module) {
+      return `\`${file}\` 声明了 Go 模块 \`${module}\`；\`go mod download\` 下载它依赖的模块。`;
+    },
+    goBuildClaim(file) {
+      return `\`go build ./...\` 编译 \`${file}\` 所声明模块里的全部包。`;
+    },
+    goRunClaim(file) {
+      return `模块顶层的 \`${file}\` 属于 \`main\` 包，所以 \`go run .\` 会编译并启动这个程序。`;
+    },
+    goTestClaim(file) {
+      return `仓库里有 Go 测试，例如 \`${file}\`；\`go test ./...\` 运行全部测试。`;
+    },
+    javaBuildClaim(tool, file, wrapper) {
+      return wrapper !== undefined
+        ? `项目用 ${tool} 构建：仓库里有 \`${file}\` 和 wrapper 脚本 \`${wrapper}\`，它会自己下载合适版本的 ${tool}。`
+        : `项目用 ${tool} 构建：仓库里有 \`${file}\`。需要先安装 ${tool}。`;
+    },
+    javaRunClaim(file, plugin) {
+      return plugin === 'spring-boot'
+        ? `\`${file}\` 使用了 Spring Boot 插件，由它启动应用。`
+        : `\`${file}\` 使用了 Gradle 的 \`application\` 插件，由它启动程序。`;
+    },
+    javaTestClaim(tool, file) {
+      return `仓库在 \`src/test/java\` 下有测试，例如 \`${file}\`；由 ${tool} 运行。`;
     },
     scriptClaim(script, body) {
       return `\`package.json\` 声明了脚本 \`${script}\`：\`${body}\`。`;

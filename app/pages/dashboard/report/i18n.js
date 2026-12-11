@@ -132,6 +132,8 @@ const en = {
   'setup.summary': 'The steps are read from what the repository declares',
   'setup.manager.node': 'package manager',
   'setup.manager.python': 'installed with',
+  'setup.manager.go': 'toolchain',
+  'setup.manager.java': 'built with',
   'setup.summaryEnd': 'Each step shows where it was read.',
   'setup.why': 'Where this comes from',
 
@@ -367,6 +369,8 @@ const zh = {
   'setup.summary': '这些步骤读取自仓库自身的声明',
   'setup.manager.node': '包管理器',
   'setup.manager.python': '安装工具',
+  'setup.manager.go': '工具链',
+  'setup.manager.java': '构建工具',
   'setup.summaryEnd': '每一步都能查看它的出处。',
   'setup.why': '查看出处',
 

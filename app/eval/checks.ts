@@ -197,6 +197,12 @@ export const SETUP_COMMANDS: ReadonlySet<string> = new Set([
   'pip install -r requirements.txt',
   'pip install -e .',
   ...['', 'uv run ', 'poetry run ', 'pdm run ', 'pipenv run '].flatMap((prefix) => [`${prefix}pytest`, `${prefix}python manage.py runserver`]),
+  'go mod download',
+  'go build ./...',
+  'go run .',
+  'go test ./...',
+  ...['./mvnw', 'mvn'].flatMap((run) => [`${run} package`, `${run} test`, `${run} spring-boot:run`]),
+  ...['./gradlew', 'gradle'].flatMap((run) => [`${run} build`, `${run} test`, `${run} bootRun`, `${run} run`]),
 ]);
 
 interface SetupStepLike {

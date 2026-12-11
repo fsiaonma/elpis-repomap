@@ -9,6 +9,13 @@ export interface ImportRef {
   /** Lines to cite as evidence, counted from 1. */
   startLine: number;
   endLine: number;
+  /** More lines to cite: where a name the import brings in is used. */
+  also?: { startLine: number; endLine: number }[];
+  /**
+   * Where the import leads, when the adapter already knows: a Go import names
+   * a package, and each file of it that defines a name in use is one ref.
+   */
+  resolved?: Resolution;
 }
 
 /** Where an import leads. */

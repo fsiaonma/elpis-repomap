@@ -665,6 +665,19 @@ elpis `feature/roadmap` 分支，提交 `afabda0`…`80266a6`，已推送。
 
 使用者看不出开关和「显示测试和示例」按钮各管什么，要求删掉开关。全图仍是默认；局部视图里用「回到全部文件」或清空搜索框返回。不再有「关掉开关时从相连最多的文件开始」这条入口。
 
+### T19 结论：Java 与 Go
+
+设计按使用者的选择：Go 的 import 连到包里定义了被用到名字的文件；Java 同包不写 import 的引用也画；启动指南一起做。不改 elpis，不需要新的配置。
+
+- **接口。** `ImportRef` 加了两个可选字段：`resolved`（插件已经知道连到哪个文件时直接给出，Go 一个 import 可以连到包里的几个文件）和 `also`（附加的证据行，即使用的那一行）。`ImportKind` 加了 `same-package`，结论文字是「使用同一个包里的」。JS、Python 插件不受影响，预期输出逐字节不变。
+- **剥离注释和字符串。** `deps/c-like.ts` 按行把注释、字符串、字符的内容换成空格，行长不变；Go 的反引号字符串、Java 的文本块可以跨行。名字只在剥离后的文本里找。
+- **Go（`deps/go/`）。** 先读全部 `.go` 文件（跳过 `vendor/`、`testdata/`），记下包名、import、顶层的函数/类型/变量/常量（不含方法）、函数内声明的名字（参数、`:=`、`var`）、结构体字段名和接口方法名。import 路径按所有 `go.mod` 的 `module` 和本地 `replace` 找到目录；没有 `go.mod` 时按路径后缀找；第一段没有点的是标准库；其余是外部模块，名字取 `require` 里最长的前缀。`pkg.Name` 只认大写开头的名字，连到定义它的文件，证据是 import 行和第一处使用。`_` import 连到包里有 `init` 的文件；`.` import 按裸名字找。同包引用：裸名字（前面不是 `.`）在同目录同包名的其他文件里有顶层声明、且本文件没有同名的局部声明时画线；非测试文件不连到测试文件；`Name:` 这种字段键不算。宁可漏，不硬连。
+- **Java（`deps/java/`）。** 按文件声明的 `package` 和顶层类型建索引，不依赖目录布局。单类 import 连到声明该类的文件（`a.b.C.Inner` 退到 `a.b.C`）；`import static` 去掉成员名再找；通配 import 连到该包里被用到的类；同包引用按类名找，单类 import 的同名类优先。同一个类在多处声明时取路径最接近的。JDK 包算内置，落在本仓库包名之下但找不到的算无法解析，其余按包名前两段（常见顶级域名开头时三段）算外部库。
+- **启动指南（`setup-go-java.ts`）。** Go：`go mod download`、`go build ./...`（出处 `go.mod` 的 `module` 行），顶层有 `main` 包时 `go run .`（用 Go 解析器读包名，注释里示例的 `package main` 不算），有 `_test.go` 时 `go test ./...`；`cmd/<name>` 下的程序不写启动步骤，因为名字来自仓库。Java：有 `pom.xml` 用 Maven，否则 Gradle；两者都有时，只有 Gradle 带 wrapper 才选 Gradle。有 wrapper 用 `./mvnw` / `./gradlew`，没有时用 `mvn` / `gradle` 并提示要先安装。构建 `package` / `build`，测试在有 `src/test/java` 时写，Spring Boot 插件写 `spring-boot:run` / `bootRun`，Gradle `application` 插件写 `run`。顶层同时有几种生态时，按哪种语言的代码多来选。所有命令都在 `SETUP_COMMANDS` 固定名单里。
+- **样例。** 新增 `fixtures/go-app`、`fixtures/java-app`；`fixtures/no-code` 原来是纯 Go，改为 Rust，继续代表不支持的语言。
+
+验证：`npm test` 231 条全过。两个样例的依赖边逐条核对：注释和字符串里的 `Extra`、`Category` 没有连线，`vendor/`、`testdata/` 没有分析，缺失的包和类进入无法解析。在两个真实仓库上只跑静态部分（不用模型）：gin 98 个 Go 文件、302 条边（249 条同包、53 条 import），petclinic 50 个 Java 文件、91 条边，全部通过校验器，0 条被拒；抽查 16 条证据行，名字都确实定义在被连到的文件里。gin 起初把 `doc.go` 注释里示例的 `package main` 当成了入口，已改正。没有验证：经接口、带模型的完整分析和页面显示；Kotlin、Groovy 不支持；Go 的 build tag 不区分（同名声明在多个文件里时最多连三个）；同包引用按名字判断，函数内同名局部变量会让整个文件里的这个名字都不算。
+
 ### 发布前的全新目录演练
 
 elpis 2.1.0 发到 npm 之后做的（`dev` 的 `73b7d72`）。把 `dev` 克隆到一个旁边没有 elpis 源码的临时目录，照 README 操作：

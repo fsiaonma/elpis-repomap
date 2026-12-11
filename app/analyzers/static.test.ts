@@ -22,7 +22,15 @@ import { StaticAnalysis, runStaticAnalysis } from './static';
  *   absolute imports, imports of submodules, imports for type checkers
  *   only, a script that imports its neighbour and an import by name at run
  *   time;
- * - `no-code`: a Go project, which the dependency graph does not support.
+ * - `go-app`: a Go module whose imports lead to the files that define the
+ *   names used, files of one package that use one another, an import for
+ *   side effects only, names in comments and strings, an import of a
+ *   package that is not there, `vendor/` and `testdata/`;
+ * - `java-app`: a Maven project with the wrapper and Spring Boot, a
+ *   wildcard import, a static import, classes of the same package used
+ *   without an import (also from `src/test`), names in comments and
+ *   strings, an import of a class that is not there;
+ * - `no-code`: a Rust project, which the dependency graph does not support.
  *
  * `fixtures/expected/<name>.json` is the exact output of the static analysis
  * for each. Those files are the specification of what the analyzers produce:
@@ -32,7 +40,7 @@ import { StaticAnalysis, runStaticAnalysis } from './static';
  *
  * and review the diff by hand before committing.
  */
-const FIXTURES = ['js-app', 'monorepo', 'python-app', 'no-code'];
+const FIXTURES = ['js-app', 'monorepo', 'python-app', 'go-app', 'java-app', 'no-code'];
 
 // Compiled to dist/analyzers/, two levels below the project root.
 const fixturesDir = path.resolve(__dirname, '..', '..', 'fixtures');

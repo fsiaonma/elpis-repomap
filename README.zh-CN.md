@@ -66,7 +66,7 @@ cp config/config.local.example.js config/config.local.js
 | facebook/react | 4,481 | 162 万 | 6.1 分钟 |
 | vuejs/core | 540 | 195 万 | 8.5 分钟 |
 
-「源码文件」指依赖图覆盖的 JavaScript、TypeScript、Vue、Python 文件数。每个数字只跑了一次，同一个仓库再跑一次会不一样。报告里会写明它自己那次运行的用量。
+「源码文件」指依赖图覆盖的文件数（表中这些仓库是 JavaScript、TypeScript、Vue、Python 文件）。每个数字只跑了一次，同一个仓库再跑一次会不一样。报告里会写明它自己那次运行的用量。
 
 ## 哪些内容会离开你的机器
 
@@ -89,8 +89,8 @@ npm run export -- --gallery <id> <id> …    # 把报告加进 docs/gallery/，�
 
 ## 限制
 
-- **依赖图：** 支持 JavaScript、TypeScript、Vue、Python。其他语言的仓库，这一部分会写明原因；技术栈、目录树和模型写的两张图照常可用。
-- **启动指南：** 支持 Node.js 项目（顶层有 `package.json`）和 Python 项目（`pyproject.toml`、`requirements.txt`、`setup.py` 或 `Pipfile`）。
+- **依赖图：** 支持 JavaScript、TypeScript、Vue、Python、Go、Java。Go 的 import 指向包，所以线连到包里定义了被用到名字的文件；Go 和 Java 里不写 import、直接使用同包名字的地方也会连线，证据是使用的那一行。其他语言的仓库，这一部分会写明原因；技术栈、目录树和模型写的两张图照常可用。
+- **启动指南：** 支持 Node.js 项目（顶层有 `package.json`）、Python 项目（`pyproject.toml`、`requirements.txt`、`setup.py` 或 `Pipfile`）、Go 项目（`go.mod`）和 Java 项目（`pom.xml` 或 `build.gradle`，仓库带 `mvnw` / `gradlew` 时用它们）。
 - **大小：** 超过 20,000 个文件或 100 MB 的仓库会被拒绝并说明原因（两个上限都在 `config/config.default.js` 里）。
 - **检查能证明什么：** 被引用的行存在，并且包含所引的原文。它不能证明模型对这几行代码的说法是对的，也不能证明流程的步骤顺序是对的。所以代码行就放在一次点击之外。
 - **推断的部分会变：** 同一次提交跑两遍，静态部分完全相同，两张图可能不同。

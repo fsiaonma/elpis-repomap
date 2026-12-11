@@ -456,6 +456,8 @@ export class AnalysisService implements OnModuleInit {
         packageManager: draft.packageManager,
         ...(draft.nodeRequirement !== undefined ? { nodeRequirement: draft.nodeRequirement } : {}),
         ...(draft.pythonRequirement !== undefined ? { pythonRequirement: draft.pythonRequirement } : {}),
+        ...(draft.goRequirement !== undefined ? { goRequirement: draft.goRequirement } : {}),
+        ...(draft.javaRequirement !== undefined ? { javaRequirement: draft.javaRequirement } : {}),
         steps: draft.steps
           .filter((step) => acceptedIds.has(step.claim.id))
           .map((step) => ({

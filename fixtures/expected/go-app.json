@@ -1,0 +1,767 @@
+{
+  "sections": {
+    "stack": {
+      "status": "ready",
+      "claimIds": [
+        "stack-go-modules"
+      ],
+      "graphIds": [],
+      "data": {
+        "languages": [
+          {
+            "name": "Go",
+            "type": "programming",
+            "files": 13,
+            "lines": 116,
+            "bytes": 1907,
+            "share": 1
+          },
+          {
+            "name": "Markdown",
+            "type": "prose",
+            "files": 1,
+            "lines": 1,
+            "bytes": 19,
+            "share": 0
+          }
+        ],
+        "items": [
+          {
+            "id": "go-modules",
+            "name": "Go modules",
+            "category": "package-manager",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-go-modules"
+          }
+        ],
+        "manifests": [
+          {
+            "file": "go.mod",
+            "ecosystem": "go",
+            "name": "example.com/shop"
+          }
+        ],
+        "manifestCount": 1
+      }
+    },
+    "structure": {
+      "status": "ready",
+      "claimIds": [],
+      "graphIds": [],
+      "data": {
+        "root": {
+          "name": "",
+          "path": "",
+          "type": "directory",
+          "files": 15,
+          "lines": 125,
+          "children": [
+            {
+              "name": "internal",
+              "path": "internal",
+              "type": "directory",
+              "files": 5,
+              "lines": 44,
+              "children": [
+                {
+                  "name": "handlers",
+                  "path": "internal/handlers",
+                  "type": "directory",
+                  "files": 2,
+                  "lines": 25,
+                  "children": [
+                    {
+                      "name": "handlers.go",
+                      "path": "internal/handlers/handlers.go",
+                      "type": "file",
+                      "lines": 15,
+                      "language": "Go"
+                    },
+                    {
+                      "name": "list.go",
+                      "path": "internal/handlers/list.go",
+                      "type": "file",
+                      "lines": 10,
+                      "language": "Go"
+                    }
+                  ]
+                },
+                {
+                  "name": "legacy",
+                  "path": "internal/legacy",
+                  "type": "directory",
+                  "files": 1,
+                  "lines": 10,
+                  "children": [
+                    {
+                      "name": "plugin.go",
+                      "path": "internal/legacy/plugin.go",
+                      "type": "file",
+                      "lines": 10,
+                      "language": "Go"
+                    }
+                  ]
+                },
+                {
+                  "name": "registry",
+                  "path": "internal/registry",
+                  "type": "directory",
+                  "files": 2,
+                  "lines": 9,
+                  "children": [
+                    {
+                      "name": "names.go",
+                      "path": "internal/registry/names.go",
+                      "type": "file",
+                      "lines": 4,
+                      "language": "Go"
+                    },
+                    {
+                      "name": "registry.go",
+                      "path": "internal/registry/registry.go",
+                      "type": "file",
+                      "lines": 5,
+                      "language": "Go"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "store",
+              "path": "store",
+              "type": "directory",
+              "files": 4,
+              "lines": 43,
+              "children": [
+                {
+                  "name": "extra.go",
+                  "path": "store/extra.go",
+                  "type": "file",
+                  "lines": 6,
+                  "language": "Go"
+                },
+                {
+                  "name": "item.go",
+                  "path": "store/item.go",
+                  "type": "file",
+                  "lines": 7,
+                  "language": "Go"
+                },
+                {
+                  "name": "store.go",
+                  "path": "store/store.go",
+                  "type": "file",
+                  "lines": 20,
+                  "language": "Go"
+                },
+                {
+                  "name": "store_test.go",
+                  "path": "store/store_test.go",
+                  "type": "file",
+                  "lines": 10,
+                  "language": "Go"
+                }
+              ]
+            },
+            {
+              "name": "testdata",
+              "path": "testdata",
+              "type": "directory",
+              "files": 1,
+              "lines": 5,
+              "children": [
+                {
+                  "name": "sample.go",
+                  "path": "testdata/sample.go",
+                  "type": "file",
+                  "lines": 5,
+                  "language": "Go"
+                }
+              ]
+            },
+            {
+              "name": "vendor",
+              "path": "vendor",
+              "type": "directory",
+              "files": 1,
+              "lines": 3,
+              "children": [
+                {
+                  "name": "github.com",
+                  "path": "vendor/github.com",
+                  "type": "directory",
+                  "files": 1,
+                  "lines": 3,
+                  "children": [
+                    {
+                      "name": "gin-gonic",
+                      "path": "vendor/github.com/gin-gonic",
+                      "type": "directory",
+                      "files": 1,
+                      "lines": 3,
+                      "children": [
+                        {
+                          "name": "gin",
+                          "path": "vendor/github.com/gin-gonic/gin",
+                          "type": "directory",
+                          "files": 1,
+                          "lines": 3,
+                          "children": [
+                            {
+                              "name": "gin.go",
+                              "path": "vendor/github.com/gin-gonic/gin/gin.go",
+                              "type": "file",
+                              "lines": 3,
+                              "language": "Go"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "README.md",
+              "path": "README.md",
+              "type": "file",
+              "lines": 1,
+              "language": "Markdown"
+            },
+            {
+              "name": "go.mod",
+              "path": "go.mod",
+              "type": "file",
+              "lines": 8
+            },
+            {
+              "name": "main.go",
+              "path": "main.go",
+              "type": "file",
+              "lines": 17,
+              "language": "Go"
+            },
+            {
+              "name": "version.go",
+              "path": "version.go",
+              "type": "file",
+              "lines": 4,
+              "language": "Go"
+            }
+          ]
+        },
+        "totals": {
+          "directories": 10,
+          "files": 15,
+          "lines": 125
+        }
+      }
+    },
+    "dependencies": {
+      "status": "ready",
+      "claimIds": [
+        "dep-1",
+        "dep-2",
+        "dep-3",
+        "dep-4",
+        "dep-5",
+        "dep-6",
+        "dep-7",
+        "dep-8",
+        "dep-9",
+        "dep-10",
+        "dep-11"
+      ],
+      "graphIds": [
+        "dependencies"
+      ],
+      "data": {
+        "graphId": "dependencies",
+        "adapters": [
+          "go"
+        ],
+        "files": 11,
+        "imports": {
+          "internal": 11,
+          "external": 2,
+          "builtin": 3,
+          "unresolved": 1
+        },
+        "externals": [
+          {
+            "name": "github.com/gin-gonic/gin",
+            "importers": 2
+          }
+        ],
+        "unresolved": [
+          {
+            "file": "internal/legacy/plugin.go",
+            "line": 5,
+            "specifier": "example.com/shop/missing"
+          }
+        ]
+      }
+    }
+  },
+  "claims": [
+    {
+      "id": "stack-go-modules",
+      "text": "Go modules: `go.mod` is present",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "go.mod"
+        }
+      ]
+    },
+    {
+      "id": "dep-1",
+      "text": "`internal/handlers/handlers.go` uses, from its own package, `internal/handlers/list.go`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "internal/handlers/handlers.go",
+          "startLine": 13,
+          "endLine": 13
+        }
+      ]
+    },
+    {
+      "id": "dep-2",
+      "text": "`internal/handlers/handlers.go` imports `store/store.go`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "internal/handlers/handlers.go",
+          "startLine": 6,
+          "endLine": 6
+        },
+        {
+          "file": "internal/handlers/handlers.go",
+          "startLine": 11,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "id": "dep-3",
+      "text": "`internal/handlers/list.go` imports `store/item.go`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "internal/handlers/list.go",
+          "startLine": 3,
+          "endLine": 3
+        },
+        {
+          "file": "internal/handlers/list.go",
+          "startLine": 6,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "id": "dep-4",
+      "text": "`internal/handlers/list.go` imports `store/store.go`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "internal/handlers/list.go",
+          "startLine": 3,
+          "endLine": 3
+        },
+        {
+          "file": "internal/handlers/list.go",
+          "startLine": 6,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "id": "dep-5",
+      "text": "`internal/legacy/plugin.go` imports `internal/registry/registry.go`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "internal/legacy/plugin.go",
+          "startLine": 4,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "id": "dep-6",
+      "text": "`internal/registry/registry.go` uses, from its own package, `internal/registry/names.go`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "internal/registry/registry.go",
+          "startLine": 4,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "id": "dep-7",
+      "text": "`main.go` imports `internal/handlers/handlers.go`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "main.go",
+          "startLine": 6,
+          "endLine": 6
+        },
+        {
+          "file": "main.go",
+          "startLine": 14,
+          "endLine": 14
+        }
+      ]
+    },
+    {
+      "id": "dep-8",
+      "text": "`main.go` imports `store/store.go`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "main.go",
+          "startLine": 7,
+          "endLine": 7
+        },
+        {
+          "file": "main.go",
+          "startLine": 12,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "id": "dep-9",
+      "text": "`main.go` uses, from its own package, `version.go`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "main.go",
+          "startLine": 15,
+          "endLine": 15
+        }
+      ]
+    },
+    {
+      "id": "dep-10",
+      "text": "`store/store.go` uses, from its own package, `store/item.go`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "store/store.go",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "id": "dep-11",
+      "text": "`store/store_test.go` uses, from its own package, `store/store.go`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "store/store_test.go",
+          "startLine": 6,
+          "endLine": 6
+        }
+      ]
+    }
+  ],
+  "rejected": [],
+  "graphs": [
+    {
+      "id": "dependencies",
+      "kind": "dependencies",
+      "nodes": [
+        {
+          "id": "d:internal",
+          "label": "internal",
+          "path": "internal",
+          "kind": "directory"
+        },
+        {
+          "id": "d:internal/handlers",
+          "label": "handlers",
+          "path": "internal/handlers",
+          "kind": "directory",
+          "parent": "d:internal"
+        },
+        {
+          "id": "d:internal/legacy",
+          "label": "legacy",
+          "path": "internal/legacy",
+          "kind": "directory",
+          "parent": "d:internal"
+        },
+        {
+          "id": "d:internal/registry",
+          "label": "registry",
+          "path": "internal/registry",
+          "kind": "directory",
+          "parent": "d:internal"
+        },
+        {
+          "id": "d:store",
+          "label": "store",
+          "path": "store",
+          "kind": "directory"
+        },
+        {
+          "id": "f:internal/handlers/handlers.go",
+          "label": "handlers.go",
+          "path": "internal/handlers/handlers.go",
+          "kind": "file",
+          "parent": "d:internal/handlers"
+        },
+        {
+          "id": "f:internal/handlers/list.go",
+          "label": "list.go",
+          "path": "internal/handlers/list.go",
+          "kind": "file",
+          "parent": "d:internal/handlers"
+        },
+        {
+          "id": "f:internal/legacy/plugin.go",
+          "label": "plugin.go",
+          "path": "internal/legacy/plugin.go",
+          "kind": "file",
+          "parent": "d:internal/legacy"
+        },
+        {
+          "id": "f:internal/registry/names.go",
+          "label": "names.go",
+          "path": "internal/registry/names.go",
+          "kind": "file",
+          "parent": "d:internal/registry"
+        },
+        {
+          "id": "f:internal/registry/registry.go",
+          "label": "registry.go",
+          "path": "internal/registry/registry.go",
+          "kind": "file",
+          "parent": "d:internal/registry"
+        },
+        {
+          "id": "f:main.go",
+          "label": "main.go",
+          "path": "main.go",
+          "kind": "file"
+        },
+        {
+          "id": "f:store/extra.go",
+          "label": "extra.go",
+          "path": "store/extra.go",
+          "kind": "file",
+          "parent": "d:store"
+        },
+        {
+          "id": "f:store/item.go",
+          "label": "item.go",
+          "path": "store/item.go",
+          "kind": "file",
+          "parent": "d:store"
+        },
+        {
+          "id": "f:store/store.go",
+          "label": "store.go",
+          "path": "store/store.go",
+          "kind": "file",
+          "parent": "d:store"
+        },
+        {
+          "id": "f:store/store_test.go",
+          "label": "store_test.go",
+          "path": "store/store_test.go",
+          "kind": "file",
+          "parent": "d:store"
+        },
+        {
+          "id": "f:version.go",
+          "label": "version.go",
+          "path": "version.go",
+          "kind": "file"
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "f:internal/handlers/handlers.go",
+          "to": "f:internal/handlers/list.go",
+          "claimId": "dep-1"
+        },
+        {
+          "id": "e2",
+          "from": "f:internal/handlers/handlers.go",
+          "to": "f:store/store.go",
+          "claimId": "dep-2"
+        },
+        {
+          "id": "e3",
+          "from": "f:internal/handlers/list.go",
+          "to": "f:store/item.go",
+          "claimId": "dep-3"
+        },
+        {
+          "id": "e4",
+          "from": "f:internal/handlers/list.go",
+          "to": "f:store/store.go",
+          "claimId": "dep-4"
+        },
+        {
+          "id": "e5",
+          "from": "f:internal/legacy/plugin.go",
+          "to": "f:internal/registry/registry.go",
+          "claimId": "dep-5"
+        },
+        {
+          "id": "e6",
+          "from": "f:internal/registry/registry.go",
+          "to": "f:internal/registry/names.go",
+          "claimId": "dep-6"
+        },
+        {
+          "id": "e7",
+          "from": "f:main.go",
+          "to": "f:internal/handlers/handlers.go",
+          "claimId": "dep-7"
+        },
+        {
+          "id": "e8",
+          "from": "f:main.go",
+          "to": "f:store/store.go",
+          "claimId": "dep-8"
+        },
+        {
+          "id": "e9",
+          "from": "f:main.go",
+          "to": "f:version.go",
+          "claimId": "dep-9"
+        },
+        {
+          "id": "e10",
+          "from": "f:store/store.go",
+          "to": "f:store/item.go",
+          "claimId": "dep-10"
+        },
+        {
+          "id": "e11",
+          "from": "f:store/store_test.go",
+          "to": "f:store/store.go",
+          "claimId": "dep-11"
+        }
+      ]
+    }
+  ],
+  "snippets": [
+    {
+      "file": "internal/handlers/handlers.go",
+      "startLine": 4,
+      "endLine": 15,
+      "lines": [
+        "\t\"net/http\"",
+        "",
+        "\tst \"example.com/shop/store\"",
+        "\t\"github.com/gin-gonic/gin\"",
+        ")",
+        "",
+        "// Register adds the routes of the shop.",
+        "func Register(r *gin.Engine, s *st.Store) {",
+        "\tr.GET(\"/items\", func(c *gin.Context) {",
+        "\t\tc.JSON(http.StatusOK, list(s))",
+        "\t})",
+        "}"
+      ]
+    },
+    {
+      "file": "internal/handlers/list.go",
+      "startLine": 1,
+      "endLine": 8,
+      "lines": [
+        "package handlers",
+        "",
+        "import \"example.com/shop/store\"",
+        "",
+        "// Not a use: store.Extra() in a comment.",
+        "func list(s *store.Store) []store.Item {",
+        "\tnote := \"store.Extra() in a string\"",
+        "\t_ = note"
+      ]
+    },
+    {
+      "file": "internal/legacy/plugin.go",
+      "startLine": 2,
+      "endLine": 6,
+      "lines": [
+        "",
+        "import (",
+        "\t_ \"example.com/shop/internal/registry\"",
+        "\t\"example.com/shop/missing\"",
+        ")"
+      ]
+    },
+    {
+      "file": "internal/registry/registry.go",
+      "startLine": 2,
+      "endLine": 5,
+      "lines": [
+        "",
+        "func init() {",
+        "\tNames = append(Names, \"default\")",
+        "}"
+      ]
+    },
+    {
+      "file": "main.go",
+      "startLine": 4,
+      "endLine": 17,
+      "lines": [
+        "\t\"fmt\"",
+        "",
+        "\t\"example.com/shop/internal/handlers\"",
+        "\t\"example.com/shop/store\"",
+        "\t\"github.com/gin-gonic/gin\"",
+        ")",
+        "",
+        "func main() {",
+        "\ts := store.Open(\"shop.db\")",
+        "\tr := gin.Default()",
+        "\thandlers.Register(r, s)",
+        "\tfmt.Println(\"shop\", version)",
+        "\t_ = r.Run(\":8080\")",
+        "}"
+      ]
+    },
+    {
+      "file": "store/store.go",
+      "startLine": 3,
+      "endLine": 7,
+      "lines": [
+        "// Store keeps the items of the shop in memory.",
+        "type Store struct {",
+        "\titems map[string]Item",
+        "}",
+        ""
+      ]
+    },
+    {
+      "file": "store/store_test.go",
+      "startLine": 4,
+      "endLine": 8,
+      "lines": [
+        "",
+        "func TestOpen(t *testing.T) {",
+        "\ts := Open(\"test.db\")",
+        "\tif len(s.All()) != 0 {",
+        "\t\tt.Fatal(\"a new store is empty\")"
+      ]
+    }
+  ]
+}

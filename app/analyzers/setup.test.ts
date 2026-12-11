@@ -225,3 +225,75 @@ test('with both package.json and Python files at the top, the language with more
   assert.equal(await draftSetup((await repository({ 'pyproject.toml': '[tool.ruff]\nline-length = 100\n', 'a.py': '' })).snapshot, 'en'), null);
   assert.equal(await draftSetup((await repository({ 'main.go': 'package main\n' })).snapshot, 'en'), null);
 });
+
+test('a Go project: steps from go.mod, a program at the top and the tests', async () => {
+  const { snapshot } = await repository({
+    'go.mod': '// shop\nmodule example.com/shop\n\ngo 1.22\n',
+    'main.go': '// Command shop.\npackage main\n\nfunc main() {}\n',
+    'doc.go': '/*\nExample:\n\npackage main\n*/\npackage main\n',
+    'store/store.go': 'package store\n',
+    'store/store_test.go': 'package store\n',
+    'vendor/x/y_test.go': 'package y\n',
+  });
+  const draft = await draftSetup(snapshot, 'en');
+  assert.equal(draft?.ecosystem, 'go');
+  assert.equal(draft?.packageManager, 'go');
+  assert.equal(draft?.goRequirement, '1.22');
+  assert.deepEqual(
+    draft?.steps.map((step) => [step.command, step.claim.evidence.map((item) => `${item.file}:${item.startLine ?? ''}`).join(' ')]),
+    [
+      ['go mod download', 'go.mod:2'],
+      ['go build ./...', 'go.mod:2'],
+      ['go run .', 'main.go:2'],
+      ['go test ./...', 'store/store_test.go:'],
+    ],
+  );
+  // A library: no program at the top, so nothing to start; the name of a program under cmd/ never becomes a command.
+  const library = await draftSetup(
+    (await repository({ 'go.mod': 'module example.com/lib\n', 'doc.go': '/*\npackage main\n*/\npackage lib\n', 'cmd/tool/main.go': 'package main\n' })).snapshot,
+    'en',
+  );
+  assert.deepEqual(library?.steps.map((step) => step.command), ['go mod download', 'go build ./...']);
+});
+
+test('a Java project: Maven or Gradle, their wrappers, and the plugin that starts the application', async () => {
+  const pom = '<project>\n  <properties>\n    <java.version>17</java.version>\n  </properties>\n  <build><plugins><plugin>\n    <artifactId>spring-boot-maven-plugin</artifactId>\n  </plugin></plugins></build>\n</project>\n';
+  const maven = await draftSetup(
+    (await repository({ 'pom.xml': pom, mvnw: '#!/bin/sh\n', 'src/main/java/a/App.java': 'package a;\n', 'src/test/java/a/AppTest.java': 'package a;\n' })).snapshot,
+    'en',
+  );
+  assert.equal(maven?.ecosystem, 'java');
+  assert.equal(maven?.packageManager, 'maven');
+  assert.equal(maven?.javaRequirement, '17');
+  assert.deepEqual(
+    maven?.steps.map((step) => [step.command, step.claim.evidence.map((item) => `${item.file}:${item.startLine ?? ''}`).join(' ')]),
+    [
+      ['./mvnw package', 'mvnw: pom.xml:'],
+      ['./mvnw spring-boot:run', 'pom.xml:6'],
+      ['./mvnw test', 'src/test/java/a/AppTest.java:'],
+    ],
+  );
+  const gradle = await draftSetup(
+    (await repository({
+      'build.gradle.kts': 'plugins {\n    application\n}\njava {\n    toolchain { languageVersion = JavaLanguageVersion.of(21) }\n}\n',
+      gradlew: '#!/bin/sh\n',
+      'src/main/java/a/App.java': 'package a;\n',
+    })).snapshot,
+    'en',
+  );
+  assert.equal(gradle?.packageManager, 'gradle');
+  assert.equal(gradle?.javaRequirement, '21');
+  assert.deepEqual(gradle?.steps.map((step) => step.command), ['./gradlew build', './gradlew run']);
+  // Without a wrapper the tool itself is named, and the reader is told to install it.
+  const bare = await draftSetup((await repository({ 'pom.xml': '<project/>\n', 'A.java': 'class A {}\n' })).snapshot, 'en');
+  assert.deepEqual(bare?.steps.map((step) => step.command), ['mvn package']);
+  assert.match(bare?.steps[0]?.claim.text ?? '', /needs to be installed/);
+});
+
+test('a Go server with a web client at the top: the language with more code decides', async () => {
+  const go = await draftSetup(
+    (await repository({ 'go.mod': 'module x\n', 'server.go': 'package main\n'.repeat(80), 'package.json': '{}', 'web/a.ts': 'let a;\n' })).snapshot,
+    'en',
+  );
+  assert.equal(go?.ecosystem, 'go');
+});

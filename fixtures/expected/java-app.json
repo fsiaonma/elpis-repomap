@@ -1,0 +1,734 @@
+{
+  "sections": {
+    "stack": {
+      "status": "ready",
+      "claimIds": [
+        "stack-maven"
+      ],
+      "graphIds": [],
+      "data": {
+        "languages": [
+          {
+            "name": "Java",
+            "type": "programming",
+            "files": 8,
+            "lines": 85,
+            "bytes": 2042,
+            "share": 1
+          },
+          {
+            "name": "XML",
+            "type": "data",
+            "files": 1,
+            "lines": 29,
+            "bytes": 820,
+            "share": 0
+          },
+          {
+            "name": "Markdown",
+            "type": "prose",
+            "files": 1,
+            "lines": 1,
+            "bytes": 21,
+            "share": 0
+          }
+        ],
+        "items": [
+          {
+            "id": "maven",
+            "name": "Maven",
+            "category": "build",
+            "scope": "primary",
+            "locations": 1,
+            "claimId": "stack-maven"
+          }
+        ],
+        "manifests": [
+          {
+            "file": "pom.xml",
+            "ecosystem": "maven"
+          }
+        ],
+        "manifestCount": 1
+      }
+    },
+    "structure": {
+      "status": "ready",
+      "claimIds": [],
+      "graphIds": [],
+      "data": {
+        "root": {
+          "name": "",
+          "path": "",
+          "type": "directory",
+          "files": 11,
+          "lines": 118,
+          "children": [
+            {
+              "name": "src",
+              "path": "src",
+              "type": "directory",
+              "files": 8,
+              "lines": 85,
+              "children": [
+                {
+                  "name": "main",
+                  "path": "src/main",
+                  "type": "directory",
+                  "files": 7,
+                  "lines": 74,
+                  "children": [
+                    {
+                      "name": "java",
+                      "path": "src/main/java",
+                      "type": "directory",
+                      "files": 7,
+                      "lines": 74,
+                      "children": [
+                        {
+                          "name": "com",
+                          "path": "src/main/java/com",
+                          "type": "directory",
+                          "files": 7,
+                          "lines": 74,
+                          "children": [
+                            {
+                              "name": "example",
+                              "path": "src/main/java/com/example",
+                              "type": "directory",
+                              "files": 7,
+                              "lines": 74,
+                              "children": [
+                                {
+                                  "name": "shop",
+                                  "path": "src/main/java/com/example/shop",
+                                  "type": "directory",
+                                  "files": 7,
+                                  "lines": 74,
+                                  "children": [
+                                    {
+                                      "name": "model",
+                                      "path": "src/main/java/com/example/shop/model",
+                                      "type": "directory",
+                                      "files": 2,
+                                      "lines": 10,
+                                      "children": [
+                                        {
+                                          "name": "Category.java",
+                                          "path": "src/main/java/com/example/shop/model/Category.java",
+                                          "type": "file",
+                                          "lines": 7,
+                                          "language": "Java"
+                                        },
+                                        {
+                                          "name": "Item.java",
+                                          "path": "src/main/java/com/example/shop/model/Item.java",
+                                          "type": "file",
+                                          "lines": 3,
+                                          "language": "Java"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "name": "service",
+                                      "path": "src/main/java/com/example/shop/service",
+                                      "type": "directory",
+                                      "files": 2,
+                                      "lines": 23,
+                                      "children": [
+                                        {
+                                          "name": "ItemService.java",
+                                          "path": "src/main/java/com/example/shop/service/ItemService.java",
+                                          "type": "file",
+                                          "lines": 14,
+                                          "language": "Java"
+                                        },
+                                        {
+                                          "name": "Prices.java",
+                                          "path": "src/main/java/com/example/shop/service/Prices.java",
+                                          "type": "file",
+                                          "lines": 9,
+                                          "language": "Java"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "name": "web",
+                                      "path": "src/main/java/com/example/shop/web",
+                                      "type": "directory",
+                                      "files": 2,
+                                      "lines": 28,
+                                      "children": [
+                                        {
+                                          "name": "ItemController.java",
+                                          "path": "src/main/java/com/example/shop/web/ItemController.java",
+                                          "type": "file",
+                                          "lines": 21,
+                                          "language": "Java"
+                                        },
+                                        {
+                                          "name": "Routes.java",
+                                          "path": "src/main/java/com/example/shop/web/Routes.java",
+                                          "type": "file",
+                                          "lines": 7,
+                                          "language": "Java"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "name": "ShopApplication.java",
+                                      "path": "src/main/java/com/example/shop/ShopApplication.java",
+                                      "type": "file",
+                                      "lines": 13,
+                                      "language": "Java"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "test",
+                  "path": "src/test",
+                  "type": "directory",
+                  "files": 1,
+                  "lines": 11,
+                  "children": [
+                    {
+                      "name": "java",
+                      "path": "src/test/java",
+                      "type": "directory",
+                      "files": 1,
+                      "lines": 11,
+                      "children": [
+                        {
+                          "name": "com",
+                          "path": "src/test/java/com",
+                          "type": "directory",
+                          "files": 1,
+                          "lines": 11,
+                          "children": [
+                            {
+                              "name": "example",
+                              "path": "src/test/java/com/example",
+                              "type": "directory",
+                              "files": 1,
+                              "lines": 11,
+                              "children": [
+                                {
+                                  "name": "shop",
+                                  "path": "src/test/java/com/example/shop",
+                                  "type": "directory",
+                                  "files": 1,
+                                  "lines": 11,
+                                  "children": [
+                                    {
+                                      "name": "web",
+                                      "path": "src/test/java/com/example/shop/web",
+                                      "type": "directory",
+                                      "files": 1,
+                                      "lines": 11,
+                                      "children": [
+                                        {
+                                          "name": "ItemControllerTest.java",
+                                          "path": "src/test/java/com/example/shop/web/ItemControllerTest.java",
+                                          "type": "file",
+                                          "lines": 11,
+                                          "language": "Java"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "README.md",
+              "path": "README.md",
+              "type": "file",
+              "lines": 1,
+              "language": "Markdown"
+            },
+            {
+              "name": "mvnw",
+              "path": "mvnw",
+              "type": "file",
+              "lines": 3
+            },
+            {
+              "name": "pom.xml",
+              "path": "pom.xml",
+              "type": "file",
+              "lines": 29,
+              "language": "XML"
+            }
+          ]
+        },
+        "totals": {
+          "directories": 15,
+          "files": 11,
+          "lines": 118
+        }
+      }
+    },
+    "dependencies": {
+      "status": "ready",
+      "claimIds": [
+        "dep-1",
+        "dep-2",
+        "dep-3",
+        "dep-4",
+        "dep-5",
+        "dep-6",
+        "dep-7"
+      ],
+      "graphIds": [
+        "dependencies"
+      ],
+      "data": {
+        "graphId": "dependencies",
+        "adapters": [
+          "java"
+        ],
+        "files": 8,
+        "imports": {
+          "internal": 7,
+          "external": 5,
+          "builtin": 1,
+          "unresolved": 1
+        },
+        "externals": [
+          {
+            "name": "org.junit.jupiter",
+            "importers": 1
+          },
+          {
+            "name": "org.springframework.boot",
+            "importers": 1
+          },
+          {
+            "name": "org.springframework.web",
+            "importers": 1
+          }
+        ],
+        "unresolved": [
+          {
+            "file": "src/main/java/com/example/shop/web/ItemController.java",
+            "line": 5,
+            "specifier": "com.example.shop.missing.Thing"
+          }
+        ]
+      }
+    }
+  },
+  "claims": [
+    {
+      "id": "stack-maven",
+      "text": "Maven: `pom.xml` is present",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "pom.xml"
+        }
+      ]
+    },
+    {
+      "id": "dep-1",
+      "text": "`src/main/java/com/example/shop/ShopApplication.java` imports `src/main/java/com/example/shop/web/ItemController.java`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/shop/ShopApplication.java",
+          "startLine": 5,
+          "endLine": 5
+        },
+        {
+          "file": "src/main/java/com/example/shop/ShopApplication.java",
+          "startLine": 11,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "id": "dep-2",
+      "text": "`src/main/java/com/example/shop/service/ItemService.java` imports `src/main/java/com/example/shop/model/Item.java`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/shop/service/ItemService.java",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "id": "dep-3",
+      "text": "`src/main/java/com/example/shop/service/ItemService.java` imports `src/main/java/com/example/shop/service/Prices.java`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/shop/service/ItemService.java",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "id": "dep-4",
+      "text": "`src/main/java/com/example/shop/web/ItemController.java` imports `src/main/java/com/example/shop/model/Item.java`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/shop/web/ItemController.java",
+          "startLine": 4,
+          "endLine": 4
+        },
+        {
+          "file": "src/main/java/com/example/shop/web/ItemController.java",
+          "startLine": 18,
+          "endLine": 18
+        }
+      ]
+    },
+    {
+      "id": "dep-5",
+      "text": "`src/main/java/com/example/shop/web/ItemController.java` imports `src/main/java/com/example/shop/service/ItemService.java`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/shop/web/ItemController.java",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "id": "dep-6",
+      "text": "`src/main/java/com/example/shop/web/ItemController.java` uses, from its own package, `src/main/java/com/example/shop/web/Routes.java`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/shop/web/ItemController.java",
+          "startLine": 17,
+          "endLine": 17
+        }
+      ]
+    },
+    {
+      "id": "dep-7",
+      "text": "`src/test/java/com/example/shop/web/ItemControllerTest.java` uses, from its own package, `src/main/java/com/example/shop/web/ItemController.java`",
+      "source": "static",
+      "evidence": [
+        {
+          "file": "src/test/java/com/example/shop/web/ItemControllerTest.java",
+          "startLine": 8,
+          "endLine": 8
+        }
+      ]
+    }
+  ],
+  "rejected": [],
+  "graphs": [
+    {
+      "id": "dependencies",
+      "kind": "dependencies",
+      "nodes": [
+        {
+          "id": "d:src",
+          "label": "src",
+          "path": "src",
+          "kind": "directory"
+        },
+        {
+          "id": "d:src/main",
+          "label": "main",
+          "path": "src/main",
+          "kind": "directory",
+          "parent": "d:src"
+        },
+        {
+          "id": "d:src/main/java",
+          "label": "java",
+          "path": "src/main/java",
+          "kind": "directory",
+          "parent": "d:src/main"
+        },
+        {
+          "id": "d:src/main/java/com",
+          "label": "com",
+          "path": "src/main/java/com",
+          "kind": "directory",
+          "parent": "d:src/main/java"
+        },
+        {
+          "id": "d:src/main/java/com/example",
+          "label": "example",
+          "path": "src/main/java/com/example",
+          "kind": "directory",
+          "parent": "d:src/main/java/com"
+        },
+        {
+          "id": "d:src/main/java/com/example/shop",
+          "label": "shop",
+          "path": "src/main/java/com/example/shop",
+          "kind": "directory",
+          "parent": "d:src/main/java/com/example"
+        },
+        {
+          "id": "d:src/main/java/com/example/shop/model",
+          "label": "model",
+          "path": "src/main/java/com/example/shop/model",
+          "kind": "directory",
+          "parent": "d:src/main/java/com/example/shop"
+        },
+        {
+          "id": "d:src/main/java/com/example/shop/service",
+          "label": "service",
+          "path": "src/main/java/com/example/shop/service",
+          "kind": "directory",
+          "parent": "d:src/main/java/com/example/shop"
+        },
+        {
+          "id": "d:src/main/java/com/example/shop/web",
+          "label": "web",
+          "path": "src/main/java/com/example/shop/web",
+          "kind": "directory",
+          "parent": "d:src/main/java/com/example/shop"
+        },
+        {
+          "id": "d:src/test",
+          "label": "test",
+          "path": "src/test",
+          "kind": "directory",
+          "parent": "d:src"
+        },
+        {
+          "id": "d:src/test/java",
+          "label": "java",
+          "path": "src/test/java",
+          "kind": "directory",
+          "parent": "d:src/test"
+        },
+        {
+          "id": "d:src/test/java/com",
+          "label": "com",
+          "path": "src/test/java/com",
+          "kind": "directory",
+          "parent": "d:src/test/java"
+        },
+        {
+          "id": "d:src/test/java/com/example",
+          "label": "example",
+          "path": "src/test/java/com/example",
+          "kind": "directory",
+          "parent": "d:src/test/java/com"
+        },
+        {
+          "id": "d:src/test/java/com/example/shop",
+          "label": "shop",
+          "path": "src/test/java/com/example/shop",
+          "kind": "directory",
+          "parent": "d:src/test/java/com/example"
+        },
+        {
+          "id": "d:src/test/java/com/example/shop/web",
+          "label": "web",
+          "path": "src/test/java/com/example/shop/web",
+          "kind": "directory",
+          "parent": "d:src/test/java/com/example/shop"
+        },
+        {
+          "id": "f:src/main/java/com/example/shop/ShopApplication.java",
+          "label": "ShopApplication.java",
+          "path": "src/main/java/com/example/shop/ShopApplication.java",
+          "kind": "file",
+          "parent": "d:src/main/java/com/example/shop"
+        },
+        {
+          "id": "f:src/main/java/com/example/shop/model/Category.java",
+          "label": "Category.java",
+          "path": "src/main/java/com/example/shop/model/Category.java",
+          "kind": "file",
+          "parent": "d:src/main/java/com/example/shop/model"
+        },
+        {
+          "id": "f:src/main/java/com/example/shop/model/Item.java",
+          "label": "Item.java",
+          "path": "src/main/java/com/example/shop/model/Item.java",
+          "kind": "file",
+          "parent": "d:src/main/java/com/example/shop/model"
+        },
+        {
+          "id": "f:src/main/java/com/example/shop/service/ItemService.java",
+          "label": "ItemService.java",
+          "path": "src/main/java/com/example/shop/service/ItemService.java",
+          "kind": "file",
+          "parent": "d:src/main/java/com/example/shop/service"
+        },
+        {
+          "id": "f:src/main/java/com/example/shop/service/Prices.java",
+          "label": "Prices.java",
+          "path": "src/main/java/com/example/shop/service/Prices.java",
+          "kind": "file",
+          "parent": "d:src/main/java/com/example/shop/service"
+        },
+        {
+          "id": "f:src/main/java/com/example/shop/web/ItemController.java",
+          "label": "ItemController.java",
+          "path": "src/main/java/com/example/shop/web/ItemController.java",
+          "kind": "file",
+          "parent": "d:src/main/java/com/example/shop/web"
+        },
+        {
+          "id": "f:src/main/java/com/example/shop/web/Routes.java",
+          "label": "Routes.java",
+          "path": "src/main/java/com/example/shop/web/Routes.java",
+          "kind": "file",
+          "parent": "d:src/main/java/com/example/shop/web"
+        },
+        {
+          "id": "f:src/test/java/com/example/shop/web/ItemControllerTest.java",
+          "label": "ItemControllerTest.java",
+          "path": "src/test/java/com/example/shop/web/ItemControllerTest.java",
+          "kind": "file",
+          "parent": "d:src/test/java/com/example/shop/web"
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "f:src/main/java/com/example/shop/ShopApplication.java",
+          "to": "f:src/main/java/com/example/shop/web/ItemController.java",
+          "claimId": "dep-1"
+        },
+        {
+          "id": "e2",
+          "from": "f:src/main/java/com/example/shop/service/ItemService.java",
+          "to": "f:src/main/java/com/example/shop/model/Item.java",
+          "claimId": "dep-2"
+        },
+        {
+          "id": "e3",
+          "from": "f:src/main/java/com/example/shop/service/ItemService.java",
+          "to": "f:src/main/java/com/example/shop/service/Prices.java",
+          "claimId": "dep-3"
+        },
+        {
+          "id": "e4",
+          "from": "f:src/main/java/com/example/shop/web/ItemController.java",
+          "to": "f:src/main/java/com/example/shop/model/Item.java",
+          "claimId": "dep-4"
+        },
+        {
+          "id": "e5",
+          "from": "f:src/main/java/com/example/shop/web/ItemController.java",
+          "to": "f:src/main/java/com/example/shop/service/ItemService.java",
+          "claimId": "dep-5"
+        },
+        {
+          "id": "e6",
+          "from": "f:src/main/java/com/example/shop/web/ItemController.java",
+          "to": "f:src/main/java/com/example/shop/web/Routes.java",
+          "claimId": "dep-6"
+        },
+        {
+          "id": "e7",
+          "from": "f:src/test/java/com/example/shop/web/ItemControllerTest.java",
+          "to": "f:src/main/java/com/example/shop/web/ItemController.java",
+          "claimId": "dep-7"
+        }
+      ]
+    }
+  ],
+  "snippets": [
+    {
+      "file": "src/main/java/com/example/shop/ShopApplication.java",
+      "startLine": 3,
+      "endLine": 7,
+      "lines": [
+        "import org.springframework.boot.SpringApplication;",
+        "import org.springframework.boot.autoconfigure.SpringBootApplication;",
+        "import com.example.shop.web.*;",
+        "",
+        "@SpringBootApplication"
+      ]
+    },
+    {
+      "file": "src/main/java/com/example/shop/ShopApplication.java",
+      "startLine": 9,
+      "endLine": 13,
+      "lines": [
+        "    public static void main(String[] args) {",
+        "        SpringApplication.run(ShopApplication.class, args);",
+        "        System.out.println(new ItemController(null));",
+        "    }",
+        "}"
+      ]
+    },
+    {
+      "file": "src/main/java/com/example/shop/service/ItemService.java",
+      "startLine": 1,
+      "endLine": 7,
+      "lines": [
+        "package com.example.shop.service;",
+        "",
+        "import com.example.shop.model.Item;",
+        "import java.util.List;",
+        "import static com.example.shop.service.Prices.round;",
+        "",
+        "public class ItemService {"
+      ]
+    },
+    {
+      "file": "src/main/java/com/example/shop/web/ItemController.java",
+      "startLine": 1,
+      "endLine": 6,
+      "lines": [
+        "package com.example.shop.web;",
+        "",
+        "import com.example.shop.service.ItemService;",
+        "import com.example.shop.model.*;",
+        "import com.example.shop.missing.Thing;",
+        "import org.springframework.web.bind.annotation.GetMapping;"
+      ]
+    },
+    {
+      "file": "src/main/java/com/example/shop/web/ItemController.java",
+      "startLine": 15,
+      "endLine": 20,
+      "lines": [
+        "    }",
+        "",
+        "    @GetMapping(Routes.ITEMS)",
+        "    public Item first() {",
+        "        return service.all().get(0);",
+        "    }"
+      ]
+    },
+    {
+      "file": "src/test/java/com/example/shop/web/ItemControllerTest.java",
+      "startLine": 6,
+      "endLine": 10,
+      "lines": [
+        "    @Test",
+        "    void firstItem() {",
+        "        ItemController controller = new ItemController(null);",
+        "        assert controller != null;",
+        "    }"
+      ]
+    }
+  ]
+}

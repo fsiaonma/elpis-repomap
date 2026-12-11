@@ -3,6 +3,8 @@ import { ImportKind, messagesFor } from '../messages';
 import { AnalyzerInput, AnalyzerOutput, compareStrings } from '../types';
 import type { LanguageAdapter } from './adapter';
 import { jsAdapter } from './js';
+import { goAdapter } from './go';
+import { javaAdapter } from './java';
 import { pythonAdapter } from './python';
 
 /**
@@ -14,7 +16,7 @@ import { pythonAdapter } from './python';
 
 export const DEPENDENCY_GRAPH_ID = 'dependencies';
 
-const ADAPTERS: LanguageAdapter[] = [jsAdapter, pythonAdapter];
+const ADAPTERS: LanguageAdapter[] = [jsAdapter, pythonAdapter, goAdapter, javaAdapter];
 
 /** Most import statements cited for one edge. A file rarely imports another more than twice. */
 const MAX_EVIDENCE_PER_EDGE = 5;
@@ -57,7 +59,7 @@ export async function analyzeDependencies({
       parsed.add(file);
       const lines = await snapshot.readLines(file);
       for (const ref of session.extract(file, lines)) {
-        const resolution = session.resolve(file, ref.specifier);
+        const resolution = ref.resolved ?? session.resolve(file, ref.specifier);
 
         if (resolution.type === 'builtin') {
           counts.builtin += 1;
@@ -80,8 +82,10 @@ export async function analyzeDependencies({
             edges.set(key, edge);
           }
           edge.kinds.add(ref.kind);
-          if (edge.evidence.length < MAX_EVIDENCE_PER_EDGE) {
-            edge.evidence.push({ file, startLine: ref.startLine, endLine: ref.endLine });
+          for (const lines of [ref, ...(ref.also ?? [])]) {
+            if (edge.evidence.length < MAX_EVIDENCE_PER_EDGE) {
+              edge.evidence.push({ file, startLine: lines.startLine, endLine: lines.endLine });
+            }
           }
         }
       }

@@ -3,52 +3,43 @@
     "stack": {
       "status": "ready",
       "claimIds": [
-        "stack-make",
-        "stack-go-modules"
+        "stack-cargo"
       ],
       "graphIds": [],
       "data": {
         "languages": [
           {
-            "name": "Go",
+            "name": "Rust",
             "type": "programming",
-            "files": 1,
-            "lines": 7,
-            "bytes": 66,
-            "share": 0.7778
+            "files": 2,
+            "lines": 8,
+            "bytes": 88,
+            "share": 1
           },
           {
-            "name": "Makefile",
-            "type": "programming",
+            "name": "TOML",
+            "type": "data",
             "files": 1,
-            "lines": 2,
-            "bytes": 28,
-            "share": 0.2222
+            "lines": 4,
+            "bytes": 60,
+            "share": 0
           }
         ],
         "items": [
           {
-            "id": "make",
-            "name": "Make",
-            "category": "build",
-            "scope": "primary",
-            "locations": 1,
-            "claimId": "stack-make"
-          },
-          {
-            "id": "go-modules",
-            "name": "Go modules",
+            "id": "cargo",
+            "name": "Cargo",
             "category": "package-manager",
             "scope": "primary",
             "locations": 1,
-            "claimId": "stack-go-modules"
+            "claimId": "stack-cargo"
           }
         ],
         "manifests": [
           {
-            "file": "go.mod",
-            "ecosystem": "go",
-            "name": "example.com/hello"
+            "file": "Cargo.toml",
+            "ecosystem": "rust",
+            "name": "hello"
           }
         ],
         "manifestCount": 1
@@ -67,29 +58,39 @@
           "lines": 12,
           "children": [
             {
-              "name": "Makefile",
-              "path": "Makefile",
-              "type": "file",
-              "lines": 2,
-              "language": "Makefile"
+              "name": "src",
+              "path": "src",
+              "type": "directory",
+              "files": 2,
+              "lines": 8,
+              "children": [
+                {
+                  "name": "greet.rs",
+                  "path": "src/greet.rs",
+                  "type": "file",
+                  "lines": 3,
+                  "language": "Rust"
+                },
+                {
+                  "name": "main.rs",
+                  "path": "src/main.rs",
+                  "type": "file",
+                  "lines": 5,
+                  "language": "Rust"
+                }
+              ]
             },
             {
-              "name": "go.mod",
-              "path": "go.mod",
+              "name": "Cargo.toml",
+              "path": "Cargo.toml",
               "type": "file",
-              "lines": 3
-            },
-            {
-              "name": "main.go",
-              "path": "main.go",
-              "type": "file",
-              "lines": 7,
-              "language": "Go"
+              "lines": 4,
+              "language": "TOML"
             }
           ]
         },
         "totals": {
-          "directories": 0,
+          "directories": 1,
           "files": 3,
           "lines": 12
         }
@@ -99,27 +100,17 @@
       "status": "unavailable",
       "claimIds": [],
       "graphIds": [],
-      "reason": "The dependency graph supports JavaScript, TypeScript, Vue, Python. This repository has no files in those languages."
+      "reason": "The dependency graph supports JavaScript, TypeScript, Vue, Python, Go, Java. This repository has no files in those languages."
     }
   },
   "claims": [
     {
-      "id": "stack-make",
-      "text": "Make: `Makefile` is present",
+      "id": "stack-cargo",
+      "text": "Cargo: `Cargo.toml` is present",
       "source": "static",
       "evidence": [
         {
-          "file": "Makefile"
-        }
-      ]
-    },
-    {
-      "id": "stack-go-modules",
-      "text": "Go modules: `go.mod` is present",
-      "source": "static",
-      "evidence": [
-        {
-          "file": "go.mod"
+          "file": "Cargo.toml"
         }
       ]
     }

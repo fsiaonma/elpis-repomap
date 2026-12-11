@@ -13,10 +13,12 @@
 
     <template v-if="section.status === 'ready' && data">
       <p class="summary">
-        {{ t('setup.summary') }}{{ zh ? '（' : ' (' }}{{ t(`setup.manager.${data.ecosystem === 'python' ? 'python' : 'node'}`) }}
+        {{ t('setup.summary') }}{{ zh ? '（' : ' (' }}{{ t(`setup.manager.${['python', 'go', 'java'].includes(data.ecosystem) ? data.ecosystem : 'node'}`) }}
         <code>{{ data.packageManager }}</code><template v-if="data.nodeRequirement">{{ zh ? '，' : ',' }}
         Node.js <code>{{ data.nodeRequirement }}</code></template><template v-if="data.pythonRequirement">{{ zh ? '，' : ',' }}
-        Python <code>{{ data.pythonRequirement }}</code></template>{{ zh ? '）。' : ').' }}
+        Python <code>{{ data.pythonRequirement }}</code></template><template v-if="data.goRequirement">{{ zh ? '，' : ',' }}
+        Go <code>{{ data.goRequirement }}</code></template><template v-if="data.javaRequirement">{{ zh ? '，' : ',' }}
+        Java <code>{{ data.javaRequirement }}</code></template>{{ zh ? '）。' : ').' }}
         {{ t('setup.summaryEnd') }}
       </p>
 

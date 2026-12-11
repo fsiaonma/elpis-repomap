@@ -1,0 +1,3 @@
+#!/bin/sh
+# Maven wrapper (sample): fetches Maven and runs it.
+echo "sample wrapper"
