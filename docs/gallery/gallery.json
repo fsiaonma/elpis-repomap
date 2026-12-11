@@ -55,6 +55,24 @@
       "reportSha256": "0201d354ecec4213919f5b3733a1f16d9687b0f33b9917a05e1dae3d1d06b4e7"
     },
     {
+      "slug": "gin-gonic-gin",
+      "id": "20261211-072223-94ccd4",
+      "name": "gin-gonic/gin",
+      "url": "https://github.com/gin-gonic/gin",
+      "commit": "eb4d4b52e5a0cf794e915ac2a62f0b0e3c631fa8",
+      "language": "en",
+      "codeLanguage": "Go",
+      "analysedAt": "2026-12-11T07:22:23.944Z",
+      "claims": {
+        "static": 308,
+        "inferred": 43
+      },
+      "rejected": 0,
+      "tokens": 558864,
+      "seconds": 255,
+      "reportSha256": "df23381e0be6bae99c0c5da94479069cb132b417a1c0e31425709da32ae402cf"
+    },
+    {
       "slug": "langchain-ai-langchain",
       "id": "20261210-140624-5e2bf6",
       "name": "langchain-ai/langchain",
@@ -91,42 +109,6 @@
       "reportSha256": "a8921041dfe739ea2de7df616aa013836baebab11cbbbcb1329c16a22780c8e5"
     },
     {
-      "slug": "langchain-ai-langgraph",
-      "id": "20261210-140043-7d6f60",
-      "name": "langchain-ai/langgraph",
-      "url": "https://github.com/langchain-ai/langgraph",
-      "commit": "fe46975acd566eea20a5e5304d46f6af07adcbe3",
-      "language": "en",
-      "codeLanguage": "Python",
-      "analysedAt": "2026-12-10T14:00:43.525Z",
-      "claims": {
-        "static": 2075,
-        "inferred": 38
-      },
-      "rejected": 0,
-      "tokens": 1035707,
-      "seconds": 332,
-      "reportSha256": "ded97a89facc333f96d3adb2168ad29bff8abc5b773548982b57976a51748695"
-    },
-    {
-      "slug": "langchain-ai-langgraphjs",
-      "id": "20261210-142655-3b5a1b",
-      "name": "langchain-ai/langgraphjs",
-      "url": "https://github.com/langchain-ai/langgraphjs",
-      "commit": "b7c4f82fe3ab1a4390ac5ff3f13f91ef19279022",
-      "language": "en",
-      "codeLanguage": "TypeScript",
-      "analysedAt": "2026-12-10T14:26:55.699Z",
-      "claims": {
-        "static": 3524,
-        "inferred": 47
-      },
-      "rejected": 0,
-      "tokens": 1828760,
-      "seconds": 435,
-      "reportSha256": "9af9353b69beb67cc196ae911da546146d40bd5e039a7c0a37f77521d0a2543c"
-    },
-    {
       "slug": "nestjs-nest",
       "id": "20261208-150056-1119e9",
       "name": "nestjs/nest",
@@ -143,6 +125,24 @@
       "tokens": 1028112,
       "seconds": 396,
       "reportSha256": "a8dca6f5b37caa508fd48bb282b0f7940e1098452dfa6676d86913aa416b400a"
+    },
+    {
+      "slug": "spring-projects-spring-boot",
+      "id": "20261211-072644-bccb0c",
+      "name": "spring-projects/spring-boot",
+      "url": "https://github.com/spring-projects/spring-boot",
+      "commit": "1e2393bdd5d150bbc9b8defdcc8385f798785c3c",
+      "language": "en",
+      "codeLanguage": "Java",
+      "analysedAt": "2026-12-11T07:26:44.404Z",
+      "claims": {
+        "static": 27066,
+        "inferred": 46
+      },
+      "rejected": 0,
+      "tokens": 2080204,
+      "seconds": 672,
+      "reportSha256": "775b9583f5677718f4cc025d9a20f2c5633d6c68e07cea4a1c1fc0f918f72f59"
     },
     {
       "slug": "vuejs-core",

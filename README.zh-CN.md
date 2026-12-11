@@ -6,7 +6,7 @@
 
 ![一份报告：架构图和点开的证据、依赖星图、一条业务流程、启动指南](./docs/assets/demo.gif)
 
-**不安装也能看成品：**[画廊](https://fsiaonma.github.io/elpis-repomap/gallery/)里有 vuejs/core、nestjs/nest、fastapi/fastapi、facebook/react、LangChain 和 LangGraph（各有 Python 版和 JS 版两个仓库）以及 elpis 的报告，都是产品原样写出来的。
+**不安装也能看成品：**[画廊](https://fsiaonma.github.io/elpis-repomap/gallery/)里有 vuejs/core、nestjs/nest、fastapi/fastapi、facebook/react、LangChain（Python 版和 JS 版两个仓库）、gin-gonic/gin（Go）、spring-projects/spring-boot（Java）以及 elpis 的报告，都是产品原样写出来的。
 
 ## 为什么再做一个
 
@@ -65,8 +65,10 @@ cp config/config.local.example.js config/config.local.js
 | nestjs/nest | 2,389 | 101 万 | 6.6 分钟 |
 | facebook/react | 4,481 | 162 万 | 6.1 分钟 |
 | vuejs/core | 540 | 195 万 | 8.5 分钟 |
+| gin-gonic/gin | 98 | 56 万 | 4.3 分钟 |
+| spring-projects/spring-boot | 8,744 | 208 万 | 11.2 分钟 |
 
-「源码文件」指依赖图覆盖的文件数（表中这些仓库是 JavaScript、TypeScript、Vue、Python 文件）。每个数字只跑了一次，同一个仓库再跑一次会不一样。报告里会写明它自己那次运行的用量。
+「源码文件」指依赖图覆盖的文件数（gin 是 Go 文件，spring-boot 是 Java 文件，其余是 JavaScript、TypeScript、Vue、Python 文件）。每个数字只跑了一次，同一个仓库再跑一次会不一样。报告里会写明它自己那次运行的用量。
 
 ## 哪些内容会离开你的机器
 

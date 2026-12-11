@@ -678,6 +678,19 @@ elpis `feature/roadmap` 分支，提交 `afabda0`…`80266a6`，已推送。
 
 验证：`npm test` 231 条全过。两个样例的依赖边逐条核对：注释和字符串里的 `Extra`、`Category` 没有连线，`vendor/`、`testdata/` 没有分析，缺失的包和类进入无法解析。在两个真实仓库上只跑静态部分（不用模型）：gin 98 个 Go 文件、302 条边（249 条同包、53 条 import），petclinic 50 个 Java 文件、91 条边，全部通过校验器，0 条被拒；抽查 16 条证据行，名字都确实定义在被连到的文件里。gin 起初把 `doc.go` 注释里示例的 `package main` 当成了入口，已改正。没有验证：经接口、带模型的完整分析和页面显示；Kotlin、Groovy 不支持；Go 的 build tag 不区分（同名声明在多个文件里时最多连三个）；同包引用按名字判断，函数内同名局部变量会让整个文件里的这个名字都不算。
 
+### 画廊：去掉 LangGraph，加入 gin 和 spring-boot
+
+使用者要求去掉两个 LangGraph 报告，加入一个知名 Go 仓库和 Java 的 Spring Boot。导出脚本只会追加，所以删掉了 `docs/gallery/langchain-ai-langgraph*` 两个目录，并从 `gallery.json` 的列表里去掉这两项（报告本身没有改动），再用九个 id 重新导出。
+
+分析用当前代码另起的服务（端口 8090）跑，使用者自己 8080 上的服务没有动：
+
+| 仓库 | commit | 依赖图文件 | 结论（static / inferred / 被拒） | token | 耗时 |
+|---|---|---|---|---|---|
+| gin-gonic/gin | `eb4d4b5` | 98 | 308 / 43 / 0 | 55.9 万 | 255 秒 |
+| spring-projects/spring-boot | `1e2393b` | 8,744 | 27,066 / 46 / 0 | 208.0 万 | 672 秒 |
+
+两份都是六个板块就绪。spring-boot 的 `report.json` 有 45.7 MB（压缩后约 2.6 MB），是画廊里最大的一份，画廊目录共 82 MB。检查（无界面 Chrome，导出的静态页）：索引页九份，两份新报告标为 Go、Java；架构图、三张泳道图、依赖星图（gin 55 个文件，spring-boot 隐藏测试后 3,710 个）都画出，点方块打开证据并显示代码，中文切换可用，页面没有报错；spring-boot 页本机打开约 1.1 秒、内存 190 MB。spring-boot 的启动指南只有 `./gradlew build`、`./gradlew test`：它是框架本身，没有可启动的应用。
+
 ### 发布前的全新目录演练
 
 elpis 2.1.0 发到 npm 之后做的（`dev` 的 `73b7d72`）。把 `dev` 克隆到一个旁边没有 elpis 源码的临时目录，照 README 操作：

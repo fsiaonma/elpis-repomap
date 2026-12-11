@@ -1,0 +1,57 @@
+{
+  "id": "20261211-072644-bccb0c",
+  "input": "https://github.com/spring-projects/spring-boot",
+  "repoName": "spring-projects/spring-boot",
+  "source": "github",
+  "language": "en",
+  "commit": "1e2393bdd5d150bbc9b8defdcc8385f798785c3c",
+  "dirty": false,
+  "status": "done",
+  "stage": "agents",
+  "createdAt": "2026-12-11T07:26:44.404Z",
+  "updatedAt": "2026-12-11T07:37:57.116Z",
+  "progress": [
+    {
+      "key": "fetch",
+      "state": "done",
+      "startedAt": "2026-12-11T07:26:44.406Z",
+      "endedAt": "2026-12-11T07:26:56.482Z"
+    },
+    {
+      "key": "static",
+      "state": "done",
+      "startedAt": "2026-12-11T07:26:56.483Z",
+      "endedAt": "2026-12-11T07:27:23.886Z"
+    },
+    {
+      "key": "architecture",
+      "state": "done",
+      "startedAt": "2026-12-11T07:27:23.941Z",
+      "endedAt": "2026-12-11T07:29:34.912Z"
+    },
+    {
+      "key": "flows",
+      "state": "done",
+      "startedAt": "2026-12-11T07:29:34.913Z",
+      "endedAt": "2026-12-11T07:36:39.294Z"
+    },
+    {
+      "key": "translate",
+      "state": "done",
+      "startedAt": "2026-12-11T07:36:39.295Z",
+      "endedAt": "2026-12-11T07:37:55.459Z"
+    },
+    {
+      "key": "assemble",
+      "state": "done",
+      "startedAt": "2026-12-11T07:37:55.460Z",
+      "endedAt": "2026-12-11T07:37:57.114Z"
+    }
+  ],
+  "claims": {
+    "static": 27066,
+    "inferred": 46,
+    "verified": 0,
+    "rejected": 0
+  }
+}

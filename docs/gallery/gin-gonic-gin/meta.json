@@ -1,0 +1,57 @@
+{
+  "id": "20261211-072223-94ccd4",
+  "input": "https://github.com/gin-gonic/gin",
+  "repoName": "gin-gonic/gin",
+  "source": "github",
+  "language": "en",
+  "commit": "eb4d4b52e5a0cf794e915ac2a62f0b0e3c631fa8",
+  "dirty": false,
+  "status": "done",
+  "stage": "agents",
+  "createdAt": "2026-12-11T07:22:23.944Z",
+  "updatedAt": "2026-12-11T07:26:38.831Z",
+  "progress": [
+    {
+      "key": "fetch",
+      "state": "done",
+      "startedAt": "2026-12-11T07:22:23.945Z",
+      "endedAt": "2026-12-11T07:22:26.791Z"
+    },
+    {
+      "key": "static",
+      "state": "done",
+      "startedAt": "2026-12-11T07:22:26.791Z",
+      "endedAt": "2026-12-11T07:22:27.113Z"
+    },
+    {
+      "key": "architecture",
+      "state": "done",
+      "startedAt": "2026-12-11T07:22:27.114Z",
+      "endedAt": "2026-12-11T07:24:00.152Z"
+    },
+    {
+      "key": "flows",
+      "state": "done",
+      "startedAt": "2026-12-11T07:24:00.152Z",
+      "endedAt": "2026-12-11T07:25:56.767Z"
+    },
+    {
+      "key": "translate",
+      "state": "done",
+      "startedAt": "2026-12-11T07:25:56.768Z",
+      "endedAt": "2026-12-11T07:26:38.778Z"
+    },
+    {
+      "key": "assemble",
+      "state": "done",
+      "startedAt": "2026-12-11T07:26:38.780Z",
+      "endedAt": "2026-12-11T07:26:38.830Z"
+    }
+  ],
+  "claims": {
+    "static": 308,
+    "inferred": 43,
+    "verified": 0,
+    "rejected": 0
+  }
+}

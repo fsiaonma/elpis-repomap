@@ -6,7 +6,7 @@ English | [简体中文](./README.zh-CN.md)
 
 ![A report: the architecture diagram with an arrow opened to the code it cites, the dependency map, a business flow, the setup guide](./docs/assets/demo.gif)
 
-**See finished reports without installing anything:** the [gallery](https://fsiaonma.github.io/elpis-repomap/gallery/) has reports of vuejs/core, nestjs/nest, fastapi/fastapi, facebook/react, LangChain and LangGraph (the Python and the JavaScript repositories of each) and elpis, exactly as the product wrote them.
+**See finished reports without installing anything:** the [gallery](https://fsiaonma.github.io/elpis-repomap/gallery/) has reports of vuejs/core, nestjs/nest, fastapi/fastapi, facebook/react, LangChain (the Python and the JavaScript repositories), gin-gonic/gin (Go), spring-projects/spring-boot (Java) and elpis, exactly as the product wrote them.
 
 ## Why another one
 
@@ -65,8 +65,10 @@ The default configuration points at [DashScope](https://bailian.console.aliyun.c
 | nestjs/nest | 2,389 | 1.01 million | 6.6 min |
 | facebook/react | 4,481 | 1.62 million | 6.1 min |
 | vuejs/core | 540 | 1.95 million | 8.5 min |
+| gin-gonic/gin | 98 | 0.56 million | 4.3 min |
+| spring-projects/spring-boot | 8,744 | 2.08 million | 11.2 min |
 
-"Source files" counts the files the dependency graph covers (JavaScript, TypeScript, Vue and Python for the repositories in this table). Each number is one run; a second run of the same repository will differ. The report shows what its own run used.
+"Source files" counts the files the dependency graph covers (Go for gin, Java for spring-boot, JavaScript, TypeScript, Vue and Python for the others). Each number is one run; a second run of the same repository will differ. The report shows what its own run used.
 
 ## What leaves your machine
 
