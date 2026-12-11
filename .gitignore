@@ -13,4 +13,7 @@ data/
 
 # 单个报告的静态导出（npm run export）
 /export/
+
+# 知乎稿，只留在本机
+sdd/docs/
 .elpis/
