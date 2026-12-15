@@ -6,7 +6,7 @@ English | [简体中文](./README.zh-CN.md)
 
 ![A report: the architecture diagram with an arrow opened to the code it cites, the dependency map, a business flow, the setup guide](./docs/assets/demo.gif)
 
-**See finished reports without installing anything:** the [site](https://fsiaonma.github.io/elpis-repomap/), [usage guide](https://fsiaonma.github.io/elpis-repomap/guide/), and [gallery](https://fsiaonma.github.io/elpis-repomap/gallery/) have reports of vuejs/core, nestjs/nest, fastapi/fastapi, facebook/react, LangChain (the Python and the JavaScript repositories), gin-gonic/gin (Go), spring-projects/spring-boot (Java) and elpis, exactly as the product wrote them.
+**See finished reports without installing anything:** the [site](https://fsiaonma.github.io/elpis-repomap/) ([usage guide](https://fsiaonma.github.io/elpis-repomap/#usage)) and [gallery](https://fsiaonma.github.io/elpis-repomap/gallery/) have reports of vuejs/core, nestjs/nest, fastapi/fastapi, facebook/react, LangChain (the Python and the JavaScript repositories), gin-gonic/gin (Go), spring-projects/spring-boot (Java) and elpis, exactly as the product wrote them.
 
 ## Why another one
 

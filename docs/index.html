@@ -22,8 +22,8 @@
 			<a href="./" class="active" data-lang="zh" hidden>首页</a>
 			<a href="gallery/" data-lang="en">Gallery</a>
 			<a href="gallery/" data-lang="zh" hidden>案例画廊</a>
-			<a href="guide/" data-lang="en">Guide</a>
-			<a href="guide/" data-lang="zh" hidden>使用指南</a>
+			<a href="#usage" data-lang="en">Guide</a>
+			<a href="#usage" data-lang="zh" hidden>使用指南</a>
 			<a href="https://github.com/fsiaonma/elpis-repomap" class="nav-github" rel="noopener noreferrer">GitHub</a>
 			<a href="https://github.com/fsiaonma/elpis" rel="noopener noreferrer" data-lang="en">elpis</a>
 			<a href="https://github.com/fsiaonma/elpis" rel="noopener noreferrer" data-lang="zh" hidden>elpis 框架</a>
@@ -50,8 +50,8 @@
 				<div class="hero-actions">
 					<a class="btn btn-primary" href="gallery/" data-lang="en">Browse gallery</a>
 					<a class="btn btn-primary" href="gallery/" data-lang="zh" hidden>查看案例画廊</a>
-					<a class="btn btn-outline" href="guide/" data-lang="en">Usage guide</a>
-					<a class="btn btn-outline" href="guide/" data-lang="zh" hidden>使用指南</a>
+					<a class="btn btn-outline" href="#usage" data-lang="en">Usage guide</a>
+					<a class="btn btn-outline" href="#usage" data-lang="zh" hidden>使用指南</a>
 					<a class="btn btn-orange" href="https://github.com/fsiaonma/elpis-repomap" rel="noopener noreferrer" data-lang="en">Clone &amp; run</a>
 					<a class="btn btn-orange" href="https://github.com/fsiaonma/elpis-repomap" rel="noopener noreferrer" data-lang="zh" hidden>克隆并运行</a>
 					<a class="btn btn-ghost" href="https://fsiaonma.github.io/elpis/" rel="noopener noreferrer" data-lang="en">About elpis</a>
@@ -157,6 +157,74 @@
 		</div>
 	</section>
 
+	<section class="section section-wide" id="usage">
+		<div class="section-head">
+			<span class="eyebrow" data-lang="en">GET STARTED</span>
+			<span class="eyebrow" data-lang="zh" hidden>快速开始</span>
+			<h2 data-lang="en">Run it locally or from Cursor</h2>
+			<h2 data-lang="zh" hidden>本地运行，或在 Cursor 里用</h2>
+			<p data-lang="en">Node.js 22.12+ and <code>git</code> only—no Docker or database. Architecture and flows need a model API key; everything else works offline. Markdown: <a href="guide/usage.en.md">usage.en.md</a> · <a href="guide/usage.zh-CN.md">usage.zh-CN.md</a></p>
+			<p data-lang="zh" hidden>只需 Node.js 22.12+ 与 <code>git</code>，不用 Docker 或数据库。架构图与业务流程需要模型 key，其余可离线使用。Markdown：<a href="guide/usage.zh-CN.md">usage.zh-CN.md</a> · <a href="guide/usage.en.md">usage.en.md</a></p>
+		</div>
+
+		<div class="usage-stack">
+			<article class="feature-card usage-card">
+				<h3 data-lang="en">Web UI</h3>
+				<h3 data-lang="zh" hidden>Web 界面</h3>
+				<div class="code-snippet">
+					<code data-lang="en">npm install &amp;&amp; npm start
+# open http://127.0.0.1:8080 → New analysis → GitHub URL or local path</code>
+					<code data-lang="zh" hidden>npm install &amp;&amp; npm start
+# 打开 http://127.0.0.1:8080 → 新建分析 → GitHub 地址或本机路径</code>
+				</div>
+				<p data-lang="en">For architecture diagrams, copy <code>config/config.local.example.js</code> to <code>config.local.js</code>, set <code>apiKey</code> (default <a href="https://bailian.console.aliyun.com/" rel="noopener noreferrer">DashScope</a> / <code>qwen4-max</code>), restart the server. File is gitignored.</p>
+				<p data-lang="zh" hidden>若要架构图与流程，把 <code>config/config.local.example.js</code> 复制为 <code>config.local.js</code> 并填写 <code>apiKey</code>（默认 <a href="https://bailian.console.aliyun.com/" rel="noopener noreferrer">百炼</a> / <code>qwen4-max</code>），然后重启服务。该文件不进 git。</p>
+			</article>
+			<article class="feature-card usage-card">
+				<h3 data-lang="en">Cursor / Codex (MCP)</h3>
+				<h3 data-lang="zh" hidden>Cursor / Codex（MCP）</h3>
+				<p data-lang="en">Package <code>@fsiaonma/elpis-repomap-mcp</code>—same report as the web UI. In any repo, enable MCP and ask the agent to analyze the workspace. Details in <a href="https://github.com/fsiaonma/elpis-repomap/blob/main/mcp/README.md" rel="noopener noreferrer">mcp/README.md</a>.</p>
+				<p data-lang="zh" hidden>包名 <code>@fsiaonma/elpis-repomap-mcp</code>，与 Web 相同完整报告。在任意仓库启用 MCP 后，用自然语言让 Agent 分析当前工作区。见 <a href="https://github.com/fsiaonma/elpis-repomap/blob/main/mcp/README.md" rel="noopener noreferrer">mcp/README.md</a>。</p>
+				<div class="code-snippet">
+					<code>{
+  "mcpServers": {
+    "elpis-repomap": {
+      "command": "npx",
+      "args": ["-y", "@fsiaonma/elpis-repomap-mcp"],
+      "env": { "REPOMAP_WORKSPACE": "${workspaceFolder}" }
+    }
+  }
+}</code>
+				</div>
+				<p data-lang="en">Check key: <code>repomap_config_status</code> · save key: <code>repomap_configure</code> · run: <code>repomap_analyze</code> (optional <code>wait: true</code>) · open <code>reportUrl</code> in the browser.</p>
+				<p data-lang="zh" hidden>检查 key：<code>repomap_config_status</code> · 保存 key：<code>repomap_configure</code> · 分析：<code>repomap_analyze</code>（可加 <code>wait: true</code>）· 在浏览器打开 <code>reportUrl</code>。</p>
+			</article>
+		</div>
+
+		<table class="compare-table">
+			<tbody>
+				<tr>
+					<th data-lang="en">Config file</th>
+					<th data-lang="zh" hidden>配置文件</th>
+					<td data-lang="en"><code>npm start</code> in clone → <code>config/config.local.js</code>. MCP + npx → <code>~/.elpis-repomap/runtime/…/config.local.js</code>. MCP + <code>REPOMAP_HOME</code> → under that checkout.</td>
+					<td data-lang="zh" hidden>克隆里 <code>npm start</code> → <code>config/config.local.js</code>。MCP + npx → <code>~/.elpis-repomap/runtime/…/config.local.js</code>。设了 <code>REPOMAP_HOME</code> → 该目录下。</td>
+				</tr>
+				<tr>
+					<th data-lang="en">Private GitHub</th>
+					<th data-lang="zh" hidden>私有仓库</th>
+					<td data-lang="en">Optional <code>repomap.github.token</code> in <code>config.local.js</code>—passed only to <code>git</code>, never written to reports.</td>
+					<td data-lang="zh" hidden>可在 <code>config.local.js</code> 设 <code>repomap.github.token</code>，只交给 <code>git</code>，不写进报告。</td>
+				</tr>
+				<tr>
+					<th data-lang="en">What leaves your machine</th>
+					<th data-lang="zh" hidden>数据外发</th>
+					<td data-lang="en">Without a key: no model traffic (<code>git</code> only for remote URLs). With a key: code snippets the model reads go to your configured service (named on the report). Server listens on <code>127.0.0.1</code> by default.</td>
+					<td data-lang="zh" hidden>无 key：不发模型请求（GitHub 仅 <code>git</code> 联网）。有 key：模型阅读的片段发往你配置的服务（报告上会写明）。默认只监听 <code>127.0.0.1</code>。</td>
+				</tr>
+			</tbody>
+		</table>
+	</section>
+
 	<section class="section section-wide">
 		<div class="section-head">
 			<span class="eyebrow" data-lang="en">CASES</span>
@@ -212,13 +280,13 @@
 			<p data-lang="en">
 				<a href="https://github.com/fsiaonma/elpis-repomap">elpis-repomap</a> · MIT ·
 				<a href="gallery/">Gallery</a> ·
-				<a href="guide/">Guide</a> ·
+				<a href="#usage">Guide</a> ·
 				Site deployed with GitHub Pages from <code>docs/</code>
 			</p>
 			<p data-lang="zh" hidden>
 				<a href="https://github.com/fsiaonma/elpis-repomap">elpis-repomap</a> · MIT ·
 				<a href="gallery/">案例画廊</a> ·
-				<a href="guide/">使用指南</a> ·
+				<a href="#usage">使用指南</a> ·
 				本站由 GitHub Pages 从 <code>docs/</code> 目录发布
 			</p>
 		</div>

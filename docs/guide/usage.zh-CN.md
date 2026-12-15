@@ -3,7 +3,7 @@
 在本地或 Cursor 里跑 **elpis-repomap** 的完整步骤：安装、配置模型 key、可选 GitHub token，以及 MCP 工具说明。
 
 - 英文版：[usage.en.md](./usage.en.md)
-- 在线阅读：<https://fsiaonma.github.io/elpis-repomap/guide/>
+- 在线阅读：<https://fsiaonma.github.io/elpis-repomap/#usage>
 
 ## 你需要什么
 

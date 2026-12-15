@@ -3,7 +3,7 @@
 Install elpis-repomap locally or in Cursor: model API key, optional GitHub token, and MCP tools.
 
 - 中文版：[usage.zh-CN.md](./usage.zh-CN.md)
-- On the site: <https://fsiaonma.github.io/elpis-repomap/guide/>
+- On the site: <https://fsiaonma.github.io/elpis-repomap/#usage>
 
 ## Requirements
 
