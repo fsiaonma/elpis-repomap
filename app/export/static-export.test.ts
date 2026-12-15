@@ -177,14 +177,14 @@ test('the list of a gallery: one card per report, a newer report of a repository
   const page = renderIndex(merged);
   assert.match(page, /<a class="name" href="expressjs-express\/">expressjs\/express<\/a>/);
   assert.match(page, /href="https:\/\/github\.com\/expressjs\/express\/tree\/c0ffee1234567"[^>]*>github\.com\/expressjs\/express @ c0ffee1</);
-  assert.match(page, /<b>1,200<\/b> static/);
-  assert.match(page, /<b>326,439<\/b> tokens/);
+  assert.match(page, /<b>1,200<\/b><span>static<\/span>/);
+  assert.match(page, /<b>326,439<\/b><span>tokens<\/span>/);
   assert.match(page, /href="expressjs-express\/report\.json"/);
   // The main programming language is written next to the name, when the report has one.
   assert.doesNotMatch(page, /<span class="lang">/);
   const labelled = renderIndex([entry('langchain-ai/langchain', { codeLanguage: 'Python' }), entry('langchain-ai/langchainjs', { codeLanguage: 'TypeScript' })]);
-  assert.match(labelled, /langchain-ai\/langchain<\/a> <span class="lang">Python<\/span>/);
-  assert.match(labelled, /langchain-ai\/langchainjs<\/a> <span class="lang">TypeScript<\/span>/);
+  assert.match(labelled, /langchain-ai\/langchain<\/a>\s*<span class="lang lang-Python">Python<\/span>/);
+  assert.match(labelled, /langchain-ai\/langchainjs<\/a>\s*<span class="lang lang-TypeScript">TypeScript<\/span>/);
   const stack = (languages: unknown) => ({ sections: { stack: { data: { languages } } } });
   assert.equal(
     mainCodeLanguage(stack([{ name: 'Markdown', type: 'prose', share: 0 }, { name: 'JavaScript', type: 'programming', share: 0.1 }, { name: 'Python', type: 'programming', share: 0.9 }])),
@@ -192,9 +192,10 @@ test('the list of a gallery: one card per report, a newer report of a repository
   );
   assert.equal(mainCodeLanguage(stack([{ name: 'Markdown', type: 'prose', share: 0 }])), undefined);
   assert.equal(mainCodeLanguage({ sections: {} }), undefined);
-  // Names are text, not markup; the page runs no script.
+  // Names are text, not markup; no inline script.
   assert.match(page, /&lt;b&gt;\/x/);
-  assert.doesNotMatch(page, /<script/);
+  assert.doesNotMatch(page, /<script>/);
+  assert.match(page, /site\/site\.css/);
 });
 
 test('a key from the local configuration in an export is found', async () => {

@@ -2,10 +2,221 @@
 <html lang="en">
 <head>
 	<meta charset="utf-8">
-	<meta http-equiv="refresh" content="0; url=gallery/">
-	<title>elpis-repomap</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>elpis-repomap · Onboarding reports you can verify</title>
+	<meta name="description" content="Give a repository, get an onboarding report. Every diagram arrow and setup step cites real file lines. Built on elpis.">
+	<link rel="stylesheet" href="site/site.css">
 </head>
 <body>
-	<p><a href="gallery/">elpis-repomap gallery</a></p>
+	<header class="site-header">
+		<a class="brand" href="./">
+			<span class="brand-mark">Rm</span>
+			<span class="brand-text">
+				<strong>elpis-repomap</strong>
+				<span data-lang="en">Verify before you trust</span>
+				<span data-lang="zh" hidden>先核对，再相信</span>
+			</span>
+		</a>
+		<nav class="site-nav">
+			<a href="./" class="active" data-lang="en">Home</a>
+			<a href="./" class="active" data-lang="zh" hidden>首页</a>
+			<a href="gallery/" data-lang="en">Gallery</a>
+			<a href="gallery/" data-lang="zh" hidden>案例画廊</a>
+			<a href="https://github.com/fsiaonma/elpis-repomap" class="nav-github" rel="noopener noreferrer">GitHub</a>
+			<a href="https://github.com/fsiaonma/elpis" rel="noopener noreferrer" data-lang="en">elpis</a>
+			<a href="https://github.com/fsiaonma/elpis" rel="noopener noreferrer" data-lang="zh" hidden>elpis 框架</a>
+			<div class="lang-switch" aria-label="Language">
+				<button type="button" data-lang="en" class="active">EN</button>
+				<button type="button" data-lang="zh">中文</button>
+			</div>
+		</nav>
+	</header>
+
+	<section class="hero">
+		<div class="hero-inner">
+			<div>
+				<span class="hero-eyebrow" data-lang="en"><i></i> Open source · MIT · Built on elpis</span>
+				<span class="hero-eyebrow" data-lang="zh" hidden><i></i> 开源 · MIT · 基于 elpis</span>
+				<h1 data-lang="en">Onboarding reports<br>you can click to verify</h1>
+				<h1 data-lang="zh" hidden>上手报告<br>图上一点就能核对代码</h1>
+				<p class="hero-lead" data-lang="en">
+					Point elpis-repomap at a GitHub repo or a local folder. You get stack, structure, dependency maps, architecture, core flows, and a setup guide—each claim tied to file and line numbers.
+				</p>
+				<p class="hero-lead" data-lang="zh" hidden>
+					给它 GitHub 地址或本地目录，得到技术栈、目录、依赖图、架构、业务流程和启动指南。每条结论都能点到具体文件和行号。
+				</p>
+				<div class="hero-actions">
+					<a class="btn btn-primary" href="gallery/" data-lang="en">Browse gallery</a>
+					<a class="btn btn-primary" href="gallery/" data-lang="zh" hidden>查看案例画廊</a>
+					<a class="btn btn-orange" href="https://github.com/fsiaonma/elpis-repomap" rel="noopener noreferrer" data-lang="en">Clone &amp; run</a>
+					<a class="btn btn-orange" href="https://github.com/fsiaonma/elpis-repomap" rel="noopener noreferrer" data-lang="zh" hidden>克隆并运行</a>
+					<a class="btn btn-ghost" href="https://fsiaonma.github.io/elpis/" rel="noopener noreferrer" data-lang="en">About elpis</a>
+					<a class="btn btn-ghost" href="https://fsiaonma.github.io/elpis/" rel="noopener noreferrer" data-lang="zh" hidden>了解 elpis</a>
+				</div>
+				<div class="hero-install">
+					<code><em>$</em> git clone https://github.com/fsiaonma/elpis-repomap.git &amp;&amp; cd elpis-repomap &amp;&amp; npm install &amp;&amp; npm start</code>
+					<button type="button" class="btn btn-ghost btn-sm" data-copy="git clone https://github.com/fsiaonma/elpis-repomap.git && cd elpis-repomap && npm install && npm start" data-lang="en">Copy</button>
+					<button type="button" class="btn btn-ghost btn-sm" data-copy="git clone https://github.com/fsiaonma/elpis-repomap.git && cd elpis-repomap && npm install && npm start" data-lang="zh" hidden>复制</button>
+				</div>
+			</div>
+			<div class="hero-visual">
+				<img src="assets/demo.gif" width="960" height="540" alt="Architecture diagram, dependency galaxy, flow trace, and setup guide with evidence panel">
+			</div>
+		</div>
+	</section>
+
+	<section class="section section-wide">
+		<div class="section-head">
+			<span class="eyebrow" data-lang="en">WHY</span>
+			<span class="eyebrow" data-lang="zh" hidden>为什么</span>
+			<h2 data-lang="en">Maps are easy. Proof is rare.</h2>
+			<h2 data-lang="zh" hidden>画图容易，能核对很难</h2>
+			<p data-lang="en">Most tools narrate the codebase. This one labels every conclusion as <strong>static</strong> (read by a program) or <strong>inferred</strong> (written by a model). Inferred claims must quote the exact lines; a validator rejects what does not match.</p>
+			<p data-lang="zh" hidden>很多工具只给你模型对代码的说法。这里每条结论标明 <strong>static</strong>（程序读出）或 <strong>inferred</strong>（模型推断）。推断必须引用原文，程序校验不过就不进报告。</p>
+		</div>
+		<table class="compare-table">
+			<tbody>
+				<tr>
+					<th data-lang="en">Citations</th>
+					<th data-lang="zh" hidden>引用</th>
+					<td data-lang="en">Click a box, arrow, or flow step—see the cited lines and a link to the analysed commit on GitHub.</td>
+					<td data-lang="zh" hidden>点方框、箭头或流程步骤，侧边打开引用行，并可跳到 GitHub 上那一次提交。</td>
+				</tr>
+				<tr>
+					<th data-lang="en">Setup guide</th>
+					<th data-lang="zh" hidden>启动指南</th>
+					<td data-lang="en">Install, build, test commands are assembled from manifests and scripts—never invented by the model. Each step shows where it was read.</td>
+					<td data-lang="zh" hidden>安装、构建、测试命令来自清单和脚本，不由模型编写；每一步都能点开出处。</td>
+				</tr>
+				<tr>
+					<th data-lang="en">Safety</th>
+					<th data-lang="zh" hidden>安全</th>
+					<td data-lang="en">Does not run code in the analysed repo. The only external process started is <code>git</code> when you analyse a remote URL.</td>
+					<td data-lang="zh" hidden>不执行被分析仓库里的命令。分析远程地址时，本机只会启动 <code>git</code>。</td>
+				</tr>
+			</tbody>
+		</table>
+	</section>
+
+	<section class="section section-wide">
+		<div class="section-head">
+			<span class="eyebrow" data-lang="en">REPORT</span>
+			<span class="eyebrow" data-lang="zh" hidden>报告</span>
+			<h2 data-lang="en">Six blocks in every report</h2>
+			<h2 data-lang="zh" hidden>每份报告六块内容</h2>
+			<p data-lang="en">Without a model API key you still get stack, tree, dependencies, and setup. Architecture and flows need a compatible LLM endpoint.</p>
+			<p data-lang="zh" hidden>不配模型 key 时，技术栈、目录、依赖和启动指南仍可用；架构图和业务流程需要兼容 OpenAI 接口的模型。</p>
+		</div>
+		<div class="feature-grid">
+			<article class="feature-card">
+				<span class="tag tag-static">static</span>
+				<h3 data-lang="en">Technology stack</h3>
+				<h3 data-lang="zh" hidden>技术栈</h3>
+				<p data-lang="en">Languages, manifests, CI files—counted from the snapshot.</p>
+				<p data-lang="zh" hidden>语言、构建清单、CI 配置等，由程序统计。</p>
+			</article>
+			<article class="feature-card">
+				<span class="tag tag-static">static</span>
+				<h3 data-lang="en">Directory structure</h3>
+				<h3 data-lang="zh" hidden>目录结构</h3>
+				<p data-lang="en">Tree view with sizes; drill down before you open files.</p>
+				<p data-lang="zh" hidden>带规模的目录树，先概览再打开文件。</p>
+			</article>
+			<article class="feature-card">
+				<span class="tag tag-inferred">inferred</span>
+				<h3 data-lang="en">Architecture</h3>
+				<h3 data-lang="zh" hidden>系统架构</h3>
+				<p data-lang="en">Components and relations; every edge must cite code.</p>
+				<p data-lang="zh" hidden>组件与关系；每条连线都要有代码依据。</p>
+			</article>
+			<article class="feature-card">
+				<span class="tag tag-static">static</span>
+				<h3 data-lang="en">Module dependencies</h3>
+				<h3 data-lang="zh" hidden>模块依赖</h3>
+				<p data-lang="en">Imports parsed from source; galaxy view for large graphs.</p>
+				<p data-lang="zh" hidden>从 import 解析；大图用依赖星图浏览。</p>
+			</article>
+			<article class="feature-card">
+				<span class="tag tag-inferred">inferred</span>
+				<h3 data-lang="en">Core flows</h3>
+				<h3 data-lang="zh" hidden>核心流程</h3>
+				<p data-lang="en">Swimlanes from entry points; step order is yours to confirm.</p>
+				<p data-lang="zh" hidden>从入口沿调用链；步骤顺序需你对照代码确认。</p>
+			</article>
+			<article class="feature-card">
+				<span class="tag tag-static">static</span>
+				<h3 data-lang="en">Setup guide</h3>
+				<h3 data-lang="zh" hidden>启动指南</h3>
+				<p data-lang="en">Node, Python, Go, and Java projects supported from declared scripts.</p>
+				<p data-lang="zh" hidden>支持 Node、Python、Go、Java，命令来自仓库声明。</p>
+			</article>
+		</div>
+	</section>
+
+	<section class="section section-wide">
+		<div class="section-head">
+			<span class="eyebrow" data-lang="en">CASES</span>
+			<span class="eyebrow" data-lang="zh" hidden>案例</span>
+			<h2 data-lang="en">Real reports, byte-for-byte</h2>
+			<h2 data-lang="zh" hidden>真实输出，未经手改</h2>
+			<p data-lang="en">Nine well-known open-source repositories analysed with the same tool you can run locally. <code>report.json</code> in the gallery is exactly what the program wrote.</p>
+			<p data-lang="zh" hidden>九个知名开源仓库，用你本地同一套工具生成。画廊里的 <code>report.json</code> 与工具写出时逐字节一致。</p>
+		</div>
+		<div class="feature-grid">
+			<article class="feature-card">
+				<h3><a href="gallery/vuejs-core/">vuejs/core</a></h3>
+				<p data-lang="en">Frontend framework · TypeScript · ~2M tokens analysed</p>
+				<p data-lang="zh" hidden>前端框架 · TypeScript · 约 197 万 token</p>
+			</article>
+			<article class="feature-card">
+				<h3><a href="gallery/spring-projects-spring-boot/">spring-projects/spring-boot</a></h3>
+				<p data-lang="en">Java ecosystem · 8k+ Java files · largest sample</p>
+				<p data-lang="zh" hidden>Java 生态 · 八千余 Java 文件 · 最大样例</p>
+			</article>
+			<article class="feature-card">
+				<h3><a href="gallery/gin-gonic-gin/">gin-gonic/gin</a></h3>
+				<p data-lang="en">Go HTTP router · compact but representative</p>
+				<p data-lang="zh" hidden>Go 路由 · 体量小、结构典型</p>
+			</article>
+			<article class="feature-card">
+				<h3><a href="gallery/fsiaonma-elpis/">fsiaonma/elpis</a></h3>
+				<p data-lang="en">The framework this product is built on</p>
+				<p data-lang="zh" hidden>本产品所基于的框架仓库</p>
+			</article>
+		</div>
+		<p style="text-align:center;margin-top:28px">
+			<a class="btn btn-outline btn-sm" href="gallery/" data-lang="en">All nine reports →</a>
+			<a class="btn btn-outline btn-sm" href="gallery/" data-lang="zh" hidden>查看全部九个案例 →</a>
+		</p>
+	</section>
+
+	<section class="section section-wide">
+		<div class="elpis-band">
+			<div>
+				<h2 data-lang="en">Runs on elpis</h2>
+				<h2 data-lang="zh" hidden>跑在 elpis 上</h2>
+				<p data-lang="en">Agents (<code>architect</code>, <code>flow-tracer</code>), bounded file skills, and full traces for every model run. elpis-repomap is an application repository; elpis is the NestJS + Vue + LangGraph framework underneath.</p>
+				<p data-lang="zh" hidden>架构与流程由 Agent 完成，读文件有路径边界，每次模型运行可回放 Trace。elpis-repomap 是业务仓；elpis 是底层的 NestJS + Vue + LangGraph 框架。</p>
+			</div>
+			<a class="btn btn-primary" href="https://fsiaonma.github.io/elpis/" rel="noopener noreferrer" data-lang="en">elpis docs</a>
+			<a class="btn btn-primary" href="https://fsiaonma.github.io/elpis/" rel="noopener noreferrer" data-lang="zh" hidden>elpis 文档</a>
+		</div>
+	</section>
+
+	<footer class="site-footer">
+		<div class="site-footer-inner">
+			<p data-lang="en">
+				<a href="https://github.com/fsiaonma/elpis-repomap">elpis-repomap</a> · MIT ·
+				<a href="gallery/">Gallery</a> ·
+				Site deployed with GitHub Pages from <code>docs/</code>
+			</p>
+			<p data-lang="zh" hidden>
+				<a href="https://github.com/fsiaonma/elpis-repomap">elpis-repomap</a> · MIT ·
+				<a href="gallery/">案例画廊</a> ·
+				本站由 GitHub Pages 从 <code>docs/</code> 目录发布
+			</p>
+		</div>
+	</footer>
+	<script src="site/site.js"></script>
 </body>
 </html>

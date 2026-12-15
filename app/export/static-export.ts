@@ -295,27 +295,63 @@ function formatNumber(value: number): string {
   return value.toLocaleString('en-US');
 }
 
-/** The list of reports of a gallery: plain HTML, no script. */
+function langClass(codeLanguage: string | undefined): string {
+  if (codeLanguage === undefined) {
+    return 'lang-default';
+  }
+  const known = new Set(['JavaScript', 'TypeScript', 'Python', 'Go', 'Java']);
+  return known.has(codeLanguage) ? `lang-${codeLanguage}` : 'lang-default';
+}
+
+function galleryTotals(entries: readonly GalleryEntry[]): { reports: number; staticClaims: number; tokens: number } {
+  let staticClaims = 0;
+  let tokens = 0;
+  for (const entry of entries) {
+    staticClaims += entry.claims.static;
+    tokens += entry.tokens ?? 0;
+  }
+  return { reports: entries.length, staticClaims, tokens };
+}
+
+/** The list of reports of a gallery: plain HTML; header script handles language only. */
 export function renderIndex(entries: readonly GalleryEntry[]): string {
+  const totals = galleryTotals(entries);
   const cards = entries.map((entry) => {
     const commit = entry.commit ? entry.commit.slice(0, 7) : '';
     const repository =
       entry.url !== undefined
         ? `<a href="${escapeHtml(entry.url)}${entry.commit ? `/tree/${escapeHtml(entry.commit)}` : ''}" rel="noopener noreferrer">${escapeHtml(entry.url.replace(/^https?:\/\//, ''))}${commit ? ` @ ${commit}` : ''}</a>`
         : `local directory${commit ? ` @ ${commit}` : ''}`;
-    const facts = [
-      `<span><b>${formatNumber(entry.claims.static)}</b> static</span>`,
-      `<span><b>${formatNumber(entry.claims.inferred)}</b> inferred</span>`,
-      `<span><b>${formatNumber(entry.rejected)}</b> rejected</span>`,
-      ...(entry.tokens !== undefined ? [`<span><b>${formatNumber(entry.tokens)}</b> tokens</span>`] : []),
-      ...(entry.seconds !== undefined ? [`<span><b>${formatNumber(entry.seconds)}</b> s</span>`] : []),
+    const langBadge =
+      entry.codeLanguage !== undefined
+        ? `<span class="lang ${langClass(entry.codeLanguage)}">${escapeHtml(entry.codeLanguage)}</span>`
+        : '';
+    const metricLines = [
+      `\t\t\t\t\t<div class="metric"><b>${formatNumber(entry.claims.static)}</b><span>static</span></div>`,
+      `\t\t\t\t\t<div class="metric"><b>${formatNumber(entry.claims.inferred)}</b><span>inferred</span></div>`,
+      `\t\t\t\t\t<div class="metric"><b>${formatNumber(entry.rejected)}</b><span>rejected</span></div>`,
+      ...(entry.tokens !== undefined
+        ? [`\t\t\t\t\t<div class="metric"><b>${formatNumber(entry.tokens)}</b><span>tokens</span></div>`]
+        : []),
     ];
     return [
-      '\t\t<li class="card">',
-      `\t\t\t<a class="name" href="${escapeHtml(entry.slug)}/">${escapeHtml(entry.name)}</a>${entry.codeLanguage !== undefined ? ` <span class="lang">${escapeHtml(entry.codeLanguage)}</span>` : ''}`,
-      `\t\t\t<p class="repo">${repository}</p>`,
-      `\t\t\t<p class="facts">${facts.join('')}</p>`,
-      `\t\t\t<p class="made">Analysed ${escapeHtml(entry.analysedAt.slice(0, 10))} · <a href="${escapeHtml(entry.slug)}/report.json">report.json</a> <code title="SHA-256 of report.json">${entry.reportSha256.slice(0, 12)}</code></p>`,
+      '\t\t<li class="gallery-card">',
+      '\t\t\t<div class="gallery-card-top">',
+      `\t\t\t\t<a class="name" href="${escapeHtml(entry.slug)}/">${escapeHtml(entry.name)}</a>`,
+      langBadge,
+      '\t\t\t</div>',
+      '\t\t\t<div class="gallery-card-body">',
+      `\t\t\t\t<p class="repo">${repository}</p>`,
+      '\t\t\t\t<div class="metrics">',
+      metricLines.join('\n'),
+      '\t\t\t\t</div>',
+      '\t\t\t</div>',
+      '\t\t\t<div class="gallery-card-foot">',
+      `\t\t\t\t<p class="made" data-lang="en">Analysed ${escapeHtml(entry.analysedAt.slice(0, 10))} · <a href="${escapeHtml(entry.slug)}/report.json">report.json</a> <code title="SHA-256 of report.json">${entry.reportSha256.slice(0, 12)}</code></p>`,
+      `\t\t\t\t<p class="made" data-lang="zh" hidden>分析于 ${escapeHtml(entry.analysedAt.slice(0, 10))} · <a href="${escapeHtml(entry.slug)}/report.json">report.json</a> <code title="SHA-256 of report.json">${entry.reportSha256.slice(0, 12)}</code></p>`,
+      `\t\t\t\t<a class="btn btn-outline btn-sm" href="${escapeHtml(entry.slug)}/" data-lang="en">Open report</a>`,
+      `\t\t\t\t<a class="btn btn-outline btn-sm" href="${escapeHtml(entry.slug)}/" data-lang="zh" hidden>打开报告</a>`,
+      '\t\t\t</div>',
       '\t\t</li>',
     ].join('\n');
   });
@@ -325,34 +361,52 @@ export function renderIndex(entries: readonly GalleryEntry[]): string {
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Gallery · elpis-repomap</title>
-	<style>
-		body { margin: 0; background: #141414; color: #e5eaf3; font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
-		main { max-width: 960px; margin: 0 auto; padding: 48px 24px 64px; }
-		h1 { margin: 0 0 8px; font-size: 28px; }
-		a { color: #409eff; text-decoration: none; }
-		a:hover { text-decoration: underline; }
-		.lead { margin: 0 0 32px; color: #a3a6ad; max-width: 720px; }
-		ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-		.card { border: 1px solid #414243; border-radius: 8px; padding: 16px 18px; background: #1d1e1f; }
-		.name { font-size: 18px; font-weight: 600; }
-		.lang { margin-left: 6px; padding: 1px 8px; border: 1px solid #414243; border-radius: 10px; font-size: 12px; color: #a3a6ad; white-space: nowrap; vertical-align: 2px; }
-		.repo, .made { margin: 4px 0 0; font-size: 13px; color: #a3a6ad; }
-		.repo a { color: #a3a6ad; }
-		.facts { margin: 12px 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: #a3a6ad; }
-		.facts b { color: #e5eaf3; font-weight: 600; }
-		code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: #8d9095; }
-		footer { margin-top: 40px; font-size: 13px; color: #8d9095; max-width: 720px; }
-	</style>
+	<meta name="description" content="Onboarding reports of open-source repositories, generated by elpis-repomap and published byte-for-byte.">
+	<link rel="stylesheet" href="../site/site.css">
 </head>
 <body>
-	<main>
-		<h1>elpis-repomap gallery</h1>
-		<p class="lead">Onboarding reports of open-source repositories. In each one, every arrow of a diagram and every step of a flow cites lines of code; open a report and click one to see them. <b>static</b> conclusions were read from the code by a program, <b>inferred</b> ones were written by a model and their citations checked by a program.</p>
-		<ul>
+	<header class="site-header">
+		<a class="brand" href="../">
+			<span class="brand-mark">Rm</span>
+			<span class="brand-text">
+				<strong>elpis-repomap</strong>
+				<span data-lang="en">Verify before you trust</span>
+				<span data-lang="zh" hidden>先核对，再相信</span>
+			</span>
+		</a>
+		<nav class="site-nav">
+			<a href="../" data-lang="en">Home</a>
+			<a href="../" data-lang="zh" hidden>首页</a>
+			<a href="./" class="active" data-lang="en">Gallery</a>
+			<a href="./" class="active" data-lang="zh" hidden>案例画廊</a>
+			<a href="https://github.com/fsiaonma/elpis-repomap" class="nav-github" rel="noopener noreferrer">GitHub</a>
+			<div class="lang-switch" aria-label="Language">
+				<button type="button" data-lang="en" class="active">EN</button>
+				<button type="button" data-lang="zh">中文</button>
+			</div>
+		</nav>
+	</header>
+	<div class="page-hero">
+		<h1 data-lang="en">Gallery</h1>
+		<h1 data-lang="zh" hidden>案例画廊</h1>
+		<p class="lead" data-lang="en">Onboarding reports of open-source repositories. Click a diagram arrow or flow step to see cited lines. <strong>static</strong> claims were read by a program; <strong>inferred</strong> claims were written by a model and checked against the snapshot.</p>
+		<p class="lead" data-lang="zh" hidden>知名开源仓库的上手报告。点图上的箭头或流程步骤可看引用代码。<strong>static</strong> 为程序读出；<strong>inferred</strong> 为模型写出并经程序校验。</p>
+		<div class="gallery-stats">
+			<span class="gallery-stat"><b>${formatNumber(totals.reports)}</b><span data-lang="en">reports</span><span data-lang="zh" hidden>份报告</span></span>
+			<span class="gallery-stat"><b>${formatNumber(totals.staticClaims)}</b><span data-lang="en">static claims</span><span data-lang="zh" hidden>条 static</span></span>
+			${totals.tokens > 0 ? `<span class="gallery-stat"><b>${formatNumber(totals.tokens)}</b><span data-lang="en">tokens total</span><span data-lang="zh" hidden>token 合计</span></span>` : ''}
+		</div>
+	</div>
+	<ul class="gallery-grid">
 ${cards.join('\n')}
-		</ul>
-		<footer>These reports were produced by <a href="https://github.com/fsiaonma/elpis-repomap">elpis-repomap</a> and are published as written: <code>report.json</code> in each directory is the file the tool wrote, byte for byte, and the code next to its name is the start of its SHA-256.</footer>
-	</main>
+	</ul>
+	<footer class="site-footer">
+		<div class="site-footer-inner">
+			<p data-lang="en">These reports were produced by <a href="https://github.com/fsiaonma/elpis-repomap">elpis-repomap</a> and published as written: <code>report.json</code> in each directory is byte-for-byte what the tool wrote; the short hash is the start of its SHA-256.</p>
+			<p data-lang="zh" hidden>报告由 <a href="https://github.com/fsiaonma/elpis-repomap">elpis-repomap</a> 生成并原样发布：各目录下的 <code>report.json</code> 与工具写出时逐字节一致；短哈希为 SHA-256 开头。</p>
+		</div>
+	</footer>
+	<script src="../site/site.js"></script>
 </body>
 </html>
 `;
