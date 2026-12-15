@@ -5,7 +5,16 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>elpis-repomap · Onboarding reports you can verify</title>
 	<meta name="description" content="Give a repository, get an onboarding report. Every diagram arrow and setup step cites real file lines. Built on elpis.">
+	<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+	<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 	<link rel="stylesheet" href="site/site.css">
+	<script>
+		(function () {
+			if (location.hash === '#usage') {
+				document.documentElement.classList.add('defer-hero-demo');
+			}
+		})();
+	</script>
 </head>
 <body>
 	<header class="site-header">
@@ -63,8 +72,21 @@
 					<button type="button" class="btn btn-ghost btn-sm" data-copy="git clone https://github.com/fsiaonma/elpis-repomap.git && cd elpis-repomap && npm install && npm start" data-lang="zh" hidden>复制</button>
 				</div>
 			</div>
-			<div class="hero-visual">
-				<img src="assets/demo.gif" width="960" height="540" alt="Architecture diagram, dependency galaxy, flow trace, and setup guide with evidence panel">
+			<div class="hero-visual hero-demo" id="hero-demo">
+				<img
+					id="hero-demo-img"
+					src="assets/demo-poster.webp"
+					width="1000"
+					height="625"
+					alt="Architecture diagram, dependency galaxy, flow trace, and setup guide with evidence panel"
+					decoding="async"
+					fetchpriority="low"
+					loading="lazy"
+				>
+				<button type="button" class="hero-demo-play" id="hero-demo-play" hidden>
+					<span data-lang="en">Play demo</span>
+					<span data-lang="zh" hidden>播放演示</span>
+				</button>
 			</div>
 		</div>
 	</section>
@@ -291,6 +313,6 @@
 			</p>
 		</div>
 	</footer>
-	<script src="site/site.js"></script>
+	<script src="site/site.js" defer></script>
 </body>
 </html>

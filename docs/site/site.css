@@ -266,6 +266,45 @@ a { color: var(--primary-700); }
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
+.hero-demo {
+  position: relative;
+}
+
+.hero-demo.is-playing .hero-demo-play {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hero-demo-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  color: #fff;
+  background: rgba(11, 18, 32, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(6px);
+  transition: opacity 0.2s;
+}
+
+.hero-demo-play:hover {
+  background: rgba(11, 18, 32, 0.85);
+}
+
+html.defer-hero-demo .hero {
+  padding-bottom: 48px;
+}
+
+html.defer-hero-demo .hero-demo-play:not([hidden]) {
+  display: inline-block;
+}
+
 /* ---------- sections ---------- */
 .section {
   padding: 64px 28px;
