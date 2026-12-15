@@ -57,6 +57,9 @@ jobs:
       - name: Gallery matches its list
         run: node ./scripts/check-gallery.js
 
+      - name: MCP query helpers
+        run: npm run mcp:test
+
   notes:
     name: What to read with care
     if: github.event_name == 'pull_request'

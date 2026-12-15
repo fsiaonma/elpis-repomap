@@ -32,6 +32,10 @@ Next to the dependency graph, which is read one directory at a time, a dependenc
 
 Click any box, arrow or step and a panel shows the cited lines, with a link to that exact commit on GitHub. For an inferred conclusion you can also replay the model run that produced it, step by step.
 
+## MCP (Cursor / Codex)
+
+Use repomap from the IDE: start a full report with natural language, then query dependencies and setup from the finished analysis. Configure with **`npx -y @fsiaonma/elpis-repomap-mcp`** (no paths) or a local checkout — see [mcp/README.md](./mcp/README.md).
+
 ## Quick start
 
 Needs Node.js 22.12 or later and `git`. No database, no Docker.

@@ -1,0 +1,30 @@
+{
+  "name": "@fsiaonma/elpis-repomap-mcp",
+  "version": "0.1.1",
+  "description": "MCP server for elpis-repomap: analyse a repo and query onboarding reports from Cursor or Codex.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fsiaonma/elpis-repomap.git",
+    "directory": "mcp"
+  },
+  "bin": {
+    "elpis-repomap-mcp": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.76"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
