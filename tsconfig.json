@@ -34,5 +34,6 @@
     "app/prompts/**/*.ts",
     "app/eval/**/*.ts",
     "app/export/**/*.ts"
-  ]
+  ],
+  "exclude": ["**/*.test.ts", "**/*.spec.ts"]
 }

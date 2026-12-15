@@ -32,6 +32,10 @@
 
 点任意一个方框、箭头或步骤，侧边会显示被引用的代码行，并附上指向 GitHub 上那一次提交的链接。推断的结论还可以回放得出它的那次模型运行，一步一步看。
 
+## MCP（Cursor / Codex）
+
+在 IDE 里用自然语言触发与 Web 相同的完整分析，并在报告完成后查询依赖与启动指南。可用 **`npx -y @fsiaonma/elpis-repomap-mcp`**（免写路径），或本地克隆 + `REPOMAP_HOME` — 见 [mcp/README.md](./mcp/README.md)。
+
 ## 快速开始
 
 需要 Node.js 22.12 或更高版本，以及 `git`。不需要数据库，不需要 Docker。
