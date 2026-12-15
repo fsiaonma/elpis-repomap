@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Usage guide · elpis-repomap</title>
+	<meta name="description" content="Install elpis-repomap, configure the model API key, connect Cursor MCP, and run onboarding reports locally.">
+	<link rel="stylesheet" href="../site/site.css">
+</head>
+<body>
+	<header class="site-header">
+		<a class="brand" href="../">
+			<span class="brand-mark">Rm</span>
+			<span class="brand-text">
+				<strong>elpis-repomap</strong>
+				<span data-lang="en">Verify before you trust</span>
+				<span data-lang="zh" hidden>先核对，再相信</span>
+			</span>
+		</a>
+		<nav class="site-nav">
+			<a href="../" data-lang="en">Home</a>
+			<a href="../" data-lang="zh" hidden>首页</a>
+			<a href="../gallery/" data-lang="en">Gallery</a>
+			<a href="../gallery/" data-lang="zh" hidden>案例画廊</a>
+			<a href="./" class="active" data-lang="en">Guide</a>
+			<a href="./" class="active" data-lang="zh" hidden>使用指南</a>
+			<a href="https://github.com/fsiaonma/elpis-repomap" class="nav-github" rel="noopener noreferrer">GitHub</a>
+			<div class="lang-switch" aria-label="Language">
+				<button type="button" data-lang="en" class="active">EN</button>
+				<button type="button" data-lang="zh">中文</button>
+			</div>
+		</nav>
+	</header>
+
+	<div class="page-hero">
+		<h1 data-lang="en">Usage guide</h1>
+		<h1 data-lang="zh" hidden>使用指南</h1>
+		<p class="lead" data-lang="en">Run reports in the browser or from Cursor. Configure a model key for architecture and flows; static sections work without one.</p>
+		<p class="lead" data-lang="zh" hidden>在浏览器或 Cursor 里生成报告。架构图与业务流程需要模型 key；技术栈、目录、依赖与启动指南不配 key 也可用。</p>
+		<p class="guide-md-links">
+			<span data-lang="en">Markdown: </span>
+			<span data-lang="zh" hidden>Markdown 原文：</span>
+			<a href="usage.en.md">usage.en.md</a>
+			·
+			<a href="usage.zh-CN.md">usage.zh-CN.md</a>
+		</p>
+	</div>
+
+	<main class="guide-main">
+		<article class="guide-doc" data-lang="en">
+			<h2 id="requirements">Requirements</h2>
+			<ul>
+				<li>Node.js 22.12+ and <code>git</code></li>
+				<li>No database or Docker</li>
+			</ul>
+
+			<h2 id="web">Web UI</h2>
+			<pre><code>git clone https://github.com/fsiaonma/elpis-repomap.git
+cd elpis-repomap &amp;&amp; npm install
+npm start</code></pre>
+			<p>Open <a href="http://127.0.0.1:8080">http://127.0.0.1:8080</a>, <strong>New analysis</strong>, enter a GitHub URL or local path.</p>
+
+			<h3>Model API key</h3>
+			<pre><code>cp config/config.local.example.js config/config.local.js</code></pre>
+			<p>Set <code>apiKey</code> in <code>config/config.local.js</code>, then restart <code>npm start</code>. Default service is <a href="https://bailian.console.aliyun.com/" rel="noopener noreferrer">DashScope</a> (<code>qwen4-max</code>). Any OpenAI-compatible endpoint works via <code>baseURL</code>, <code>model</code>, <code>apiKey</code>. The file is gitignored.</p>
+
+			<h3>Private GitHub (optional)</h3>
+			<pre><code>repomap: { github: { token: 'ghp_…' } }</code></pre>
+			<p>Token is passed only to <code>git</code>, never into reports or logs.</p>
+
+			<h3>Where config lives</h3>
+			<table class="guide-table">
+				<thead><tr><th>How you run</th><th><code>config.local.js</code></th></tr></thead>
+				<tbody>
+					<tr><td><code>npm start</code> in clone</td><td><code>&lt;clone&gt;/config/config.local.js</code></td></tr>
+					<tr><td>MCP + npx</td><td><code>~/.elpis-repomap/runtime/…/config/config.local.js</code></td></tr>
+					<tr><td>MCP + <code>REPOMAP_HOME</code></td><td><code>&lt;REPOMAP_HOME&gt;/config/config.local.js</code></td></tr>
+				</tbody>
+			</table>
+
+			<h2 id="mcp">Cursor / Codex (MCP)</h2>
+			<p>Same report as the web UI. Package: <code>@fsiaonma/elpis-repomap-mcp</code>. Full reference on <a href="https://github.com/fsiaonma/elpis-repomap/blob/main/mcp/README.md" rel="noopener noreferrer">GitHub</a>.</p>
+
+			<h3>npx (no paths)</h3>
+			<pre><code>{
+  "mcpServers": {
+    "elpis-repomap": {
+      "command": "npx",
+      "args": ["-y", "@fsiaonma/elpis-repomap-mcp"],
+      "env": { "REPOMAP_WORKSPACE": "${workspaceFolder}" }
+    }
+  }
+}</code></pre>
+
+			<h3>Local clone</h3>
+			<p>Run <code>npm install &amp;&amp; npm run build</code>, then set <code>REPOMAP_HOME</code> and point <code>args</code> at <code>mcp/index.js</code>.</p>
+
+			<h3>Check configuration</h3>
+			<p>Ask the agent to run <code>repomap_config_status</code>. If missing, paste your key and use <code>repomap_configure</code>, or set <code>REPOMAP_LLM_API_KEY</code> in <code>mcp.json</code>.</p>
+
+			<h3>Tools</h3>
+			<table class="guide-table">
+				<thead><tr><th>Tool</th><th>Purpose</th></tr></thead>
+				<tbody>
+					<tr><td><code>repomap_config_status</code></td><td>Model key configured?</td></tr>
+					<tr><td><code>repomap_configure</code></td><td>Save API key locally</td></tr>
+					<tr><td><code>repomap_analyze</code></td><td>Start analysis (<code>wait: true</code> optional)</td></tr>
+					<tr><td><code>repomap_status</code></td><td>Progress + <code>reportUrl</code></td></tr>
+					<tr><td><code>repomap_deps</code> / <code>repomap_setup</code></td><td>Deps and setup guide</td></tr>
+				</tbody>
+			</table>
+
+			<h2 id="privacy">What leaves your machine</h2>
+			<ul>
+				<li><strong>No key:</strong> no model traffic; <code>git</code> only for remote URLs.</li>
+				<li><strong>With key:</strong> snippets the model reads go to your configured service (named on the report).</li>
+				<li>Server binds <code>127.0.0.1</code> by default. Sensitive paths are excluded from snapshots.</li>
+			</ul>
+		</article>
+
+		<article class="guide-doc" data-lang="zh" hidden>
+			<h2 id="requirements-zh">环境要求</h2>
+			<ul>
+				<li>Node.js 22.12+ 与 <code>git</code></li>
+				<li>无需数据库或 Docker</li>
+			</ul>
+
+			<h2 id="web-zh">Web 界面</h2>
+			<pre><code>git clone https://github.com/fsiaonma/elpis-repomap.git
+cd elpis-repomap &amp;&amp; npm install
+npm start</code></pre>
+			<p>打开 <a href="http://127.0.0.1:8080">http://127.0.0.1:8080</a>，点<strong>新建分析</strong>，填写 GitHub 地址或本机路径。</p>
+
+			<h3>配置模型 key</h3>
+			<pre><code>cp config/config.local.example.js config/config.local.js</code></pre>
+			<p>在 <code>config/config.local.js</code> 填写 <code>apiKey</code> 后<strong>重启</strong>服务。默认对接 <a href="https://bailian.console.aliyun.com/" rel="noopener noreferrer">阿里云百炼</a>（<code>qwen4-max</code>）。兼容 OpenAI 接口的服务可改 <code>baseURL</code>、<code>model</code>、<code>apiKey</code>。该文件不会进 git。</p>
+
+			<h3>私有仓库（可选）</h3>
+			<pre><code>repomap: { github: { token: 'ghp_…' } }</code></pre>
+			<p>Token 只交给 <code>git</code>，不写进报告或日志。</p>
+
+			<h3>配置文件位置</h3>
+			<table class="guide-table">
+				<thead><tr><th>运行方式</th><th><code>config.local.js</code></th></tr></thead>
+				<tbody>
+					<tr><td>克隆目录里 <code>npm start</code></td><td><code>&lt;克隆&gt;/config/config.local.js</code></td></tr>
+					<tr><td>MCP + npx</td><td><code>~/.elpis-repomap/runtime/…/config/config.local.js</code></td></tr>
+					<tr><td>MCP + <code>REPOMAP_HOME</code></td><td><code>&lt;REPOMAP_HOME&gt;/config/config.local.js</code></td></tr>
+				</tbody>
+			</table>
+			<p>若只想维护克隆里一份配置，请在 <code>.cursor/mcp.json</code> 设置 <code>REPOMAP_HOME</code>，并用 <code>repomap_configure</code> 写入。</p>
+
+			<h2 id="mcp-zh">Cursor / Codex（MCP）</h2>
+			<p>与 Web 相同的完整分析。包名 <code>@fsiaonma/elpis-repomap-mcp</code>，细节见 <a href="https://github.com/fsiaonma/elpis-repomap/blob/main/mcp/README.md" rel="noopener noreferrer">mcp/README.md</a>。</p>
+
+			<h3>仅用 npx</h3>
+			<pre><code>{
+  "mcpServers": {
+    "elpis-repomap": {
+      "command": "npx",
+      "args": ["-y", "@fsiaonma/elpis-repomap-mcp"],
+      "env": { "REPOMAP_WORKSPACE": "${workspaceFolder}" }
+    }
+  }
+}</code></pre>
+			<p>首次运行会安装到 <code>~/.elpis-repomap/runtime</code>。</p>
+
+			<h3>本地克隆</h3>
+			<p>先 <code>npm install &amp;&amp; npm run build</code>，再配置 <code>REPOMAP_HOME</code> 与 <code>mcp/index.js</code> 的绝对路径。</p>
+
+			<h3>检查配置</h3>
+			<p>让 Agent 调用 <code>repomap_config_status</code>。未配置时在对话里粘贴 key，由 <code>repomap_configure</code> 保存；或在 <code>mcp.json</code> 设置 <code>REPOMAP_LLM_API_KEY</code>。</p>
+
+			<h3>常用工具</h3>
+			<table class="guide-table">
+				<thead><tr><th>工具</th><th>作用</th></tr></thead>
+				<tbody>
+					<tr><td><code>repomap_config_status</code></td><td>是否已配置 key</td></tr>
+					<tr><td><code>repomap_configure</code></td><td>保存 API key</td></tr>
+					<tr><td><code>repomap_analyze</code></td><td>开始分析（可选 <code>wait: true</code>）</td></tr>
+					<tr><td><code>repomap_status</code></td><td>进度与 <code>reportUrl</code></td></tr>
+					<tr><td><code>repomap_deps</code> / <code>repomap_setup</code></td><td>依赖与启动指南</td></tr>
+				</tbody>
+			</table>
+
+			<h2 id="privacy-zh">数据与网络</h2>
+			<ul>
+				<li><strong>无 key：</strong>代码不发往模型；分析 GitHub 时仅有 <code>git</code> 联网。</li>
+				<li><strong>有 key：</strong>模型阅读的片段发往你在配置里填写的服务，报告页会标明服务名。</li>
+				<li>默认只监听 <code>127.0.0.1</code>；敏感文件不进快照。</li>
+			</ul>
+		</article>
+	</main>
+
+	<footer class="site-footer">
+		<div class="site-footer-inner">
+			<p data-lang="en">
+				<a href="https://github.com/fsiaonma/elpis-repomap">elpis-repomap</a> ·
+				<a href="../gallery/">Gallery</a> ·
+				<a href="./">Guide</a>
+			</p>
+			<p data-lang="zh" hidden>
+				<a href="https://github.com/fsiaonma/elpis-repomap">elpis-repomap</a> ·
+				<a href="../gallery/">案例画廊</a> ·
+				<a href="./">使用指南</a>
+			</p>
+		</div>
+	</footer>
+	<script src="../site/site.js"></script>
+</body>
+</html>
