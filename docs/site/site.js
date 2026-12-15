@@ -31,6 +31,12 @@
   if (initial !== 'zh') initial = 'en';
   setLang(initial);
 
+  if (document.querySelector('.guide-main')) {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollLeft = 0;
+    document.body.scrollLeft = 0;
+  }
+
   document.querySelectorAll('[data-copy]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const text = btn.getAttribute('data-copy') || '';

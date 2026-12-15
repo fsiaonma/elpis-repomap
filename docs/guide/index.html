@@ -69,14 +69,14 @@ npm start</code></pre>
 			<p>Token is passed only to <code>git</code>, never into reports or logs.</p>
 
 			<h3>Where config lives</h3>
-			<table class="guide-table">
+			<div class="guide-table-wrap"><table class="guide-table">
 				<thead><tr><th>How you run</th><th><code>config.local.js</code></th></tr></thead>
 				<tbody>
 					<tr><td><code>npm start</code> in clone</td><td><code>&lt;clone&gt;/config/config.local.js</code></td></tr>
 					<tr><td>MCP + npx</td><td><code>~/.elpis-repomap/runtime/…/config/config.local.js</code></td></tr>
 					<tr><td>MCP + <code>REPOMAP_HOME</code></td><td><code>&lt;REPOMAP_HOME&gt;/config/config.local.js</code></td></tr>
 				</tbody>
-			</table>
+			</table></div>
 
 			<h2 id="mcp">Cursor / Codex (MCP)</h2>
 			<p>Same report as the web UI. Package: <code>@fsiaonma/elpis-repomap-mcp</code>. Full reference on <a href="https://github.com/fsiaonma/elpis-repomap/blob/main/mcp/README.md" rel="noopener noreferrer">GitHub</a>.</p>
@@ -99,7 +99,7 @@ npm start</code></pre>
 			<p>Ask the agent to run <code>repomap_config_status</code>. If missing, paste your key and use <code>repomap_configure</code>, or set <code>REPOMAP_LLM_API_KEY</code> in <code>mcp.json</code>.</p>
 
 			<h3>Tools</h3>
-			<table class="guide-table">
+			<div class="guide-table-wrap"><table class="guide-table">
 				<thead><tr><th>Tool</th><th>Purpose</th></tr></thead>
 				<tbody>
 					<tr><td><code>repomap_config_status</code></td><td>Model key configured?</td></tr>
@@ -108,7 +108,7 @@ npm start</code></pre>
 					<tr><td><code>repomap_status</code></td><td>Progress + <code>reportUrl</code></td></tr>
 					<tr><td><code>repomap_deps</code> / <code>repomap_setup</code></td><td>Deps and setup guide</td></tr>
 				</tbody>
-			</table>
+			</table></div>
 
 			<h2 id="privacy">What leaves your machine</h2>
 			<ul>
@@ -140,14 +140,14 @@ npm start</code></pre>
 			<p>Token 只交给 <code>git</code>，不写进报告或日志。</p>
 
 			<h3>配置文件位置</h3>
-			<table class="guide-table">
+			<div class="guide-table-wrap"><table class="guide-table">
 				<thead><tr><th>运行方式</th><th><code>config.local.js</code></th></tr></thead>
 				<tbody>
 					<tr><td>克隆目录里 <code>npm start</code></td><td><code>&lt;克隆&gt;/config/config.local.js</code></td></tr>
 					<tr><td>MCP + npx</td><td><code>~/.elpis-repomap/runtime/…/config/config.local.js</code></td></tr>
 					<tr><td>MCP + <code>REPOMAP_HOME</code></td><td><code>&lt;REPOMAP_HOME&gt;/config/config.local.js</code></td></tr>
 				</tbody>
-			</table>
+			</table></div>
 			<p>若只想维护克隆里一份配置，请在 <code>.cursor/mcp.json</code> 设置 <code>REPOMAP_HOME</code>，并用 <code>repomap_configure</code> 写入。</p>
 
 			<h2 id="mcp-zh">Cursor / Codex（MCP）</h2>
@@ -172,7 +172,7 @@ npm start</code></pre>
 			<p>让 Agent 调用 <code>repomap_config_status</code>。未配置时在对话里粘贴 key，由 <code>repomap_configure</code> 保存；或在 <code>mcp.json</code> 设置 <code>REPOMAP_LLM_API_KEY</code>。</p>
 
 			<h3>常用工具</h3>
-			<table class="guide-table">
+			<div class="guide-table-wrap"><table class="guide-table">
 				<thead><tr><th>工具</th><th>作用</th></tr></thead>
 				<tbody>
 					<tr><td><code>repomap_config_status</code></td><td>是否已配置 key</td></tr>
@@ -181,7 +181,7 @@ npm start</code></pre>
 					<tr><td><code>repomap_status</code></td><td>进度与 <code>reportUrl</code></td></tr>
 					<tr><td><code>repomap_deps</code> / <code>repomap_setup</code></td><td>依赖与启动指南</td></tr>
 				</tbody>
-			</table>
+			</table></div>
 
 			<h2 id="privacy-zh">数据与网络</h2>
 			<ul>
