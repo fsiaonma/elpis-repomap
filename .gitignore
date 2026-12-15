@@ -17,3 +17,4 @@ data/
 # 知乎稿，只留在本机
 sdd/docs/
 .elpis/
+.cursor
