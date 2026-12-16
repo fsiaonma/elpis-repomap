@@ -161,6 +161,24 @@
       "tokens": 1967755,
       "seconds": 510,
       "reportSha256": "b8da848c756b127a745c840381687f06fb6a5ab03e484333efb5787ca82b824e"
+    },
+    {
+      "slug": "zju3dv-intact-jepa",
+      "id": "20261216-025544-96d87d",
+      "name": "zju3dv/INTACT-JEPA",
+      "url": "https://github.com/zju3dv/INTACT-JEPA",
+      "commit": "f0907464299f29a19844fdcae835f8a47749e5d9",
+      "language": "en",
+      "codeLanguage": "Python",
+      "analysedAt": "2026-12-16T02:55:44.589Z",
+      "claims": {
+        "static": 40,
+        "inferred": 47
+      },
+      "rejected": 1,
+      "tokens": 599936,
+      "seconds": 331,
+      "reportSha256": "11367e449c0ad03f76d6c4e0871adea0ad52ec2c3314445d19bfda4e8b8e645a"
     }
   ]
 }

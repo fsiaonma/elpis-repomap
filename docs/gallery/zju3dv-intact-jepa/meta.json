@@ -1,0 +1,57 @@
+{
+  "id": "20261216-025544-96d87d",
+  "input": "https://github.com/zju3dv/INTACT-JEPA",
+  "repoName": "zju3dv/INTACT-JEPA",
+  "source": "github",
+  "language": "en",
+  "commit": "f0907464299f29a19844fdcae835f8a47749e5d9",
+  "dirty": false,
+  "status": "done",
+  "stage": "agents",
+  "createdAt": "2026-12-16T02:55:44.589Z",
+  "updatedAt": "2026-12-16T03:01:15.725Z",
+  "progress": [
+    {
+      "key": "fetch",
+      "state": "done",
+      "startedAt": "2026-12-16T02:55:44.595Z",
+      "endedAt": "2026-12-16T02:56:05.645Z"
+    },
+    {
+      "key": "static",
+      "state": "done",
+      "startedAt": "2026-12-16T02:56:05.645Z",
+      "endedAt": "2026-12-16T02:56:05.990Z"
+    },
+    {
+      "key": "architecture",
+      "state": "done",
+      "startedAt": "2026-12-16T02:56:05.992Z",
+      "endedAt": "2026-12-16T02:58:19.883Z"
+    },
+    {
+      "key": "flows",
+      "state": "done",
+      "startedAt": "2026-12-16T02:58:19.884Z",
+      "endedAt": "2026-12-16T03:00:12.828Z"
+    },
+    {
+      "key": "translate",
+      "state": "done",
+      "startedAt": "2026-12-16T03:00:12.828Z",
+      "endedAt": "2026-12-16T03:01:15.711Z"
+    },
+    {
+      "key": "assemble",
+      "state": "done",
+      "startedAt": "2026-12-16T03:01:15.712Z",
+      "endedAt": "2026-12-16T03:01:15.725Z"
+    }
+  ],
+  "claims": {
+    "static": 40,
+    "inferred": 47,
+    "verified": 0,
+    "rejected": 1
+  }
+}
