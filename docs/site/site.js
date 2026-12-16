@@ -5,6 +5,8 @@
   function setLang(lang) {
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
     document.querySelectorAll('[data-lang]').forEach((el) => {
+      // The two buttons of the switch carry data-lang as well; both stay visible.
+      if (el.closest('.lang-switch')) return;
       const show = el.getAttribute('data-lang') === lang;
       if (show) el.removeAttribute('hidden');
       else el.setAttribute('hidden', '');
@@ -154,6 +156,55 @@
   setLang(initial);
 
   initHeroDemo();
+
+  /** Blocks rise into place the first time they are scrolled into view. */
+  function initReveal() {
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || !('IntersectionObserver' in window)) {
+      return;
+    }
+    const targets = document.querySelectorAll(
+      '.section-head, .feature-card, .compare-table, .elpis-band, .gallery-card, .gallery-stat',
+    );
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-in');
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.05 },
+    );
+    targets.forEach((el) => {
+      // Cards of one row follow each other instead of arriving together.
+      const index = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
+      el.style.setProperty('--d', `${(index % 4) * 70}ms`);
+      el.classList.add('reveal');
+      observer.observe(el);
+    });
+  }
+
+  /** Cards are lit from where the pointer is. */
+  function initSpotlight() {
+    document.addEventListener(
+      'pointermove',
+      (event) => {
+        const card = event.target instanceof Element ? event.target.closest('.feature-card, .gallery-card') : null;
+        if (!card) {
+          return;
+        }
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${event.clientX - rect.left}px`);
+        card.style.setProperty('--my', `${event.clientY - rect.top}px`);
+      },
+      { passive: true },
+    );
+  }
+
+  initReveal();
+  initSpotlight();
 
   document.querySelectorAll('[data-copy]').forEach((btn) => {
     btn.addEventListener('click', async () => {
