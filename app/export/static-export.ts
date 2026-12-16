@@ -44,12 +44,15 @@ export function rewriteStyleBase(source: string): string {
   return rewritten;
 }
 
+/** Dashboard entry must not be a top-level script on exported pages: it mounts the full app and breaks the static shell. */
+const DASHBOARD_ENTRY_SCRIPT = /\/js\/entry\.dashboard-/;
+
 /** The style sheets and scripts a built page template loads, relative to the build directory. */
 export function templateAssets(template: string): { css: string[]; js: string[] } {
   const collect = (pattern: RegExp): string[] => [...template.matchAll(pattern)].map((match) => match[1]!);
   return {
     css: collect(/<link rel="stylesheet" href="\/dist\/prod\/([^"]+)">/g),
-    js: collect(/<script type="module" src="\/dist\/prod\/([^"]+)"/g),
+    js: collect(/<script type="module" src="\/dist\/prod\/([^"]+)"/g).filter((file) => !DASHBOARD_ENTRY_SCRIPT.test(file)),
   };
 }
 

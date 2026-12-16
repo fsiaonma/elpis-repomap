@@ -49,6 +49,15 @@ test('addresses of the build are made relative to wherever the export lies', () 
   assert.throws(() => rewriteStyleBase('@import "/dist/prod/css/x.css";'), ExportError);
 });
 
+test('the dashboard entry is not published as a top-level script on exported pages', () => {
+  const withDashboard = [
+    TEMPLATE,
+    '<script type="module" src="/dist/prod/js/entry.dashboard-x.js" crossorigin></script>',
+  ].join('\n');
+  const assets = templateAssets(withDashboard);
+  assert.deepEqual(assets.js, ['js/vendor-c.js', 'js/entry.static-d.js']);
+});
+
 test('the page loads what the built template loads, from a relative address, and names its report', () => {
   const assets = templateAssets(TEMPLATE);
   assert.deepEqual(assets, { css: ['css/vendor-a.css', 'css/entry-b.css'], js: ['js/vendor-c.js', 'js/entry.static-d.js'] });

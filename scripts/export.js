@@ -89,6 +89,22 @@ async function main() {
   if (built.status !== 0) {
     fail(`The build failed:\n${built.stdout}\n${built.stderr}`);
   }
+  const staticBundle = spawnSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `import { isStaticExportBundleValid } from './mcp/lib/build-check.js';
+process.exit(isStaticExportBundleValid(${JSON.stringify(ROOT)}) ? 0 : 1);`,
+    ],
+    { cwd: ROOT, encoding: 'utf8' },
+  );
+  if (staticBundle.status !== 0) {
+    fail(
+      'The static export bundle is broken: entry.static imports entry.dashboard, which mounts the ' +
+        'full dashboard and leaves gallery pages blank. Restore vendor/common chunks in the front-end build, then retry.',
+    );
+  }
 
   const {
     ExportError,

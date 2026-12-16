@@ -26,6 +26,34 @@ export function dashboardEntryScript(home) {
   return path.join(home, 'app/public', rel);
 }
 
+/**
+ * @param {string} home elpis-repomap package root
+ * @returns {string | null} absolute path to the static export entry script referenced by the template
+ */
+export function staticEntryScript(home) {
+  const tplFile = path.join(home, STATIC_TPL);
+  if (!fs.existsSync(tplFile)) {
+    return null;
+  }
+  const tpl = fs.readFileSync(tplFile, 'utf8');
+  const match = tpl.match(/src="(\/dist\/prod\/js\/entry\.static-[^"]+\.js)"/);
+  if (!match) {
+    return null;
+  }
+  const rel = match[1].replace(/^\//, '');
+  return path.join(home, 'app/public', rel);
+}
+
+/** True when the static entry is a shared chunk, not the dashboard entry (which mounts on import). */
+export function isStaticExportBundleValid(home) {
+  const entry = staticEntryScript(home);
+  if (!entry || !fs.existsSync(entry)) {
+    return false;
+  }
+  const text = fs.readFileSync(entry, 'utf8');
+  return !/from\s*["']\.\/entry\.dashboard-/.test(text);
+}
+
 function isBrokenDashboardStub(filePath) {
   const text = fs.readFileSync(filePath, 'utf8').trim();
   if (text.length >= 120) {
