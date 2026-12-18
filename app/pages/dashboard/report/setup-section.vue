@@ -81,9 +81,10 @@ function select(step) {
 }
 
 .step {
-  border: 1px solid var(--el-border-color);
+  border: 1px solid var(--el-border-color-light);
   border-radius: 10px;
   padding: 12px 14px;
+  background: var(--el-fill-color-extra-light);
 }
 
 .step-head {
@@ -96,8 +97,10 @@ function select(step) {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--el-fill-color);
+  background: color-mix(in srgb, var(--el-color-primary) 16%, transparent);
+  color: var(--el-color-primary-dark-2);
   font-size: 12px;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -116,7 +119,9 @@ function select(step) {
   margin: 8px 0 0;
   padding: 8px 12px;
   border-radius: 8px;
-  background: var(--el-fill-color-light);
+  border: 1px solid var(--el-border-color-lighter);
+  background: var(--rm-page, var(--el-fill-color-light));
+  color: #cfe0ff;
   font-size: 12.5px;
   line-height: 1.5;
   overflow: auto;

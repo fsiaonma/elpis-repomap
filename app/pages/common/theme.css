@@ -1,0 +1,674 @@
+/*
+ * The look of the whole interface: the dashboard, the report, the replay page
+ * and an exported report. One navy palette, shared with the diagrams (which
+ * draw on #0b1220) and with the project site (docs/site/site.css).
+ *
+ * Almost every component reads Element Plus variables, so the palette is set
+ * by giving those variables new values; the rest of this file styles the
+ * frame that elpis draws around the pages (header, list page, drawers).
+ *
+ * Nothing here may put `transform`, `filter` or `backdrop-filter` on an
+ * ancestor of a diagram: a diagram that fills the window is `position: fixed`
+ * (report/fullscreen.js), and those properties would trap it in its card.
+ */
+
+/* `:root` only adds weight: these values hold wherever Element Plus's own dark sheet lands in the built CSS. */
+html.dark:root {
+  color-scheme: dark;
+
+  /* ---- palette of this interface ---- */
+  --rm-page: #070b14;
+  --rm-surface: #0d1422;
+  --rm-surface-2: #121a2b;
+  --rm-canvas: #0b1220;
+  --rm-accent: #68a5fc;
+  --rm-accent-strong: #3574e2;
+  --rm-violet: #8b7bff;
+  --rm-cyan: #5ee6ff;
+  --rm-green: #4ade80;
+  --rm-amber: #fbbf24;
+  --rm-red: #f87171;
+  --rm-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --rm-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --rm-radius: 14px;
+  --rm-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* ---- Element Plus, in that palette ---- */
+  --el-bg-color-page: var(--rm-page);
+  --el-bg-color: var(--rm-surface);
+  --el-bg-color-overlay: var(--rm-surface-2);
+
+  --el-text-color-primary: #e8eefc;
+  --el-text-color-regular: #c3cee3;
+  --el-text-color-secondary: #8b9bb8;
+  --el-text-color-placeholder: #5f6f8c;
+  --el-text-color-disabled: #4a5873;
+
+  --el-border-color-darker: #3a4a6b;
+  --el-border-color-dark: #2f3d5c;
+  --el-border-color: #26324d;
+  --el-border-color-light: #1f2a42;
+  --el-border-color-lighter: #1a2439;
+  --el-border-color-extra-light: #151d2f;
+
+  --el-fill-color-darker: #253250;
+  --el-fill-color-dark: #1f2b45;
+  --el-fill-color: #1a2439;
+  --el-fill-color-light: #151e31;
+  --el-fill-color-lighter: #111929;
+  --el-fill-color-extra-light: #0e1524;
+  --el-fill-color-blank: transparent;
+
+  --el-color-primary: #68a5fc;
+  --el-color-primary-light-3: #4f7fc6;
+  --el-color-primary-light-5: #3d6199;
+  --el-color-primary-light-7: #2a426b;
+  --el-color-primary-light-8: #203354;
+  --el-color-primary-light-9: #17243d;
+  --el-color-primary-dark-2: #8dbbfd;
+
+  --el-color-success: #4ade80;
+  --el-color-success-light-3: #37a362;
+  --el-color-success-light-5: #2a7a4d;
+  --el-color-success-light-7: #1d5238;
+  --el-color-success-light-8: #173f2f;
+  --el-color-success-light-9: #112b25;
+  --el-color-warning: #fbbf24;
+  --el-color-warning-light-3: #b48a21;
+  --el-color-warning-light-5: #86681f;
+  --el-color-warning-light-7: #58461d;
+  --el-color-warning-light-8: #41351c;
+  --el-color-warning-light-9: #2a241b;
+  --el-color-danger: #f87171;
+  --el-color-danger-light-3: #b2545a;
+  --el-color-danger-light-5: #84414a;
+  --el-color-danger-light-7: #562e3b;
+  --el-color-danger-light-8: #3f2433;
+  --el-color-danger-light-9: #281b2c;
+  --el-color-error: #f87171;
+  --el-color-error-light-3: #b2545a;
+  --el-color-error-light-5: #84414a;
+  --el-color-error-light-7: #562e3b;
+  --el-color-error-light-8: #3f2433;
+  --el-color-error-light-9: #281b2c;
+  --el-color-info: #8b9bb8;
+  --el-color-info-light-3: #677590;
+  --el-color-info-light-5: #4f5b74;
+  --el-color-info-light-7: #374158;
+  --el-color-info-light-8: #2b344a;
+  --el-color-info-light-9: #1f273c;
+
+  --el-mask-color: rgba(7, 11, 20, 0.72);
+  --el-overlay-color-lighter: rgba(3, 6, 12, 0.62);
+  --el-box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  --el-box-shadow-light: 0 10px 30px rgba(0, 0, 0, 0.4);
+  --el-border-radius-base: 8px;
+  --el-font-family: var(--rm-sans);
+
+  background: var(--rm-page);
+}
+
+html.dark body {
+  font-family: var(--rm-sans);
+  color: var(--el-text-color-primary);
+  background: var(--rm-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* A faint glow behind everything, as on the project site. It does not move with the page. */
+html.dark body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 560px at 88% -12%, rgba(124, 108, 255, 0.13), transparent 60%),
+    radial-gradient(760px 560px at -8% 30%, rgba(77, 143, 245, 0.1), transparent 60%);
+}
+
+html.dark ::selection {
+  background: rgba(104, 165, 252, 0.38);
+  color: #fff;
+}
+
+html.dark code {
+  font-family: var(--rm-mono);
+}
+
+/* Scrollbars that belong to the palette instead of the system's light grey. */
+html.dark * {
+  scrollbar-width: thin;
+  scrollbar-color: #2b3855 transparent;
+}
+
+html.dark ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #2b3855;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background-color: #3b4b70;
+}
+
+html.dark ::-webkit-scrollbar-track,
+html.dark ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ---------- the frame elpis draws: header ---------- */
+
+html.dark .header-container .header {
+  position: relative;
+  z-index: 30;
+  background: rgba(7, 11, 20, 0.78);
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  backdrop-filter: saturate(160%) blur(14px);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+}
+
+html.dark .header-container .header .header-row {
+  height: 60px;
+  padding: 0 24px;
+}
+
+html.dark .header-container .header .header-row .title-panel {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: opacity 0.15s var(--rm-ease);
+}
+
+html.dark .header-container .header .header-row .title-panel:hover {
+  opacity: 0.85;
+}
+
+html.dark .header-container .header .header-row .title-panel:focus-visible {
+  outline: 2px solid var(--rm-accent);
+  outline-offset: 4px;
+}
+
+html.dark .header-container .header .el-menu {
+  --el-menu-bg-color: transparent;
+  --el-menu-hover-bg-color: transparent;
+  --el-menu-text-color: var(--el-text-color-secondary);
+  --el-menu-hover-text-color: var(--el-text-color-primary);
+  --el-menu-active-color: var(--el-text-color-primary);
+  --el-menu-item-font-size: 14px;
+  --el-menu-horizontal-height: 60px;
+  background: transparent;
+  border-bottom: 0;
+}
+
+html.dark .header-container .header .el-menu--horizontal > .el-menu-item,
+html.dark .header-container .header .el-menu--horizontal > .el-sub-menu .el-sub-menu__title {
+  padding: 0 14px;
+  border-bottom: 0;
+  background: transparent;
+  font-weight: 500;
+  transition: color 0.2s var(--rm-ease);
+}
+
+html.dark .header-container .header .el-menu--horizontal > .el-menu-item.is-active {
+  position: relative;
+  color: var(--el-text-color-primary);
+  border-bottom: 0;
+  background: transparent;
+}
+
+html.dark .header-container .header .el-menu--horizontal > .el-menu-item.is-active::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(90deg, var(--rm-accent), var(--rm-violet));
+}
+
+html.dark .header-container .header .el-menu--horizontal > .el-menu-item:focus-visible {
+  outline: 2px solid var(--rm-accent);
+  outline-offset: -4px;
+  border-radius: 8px;
+}
+
+html.dark .header-container .header .header-row .setting-panel {
+  min-width: 0;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+/* With one project the name on the right only repeats the title on the left. */
+html.dark .header-container .header .setting-panel > .el-dropdown:not(:has(.project-list .el-icon)) {
+  display: none;
+}
+
+html.dark .header-container .main-container {
+  background: transparent;
+}
+
+/* ---------- the list page (elpis schema-view) ---------- */
+
+html.dark .schema-view {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 28px 28px 32px;
+  box-sizing: border-box;
+  height: auto;
+  min-height: 100%;
+  flex-wrap: nowrap;
+}
+
+html.dark .schema-view .table-panel {
+  position: relative;
+  margin: 0;
+  flex: 1;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: var(--rm-radius);
+  background: var(--rm-surface);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  overflow: visible;
+}
+
+html.dark .schema-view .table-panel > .el-card__body {
+  height: auto;
+  padding: 6px 8px 4px;
+}
+
+/* The button that starts an analysis sits in the page heading, at the right (list-head.vue leaves it room). */
+html.dark .schema-view .table-panel .operation-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 22px);
+  margin: 0;
+}
+
+html.dark .schema-view .schema-table {
+  overflow: visible;
+}
+
+html.dark .schema-view .schema-table .pagination {
+  margin: 8px 8px 6px;
+}
+
+html.dark .schema-view .el-table .el-table__cell {
+  padding: 13px 0;
+}
+
+html.dark .schema-view .el-table .cell {
+  padding: 0 14px;
+}
+
+html.dark .schema-view .el-table__row {
+  cursor: pointer;
+}
+
+html.dark .schema-view .el-table .col-repo .cell {
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+html.dark .schema-view .el-table td.col-source .cell {
+  color: var(--el-text-color-secondary);
+}
+
+html.dark .schema-view .el-table td.col-commit .cell {
+  font-family: var(--rm-mono);
+  font-size: 12.5px;
+  color: var(--el-text-color-regular);
+}
+
+html.dark .schema-view .el-table td.col-detail .cell {
+  color: var(--rm-red);
+  font-size: 12.5px;
+}
+
+html.dark .schema-view .el-table td.col-created .cell {
+  color: var(--el-text-color-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Localized cell values written by list-head.vue without mutating elpis's text nodes. */
+html.dark .schema-view .el-table td.col-created .cell[data-display],
+html.dark .schema-view .el-table td.col-source .cell[data-display],
+html.dark .schema-view .el-table td.col-status .cell[data-status][data-display],
+html.dark .schema-view .el-table th.el-table-fixed-column--right .cell[data-display] {
+  font-size: 0;
+}
+
+html.dark .schema-view .el-table td.col-created .cell[data-display]::after,
+html.dark .schema-view .el-table td.col-source .cell[data-display]::after {
+  content: attr(data-display);
+  font-size: 13px;
+}
+
+html.dark .schema-view .el-table td.col-status .cell[data-display]::after {
+  content: attr(data-display);
+  font-size: 12px;
+}
+
+html.dark .schema-view .el-table th.el-table-fixed-column--right .cell[data-display]::after {
+  content: attr(data-display);
+  font-size: 11.5px;
+}
+
+/* ---------- status of an analysis: one look on the list and on the report ---------- */
+
+html.dark .schema-view .el-table td.col-status .cell[data-status],
+html.dark .status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  margin-left: 14px;
+  padding: 2px 10px 2px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--status-color) 34%, transparent);
+  background: color-mix(in srgb, var(--status-color) 11%, transparent);
+  color: var(--status-color);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  --status-color: var(--el-text-color-secondary);
+}
+
+html.dark .status-pill {
+  margin-left: 0;
+}
+
+html.dark .schema-view .el-table td.col-status .cell[data-status]::before,
+html.dark .status-pill::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+html.dark [data-status='done'] {
+  --status-color: var(--rm-green) !important;
+}
+
+html.dark [data-status='running'] {
+  --status-color: var(--rm-accent) !important;
+}
+
+html.dark [data-status='failed'] {
+  --status-color: var(--rm-red) !important;
+}
+
+html.dark [data-status='cancelled'] {
+  --status-color: var(--rm-amber) !important;
+}
+
+html.dark .schema-view .el-table td.col-status .cell[data-status='running']::before,
+html.dark .status-pill[data-status='running']::before {
+  animation: rm-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes rm-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 5px transparent;
+  }
+}
+
+/* ---------- where a statement comes from: static / inferred / verified ---------- */
+
+html.dark .source-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 17px;
+  text-transform: uppercase;
+  vertical-align: middle;
+  color: var(--el-text-color-secondary);
+  background: var(--el-fill-color);
+}
+
+html.dark .source-tag[data-source='static'] {
+  color: var(--rm-green);
+  background: rgba(74, 222, 128, 0.12);
+}
+
+html.dark .source-tag[data-source='inferred'] {
+  color: var(--rm-amber);
+  background: rgba(251, 191, 36, 0.13);
+}
+
+html.dark .source-tag[data-source='verified'] {
+  color: #8dbbfd;
+  background: rgba(104, 165, 252, 0.15);
+}
+
+/* ---------- Element Plus components ---------- */
+
+html.dark .el-button {
+  --el-button-border-color: var(--el-border-color);
+  --el-button-hover-bg-color: var(--el-fill-color);
+  --el-button-hover-border-color: var(--el-border-color-darker);
+  --el-button-hover-text-color: var(--el-text-color-primary);
+  --el-button-active-bg-color: var(--el-fill-color-dark);
+  --el-button-active-border-color: var(--el-border-color-darker);
+  --el-button-active-text-color: var(--el-text-color-primary);
+  font-weight: 500;
+  transition: background-color 0.18s var(--rm-ease), border-color 0.18s var(--rm-ease), color 0.18s var(--rm-ease), box-shadow 0.18s var(--rm-ease);
+}
+
+/* A filled primary button, whatever the model asked for: white on a blue deep enough to read. */
+html.dark .el-button--primary:not(.is-link):not(.is-text),
+html.dark .el-button--primary.is-plain:not(.is-link):not(.is-text) {
+  --el-button-text-color: #fff;
+  --el-button-bg-color: var(--rm-accent-strong);
+  --el-button-border-color: var(--rm-accent-strong);
+  --el-button-hover-text-color: #fff;
+  --el-button-hover-bg-color: #4a86ec;
+  --el-button-hover-border-color: #4a86ec;
+  --el-button-active-text-color: #fff;
+  --el-button-active-bg-color: #2a63c4;
+  --el-button-active-border-color: #2a63c4;
+  box-shadow: 0 6px 18px rgba(53, 116, 226, 0.28);
+}
+
+html.dark .el-button--primary.is-link,
+html.dark .el-button--primary.is-text {
+  --el-button-text-color: #8dbbfd;
+  --el-button-hover-text-color: #b3d1fe;
+  --el-button-active-text-color: #b3d1fe;
+  --el-button-hover-link-text-color: #b3d1fe;
+}
+
+html.dark .el-button:focus-visible {
+  outline: 2px solid var(--rm-accent);
+  outline-offset: 2px;
+}
+
+html.dark .el-table {
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: transparent;
+  --el-table-header-text-color: var(--el-text-color-secondary);
+  --el-table-text-color: var(--el-text-color-regular);
+  --el-table-border-color: var(--el-border-color-lighter);
+  --el-table-row-hover-bg-color: rgba(104, 165, 252, 0.07);
+  --el-table-fixed-right-column: inset 10px 0 10px -10px rgba(0, 0, 0, 0.35);
+  background: transparent;
+}
+
+html.dark .el-table th.el-table__cell {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: transparent;
+}
+
+/* A column that stays in place while the rest scrolls needs a ground of its own. */
+html.dark .el-table .el-table-fixed-column--right,
+html.dark .el-table .el-table-fixed-column--left {
+  background: var(--rm-surface);
+}
+
+html.dark .el-table__body tr:hover > td.el-table-fixed-column--right,
+html.dark .el-table__body tr:hover > td.el-table-fixed-column--left {
+  background: #121c30;
+}
+
+html.dark .el-table__inner-wrapper::before {
+  display: none;
+}
+
+html.dark .el-table__empty-text {
+  color: var(--el-text-color-placeholder);
+}
+
+html.dark .el-pagination {
+  --el-pagination-bg-color: transparent;
+  --el-pagination-button-bg-color: transparent;
+  --el-pagination-button-disabled-bg-color: transparent;
+  --el-pagination-text-color: var(--el-text-color-secondary);
+  --el-pagination-button-color: var(--el-text-color-secondary);
+  --el-pagination-font-size: 13px;
+}
+
+html.dark .el-input,
+html.dark .el-select {
+  --el-input-bg-color: var(--rm-page);
+  --el-input-border-color: var(--el-border-color);
+  --el-input-hover-border-color: var(--el-border-color-darker);
+  --el-input-focus-border-color: var(--rm-accent);
+}
+
+html.dark .el-input__wrapper,
+html.dark .el-select__wrapper {
+  background: var(--rm-page);
+  border-radius: 8px;
+}
+
+html.dark .el-alert {
+  --el-alert-padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+
+html.dark .el-alert--info.is-light {
+  background: rgba(104, 165, 252, 0.08);
+  border-color: rgba(104, 165, 252, 0.2);
+  color: #b3d1fe;
+}
+
+html.dark .el-alert--info.is-light .el-alert__title {
+  color: #c3d8fb;
+}
+
+html.dark .el-alert--warning.is-light {
+  background: rgba(251, 191, 36, 0.08);
+  border-color: rgba(251, 191, 36, 0.22);
+}
+
+html.dark .el-alert--error.is-light {
+  background: rgba(248, 113, 113, 0.08);
+  border-color: rgba(248, 113, 113, 0.24);
+}
+
+html.dark .el-alert--success.is-light {
+  background: rgba(74, 222, 128, 0.08);
+  border-color: rgba(74, 222, 128, 0.22);
+}
+
+html.dark .el-alert__title {
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+html.dark .el-tree {
+  --el-tree-node-hover-bg-color: rgba(104, 165, 252, 0.08);
+  --el-tree-text-color: var(--el-text-color-regular);
+  --el-tree-expand-icon-color: var(--el-text-color-placeholder);
+  background: transparent;
+}
+
+html.dark .el-tree-node__content {
+  height: 28px;
+  border-radius: 6px;
+}
+
+html.dark .el-drawer {
+  --el-drawer-bg-color: var(--rm-surface);
+  --el-drawer-padding-primary: 24px;
+  border-left: 1px solid var(--el-border-color-light);
+}
+
+html.dark .el-drawer__header {
+  margin-bottom: 0;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  color: var(--el-text-color-primary);
+}
+
+html.dark .el-drawer__header h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+html.dark .el-drawer__footer {
+  border-top: 1px solid var(--el-border-color-lighter);
+  padding-top: 16px;
+}
+
+html.dark .el-popper.is-dark,
+html.dark .el-popper.is-light {
+  background: var(--rm-surface-2);
+  border: 1px solid var(--el-border-color);
+  color: var(--el-text-color-regular);
+  box-shadow: var(--el-box-shadow-light);
+}
+
+html.dark .el-popper.is-dark .el-popper__arrow::before,
+html.dark .el-popper.is-light .el-popper__arrow::before {
+  background: var(--rm-surface-2);
+  border-color: var(--el-border-color);
+}
+
+html.dark .el-notification,
+html.dark .el-message {
+  border-radius: 12px;
+}
+
+html.dark .el-loading-mask {
+  background-color: rgba(7, 11, 20, 0.6);
+}
+
+html.dark .el-empty__description p {
+  color: var(--el-text-color-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.dark .schema-view .el-table td.col-status .cell[data-status='running']::before,
+  html.dark .status-pill[data-status='running']::before {
+    animation: none;
+  }
+}

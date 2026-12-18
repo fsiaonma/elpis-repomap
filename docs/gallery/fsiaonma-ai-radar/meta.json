@@ -1,0 +1,57 @@
+{
+  "id": "20261218-170858-b8badd",
+  "input": "https://github.com/fsiaonma/ai-radar",
+  "repoName": "fsiaonma/ai-radar",
+  "source": "github",
+  "language": "en",
+  "commit": "721b02f6a64cf35e7d36f8ceafd693f4a84863f8",
+  "dirty": false,
+  "status": "done",
+  "stage": "agents",
+  "createdAt": "2026-12-18T17:08:58.976Z",
+  "updatedAt": "2026-12-18T17:14:26.641Z",
+  "progress": [
+    {
+      "key": "fetch",
+      "state": "done",
+      "startedAt": "2026-12-18T17:08:58.984Z",
+      "endedAt": "2026-12-18T17:09:02.572Z"
+    },
+    {
+      "key": "static",
+      "state": "done",
+      "startedAt": "2026-12-18T17:09:02.573Z",
+      "endedAt": "2026-12-18T17:09:02.787Z"
+    },
+    {
+      "key": "architecture",
+      "state": "done",
+      "startedAt": "2026-12-18T17:09:02.789Z",
+      "endedAt": "2026-12-18T17:11:28.917Z"
+    },
+    {
+      "key": "flows",
+      "state": "done",
+      "startedAt": "2026-12-18T17:11:28.917Z",
+      "endedAt": "2026-12-18T17:13:29.462Z"
+    },
+    {
+      "key": "translate",
+      "state": "done",
+      "startedAt": "2026-12-18T17:13:29.463Z",
+      "endedAt": "2026-12-18T17:14:26.628Z"
+    },
+    {
+      "key": "assemble",
+      "state": "done",
+      "startedAt": "2026-12-18T17:14:26.629Z",
+      "endedAt": "2026-12-18T17:14:26.641Z"
+    }
+  ],
+  "claims": {
+    "static": 54,
+    "inferred": 49,
+    "verified": 0,
+    "rejected": 1
+  }
+}

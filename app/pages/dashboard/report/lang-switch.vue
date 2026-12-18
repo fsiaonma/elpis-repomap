@@ -8,47 +8,58 @@
       :class="{ active: lang === option.value }"
       :aria-pressed="lang === option.value"
       :data-lang="option.value"
+      :title="option.label"
       @click="setLang(option.value)"
-    >{{ option.label }}</button>
+    >{{ option.value === 'zh' ? '中文' : 'EN' }}</button>
   </div>
 </template>
 
 <script setup>
 import { LANGUAGES, lang, setLang } from './i18n.js';
 
-/** Picks the language the report is read in. The choice is kept in the browser. */
+/** Picks the language of the interface and report. The choice is kept in the browser. */
 </script>
 
 <style lang="less" scoped>
 .lang-switch {
   display: inline-flex;
+  flex: none;
+  height: 30px;
   border: 1px solid var(--el-border-color);
-  border-radius: 6px;
+  border-radius: 8px;
   overflow: hidden;
-  flex-shrink: 0;
 }
 
 .option {
-  padding: 3px 10px;
+  padding: 0 11px;
   border: 0;
   background: transparent;
   color: var(--el-text-color-secondary);
+  font: inherit;
   font-size: 12px;
-  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
 }
 
 .option + .option {
   border-left: 1px solid var(--el-border-color);
 }
 
+.option:hover {
+  color: var(--el-text-color-primary);
+  background: rgba(160, 186, 232, 0.08);
+}
+
 .option.active {
-  background: var(--el-color-primary);
-  color: #fff;
+  color: var(--rm-page, #070b14);
+  background: var(--el-text-color-primary, #e8eefc);
+  font-weight: 600;
 }
 
 .option:focus-visible {
-  outline: 2px solid var(--el-color-primary);
+  outline: 2px solid var(--rm-accent, var(--el-color-primary));
   outline-offset: -2px;
 }
 </style>

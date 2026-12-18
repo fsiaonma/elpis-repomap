@@ -21,7 +21,7 @@ cd elpis-repomap && npm install
 npm start
 ```
 
-浏览器打开 <http://127.0.0.1:8080>，点 **New analysis**（新建分析），填 **GitHub 仓库 URL** 或 **本机目录路径**（只需一项）。
+浏览器打开 <http://127.0.0.1:8083>，点 **New analysis**（新建分析），填 **GitHub 仓库 URL** 或 **本机目录路径**（只需一项）。
 
 ### 配置模型 key
 
@@ -135,7 +135,7 @@ module.exports = {
 | `repomap_setup` | 启动指南 |
 | `repomap_find_claims` | 搜索报告中的 claims |
 
-在浏览器打开 **`reportUrl`** 可查看完整交互报告。若 8080 无服务，MCP 会自动启动 `node server.js`。
+在浏览器打开 **`reportUrl`** 可查看完整交互报告。若 8083 无服务，MCP 会自动启动 `node server.js`。
 
 ### 报告页空白
 

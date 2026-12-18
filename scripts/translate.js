@@ -12,13 +12,13 @@
  * sentences (not the files of the repository) are sent to that service.
  *
  * It asks the running server to do it: start it first with `npm start`.
- * The port is taken from PORT, 8080 by default.
+ * The port is taken from PORT, 8083 by default.
  */
 const { createHash } = require('crypto');
 const http = require('http');
 
 const SIGN_KEY = 'klx05hb3n1c9ujp8uhxbs2ikkiowp212';
-const port = Number(process.env.PORT) || 8080;
+const port = Number(process.env.PORT) || 8083;
 const ids = process.argv.slice(2).filter((arg) => !arg.startsWith('-'));
 
 if (ids.length === 0) {

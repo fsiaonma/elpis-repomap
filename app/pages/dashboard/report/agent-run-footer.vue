@@ -136,8 +136,8 @@ function traceLink(runId) {
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  color: #b91c1c;
-  background: rgba(185, 28, 28, 0.1);
+  color: var(--el-color-danger);
+  background: color-mix(in srgb, var(--el-color-danger) 12%, transparent);
 }
 
 .rejected-text {

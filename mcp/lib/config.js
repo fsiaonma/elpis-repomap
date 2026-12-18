@@ -7,7 +7,7 @@ export function baseUrl() {
   if (fromEnv) {
     return fromEnv.replace(/\/$/, '');
   }
-  const port = process.env.REPOMAP_PORT?.trim() || '8080';
+  const port = process.env.REPOMAP_PORT?.trim() || '8083';
   return `http://127.0.0.1:${port}`;
 }
 

@@ -205,17 +205,19 @@ const fileOnlyUrl = computed(() => {
 .evidence-panel {
   width: 420px;
   max-width: 45vw;
-  border-left: 1px solid var(--el-border-color);
+  flex-shrink: 0;
+  border: 1px solid var(--el-border-color);
   background: var(--el-bg-color);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
   padding: 16px 18px 24px;
   overflow: auto;
-  /* Stays in view next to whatever was clicked, however far down the page that is. */
+  /* Stays in view next to whatever was clicked, however far down the page that is: below the links to the parts. */
   position: sticky;
-  top: 0;
+  top: 62px;
   align-self: flex-start;
-  max-height: calc(100vh - 90px);
+  max-height: calc(100vh - 150px);
   box-sizing: border-box;
-  border-radius: 0 12px 12px 0;
+  border-radius: var(--rm-radius, 14px);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -231,7 +233,9 @@ const fileOnlyUrl = computed(() => {
   width: 440px;
   max-width: none;
   max-height: none;
+  border-width: 0 0 0 1px;
   border-radius: 0;
+  box-shadow: none;
 }
 
 .panel-header {
@@ -257,34 +261,14 @@ h3 {
 
 .claim-text {
   margin: 0;
-  line-height: 1.5;
+  font-size: 13.5px;
+  line-height: 1.6;
   color: var(--el-text-color-regular);
 }
 
+/* The colours of the tag are the theme's (app/pages/common/theme.css). */
 .source-tag {
-  display: inline-block;
   margin-right: 8px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  background: var(--el-fill-color);
-}
-
-.source-tag[data-source='static'] {
-  color: #067a46;
-  background: rgba(6, 122, 70, 0.12);
-}
-
-.source-tag[data-source='inferred'] {
-  color: #8a5b00;
-  background: rgba(180, 120, 0, 0.14);
-}
-
-.source-tag[data-source='verified'] {
-  color: #1d4ed8;
-  background: rgba(29, 78, 216, 0.12);
 }
 
 .how {
@@ -330,7 +314,7 @@ h3 {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
   line-height: 1.45;
-  background: #0f1115;
+  background: var(--rm-page, #0f1115);
   color: #d7dde5;
 }
 
@@ -341,7 +325,8 @@ h3 {
 }
 
 .line.cited {
-  background: rgba(250, 204, 21, 0.16);
+  background: rgba(250, 204, 21, 0.14);
+  box-shadow: inset 2px 0 0 #facc15;
 }
 
 .ln {
@@ -350,9 +335,9 @@ h3 {
   padding: 0 8px;
   margin-right: 8px;
   text-align: right;
-  color: #6b7280;
+  color: var(--el-text-color-placeholder);
   user-select: none;
-  border-right: 1px solid #2a2f3a;
+  border-right: 1px solid var(--el-border-color-light);
 }
 
 .empty {

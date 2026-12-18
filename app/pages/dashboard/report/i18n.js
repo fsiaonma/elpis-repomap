@@ -24,20 +24,27 @@ function initialLanguage() {
       return stored;
     }
   } catch {
-    // No storage (private mode, file://): fall through to the browser's language.
+    // No storage (private mode, file://): fall back to English.
   }
-  const preferred = typeof navigator !== 'undefined' ? String(navigator.language || '') : '';
-  return preferred.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  return 'en';
 }
 
-/** The language the page is shown in: `en` or `zh`. */
+function syncDocumentLang(value) {
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = value === 'zh' ? 'zh-CN' : 'en';
+  }
+}
+
+/** The language the page is shown in: `en` or `zh` (defaults to English). */
 export const lang = ref(typeof window !== 'undefined' ? initialLanguage() : 'en');
+syncDocumentLang(lang.value);
 
 export function setLang(next) {
   if (next !== 'en' && next !== 'zh') {
     return;
   }
   lang.value = next;
+  syncDocumentLang(next);
   try {
     window.localStorage.setItem(STORAGE_KEY, next);
   } catch {
@@ -53,8 +60,37 @@ const en = {
   'source.inferred': 'inferred',
   'source.verified': 'verified',
 
+  // header & list page
+  'nav.home': 'Back to analyses list',
+  'nav.breadcrumb': 'Page path',
+  'crumb.report': 'Report',
+  'list.title': 'Analyses',
+  'list.subtitle': 'Onboarding reports you can verify: every arrow cites a line of code, every setup step shows where it was read.',
+  'list.new': 'New analysis',
+  'list.open': 'Open',
+  'list.col.repoName': 'Repository',
+  'list.col.source': 'Source',
+  'list.col.commitShort': 'Commit',
+  'list.col.status': 'Status',
+  'list.col.detail': 'Detail',
+  'list.col.createdAt': 'Created',
+  'list.col.actions': 'Actions',
+
+  // new analysis drawer
+  'new.title': 'New analysis',
+  'new.intro': 'Give it a repository. That is the only thing it asks for.',
+  'new.label': 'Repository',
+  'new.placeholder': 'GitHub URL or local path',
+  'new.github': 'GitHub',
+  'new.local': 'Local',
+  'new.note': 'The code is read first by programs, then by a model. The report opens at once and fills in as each part is ready.',
+  'new.cancel': 'Cancel',
+  'new.start': 'Start analysis',
+  'new.startedTitle': 'Analysis started',
+  'new.startedMessage': 'Started',
+
   // report page
-  'report.back': '← Analyses',
+  'report.nav': 'Parts of this report',
   'report.status.running': 'running',
   'report.status.done': 'done',
   'report.status.failed': 'failed',
@@ -65,7 +101,7 @@ const en = {
   'report.legend.static': '{count} read from the code by a program',
   'report.legend.inferred': '{count} concluded by a model, each citing code that a program checked',
   'report.legend.verified': '{count} confirmed by running',
-  'report.legend.rejected': '· {count} rejected, not shown as fact',
+  'report.legend.rejected': '{count} rejected, not shown as fact',
   'report.single': 'This report was written in {language} only, before reports came in two languages. The page is shown in the language you chose; the texts of the report stay as written. Analyse the repository again to get both.',
   'report.untranslated': ({ count }) =>
     `${count} ${plural(count, 'text', 'texts')} written by the model ${plural(count, 'has', 'have')} no translation and ${plural(count, 'is', 'are')} shown as written.`,
@@ -281,7 +317,34 @@ const zh = {
   'source.inferred': '推断',
   'source.verified': '已验证',
 
-  'report.back': '← 分析列表',
+  'nav.home': '返回分析列表',
+  'nav.breadcrumb': '页面路径',
+  'crumb.report': '报告',
+  'list.title': '分析列表',
+  'list.subtitle': '可核对的代码上手报告：每条连线都标明代码行，每步启动命令都说明出处。',
+  'list.new': '新建分析',
+  'list.open': '打开',
+  'list.col.repoName': '仓库',
+  'list.col.source': '来源',
+  'list.col.commitShort': '提交',
+  'list.col.status': '状态',
+  'list.col.detail': '详情',
+  'list.col.createdAt': '创建时间',
+  'list.col.actions': '操作',
+
+  'new.title': '新建分析',
+  'new.intro': '提供一个仓库地址即可开始分析。',
+  'new.label': '仓库',
+  'new.placeholder': 'GitHub 地址或本机路径',
+  'new.github': 'GitHub',
+  'new.local': '本机',
+  'new.note': '先由程序静态读取代码，再由模型整理架构与流程。报告会立即打开，各板块就绪后逐步填充。',
+  'new.cancel': '取消',
+  'new.start': '开始分析',
+  'new.startedTitle': '分析已开始',
+  'new.startedMessage': '已启动',
+
+  'report.nav': '报告的各个部分',
   'report.source.local': '本机目录',
   'report.source.github': 'GitHub',
   'report.status.running': '进行中',
@@ -294,7 +357,7 @@ const zh = {
   'report.legend.static': '{count} 条由程序直接从代码读出',
   'report.legend.inferred': '{count} 条由模型得出，每条引用的代码都经过程序核对',
   'report.legend.verified': '{count} 条经实际运行确认',
-  'report.legend.rejected': '· {count} 条被拒绝，不作为事实展示',
+  'report.legend.rejected': '{count} 条被拒绝，不作为事实展示',
   'report.single': '这份报告生成于支持双语之前，内容只有{language}。页面按你选择的语言显示，报告内容保持原文。重新分析这个仓库即可得到双语报告。',
   'report.untranslated': '模型写的内容中有 {count} 条没有译文，按原文显示。',
   'language.en': '英文',

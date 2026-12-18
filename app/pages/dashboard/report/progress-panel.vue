@@ -125,10 +125,15 @@ function stateLabel(state) {
 
 <style lang="less" scoped>
 .progress {
-  border: 1px solid var(--el-border-color);
-  border-radius: 10px;
-  padding: 14px 16px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: var(--rm-radius, 14px);
+  background: var(--el-bg-color);
+  padding: 16px 20px;
   margin-bottom: 16px;
+}
+
+.progress[data-status='running'] {
+  border-color: color-mix(in srgb, var(--el-color-primary) 38%, transparent);
 }
 
 .head {
@@ -182,7 +187,7 @@ function stateLabel(state) {
 }
 
 .stage[data-state='done'] .mark {
-  color: #16a34a;
+  color: var(--el-color-success);
 }
 
 .stage[data-state='running'] .mark {
@@ -196,7 +201,7 @@ function stateLabel(state) {
 
 .stage[data-state='failed'] .mark,
 .stage[data-state='failed'] .state {
-  color: #dc2626;
+  color: var(--el-color-danger);
 }
 
 .activity,

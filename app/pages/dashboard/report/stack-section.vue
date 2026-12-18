@@ -62,9 +62,15 @@ function percent(share) {
 }
 
 .lang {
-  border: 1px solid var(--el-border-color);
-  border-radius: 8px;
-  padding: 10px 12px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 10px;
+  padding: 11px 13px;
+  background: var(--el-fill-color-extra-light);
+}
+
+.lang-top span {
+  color: var(--el-text-color-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .lang-top {
@@ -84,7 +90,8 @@ function percent(share) {
 
 .fill {
   height: 100%;
-  background: var(--el-color-primary);
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--rm-accent, #68a5fc), var(--rm-violet, #8b7bff));
 }
 
 .lang-meta {

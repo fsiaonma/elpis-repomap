@@ -5,7 +5,7 @@
  * Env:
  *   REPOMAP_HOME       path to elpis-repomap checkout (default: repo root above mcp/)
  *   REPOMAP_WORKSPACE  project directory to analyse (default: process.cwd())
- *   REPOMAP_URL        e.g. http://127.0.0.1:8080 — if set, auto-start is skipped when reachable
+ *   REPOMAP_URL        e.g. http://127.0.0.1:8083 — if set, auto-start is skipped when reachable
  */
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';

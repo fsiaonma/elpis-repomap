@@ -37,6 +37,24 @@
       "reportSha256": "0f3232f0d34a48435a02fa24755f404e70f36ec87371fff4c5019285e2ae5129"
     },
     {
+      "slug": "fsiaonma-ai-radar",
+      "id": "20261218-170858-b8badd",
+      "name": "fsiaonma/ai-radar",
+      "url": "https://github.com/fsiaonma/ai-radar",
+      "commit": "721b02f6a64cf35e7d36f8ceafd693f4a84863f8",
+      "language": "en",
+      "codeLanguage": "JavaScript",
+      "analysedAt": "2026-12-18T17:08:58.976Z",
+      "claims": {
+        "static": 54,
+        "inferred": 49
+      },
+      "rejected": 1,
+      "tokens": 464051,
+      "seconds": 328,
+      "reportSha256": "6d2eeb0b23d7de82a03a17dcf6011b2961a3f5e97f5d0c99d4eb2ad84c74f84d"
+    },
+    {
       "slug": "fsiaonma-elpis",
       "id": "20261208-144204-b13601",
       "name": "fsiaonma/elpis",

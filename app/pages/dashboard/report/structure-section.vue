@@ -76,11 +76,27 @@ const expanded = computed(() =>
   font-size: 13px;
 }
 
+/* A tree of a large repository is thousands of pixels tall: it scrolls in a frame of its own. */
+.structure-section :deep(.el-tree) {
+  max-height: 440px;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 10px;
+  background: var(--el-fill-color-extra-light);
+}
+
 .node {
   display: flex;
   gap: 10px;
   align-items: baseline;
   font-size: 13px;
+}
+
+.name {
+  font-family: var(--rm-mono, monospace);
+  font-size: 12.5px;
+  color: var(--el-text-color-primary);
 }
 
 .meta {

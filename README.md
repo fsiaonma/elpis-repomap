@@ -46,7 +46,7 @@ cd elpis-repomap && npm install
 npm start
 ```
 
-Then open <http://127.0.0.1:8080>, choose **New analysis**, and give it a GitHub address or a path on your machine. That is the only thing it asks for. Every report can be read in English or Chinese: switch at the top right of the report, and the whole page follows, headings and explanations included; code, paths, commands and names of technologies stay as they are.
+Then open <http://127.0.0.1:8083>, choose **New analysis**, and give it a GitHub address or a path on your machine. That is the only thing it asks for. Every report can be read in English or Chinese: switch at the top right of the report, and the whole page follows, headings and explanations included; code, paths, commands and names of technologies stay as they are.
 
 At this point items 1, 2, 4 and 6 work, and nothing is sent anywhere. For the two diagrams a model writes, add a key:
 

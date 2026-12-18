@@ -1,12 +1,15 @@
 <template>
-  <el-config-provider :locale="elementLocale">
+  <el-config-provider :locale="elLocale">
     <div class="static-app">
       <header class="static-bar">
-        <a class="brand" href="https://github.com/fsiaonma/elpis-repomap" target="_blank" rel="noopener noreferrer">elpis-repomap</a>
+        <a class="brand" href="https://github.com/fsiaonma/elpis-repomap" target="_blank" rel="noopener noreferrer">
+          <brand-mark :size="20" />
+        </a>
         <span class="note">
           {{ t('static.note') }}
         </span>
         <a v-if="indexUrl" class="more" :href="indexUrl">{{ t('static.all') }}</a>
+        <lang-switch />
       </header>
       <router-view />
     </div>
@@ -14,17 +17,21 @@
 </template>
 
 <script setup>
-import { elementLocale } from '$elpisCommon/i18n.js';
+import { computed } from 'vue';
+import enLocale from 'element-plus/es/locale/lang/en';
+import zhCnLocale from 'element-plus/es/locale/lang/zh-cn';
+import BrandMark from '../common/brand-mark.vue';
 import { staticInfo } from '../dashboard/report/data-source.js';
-import { t } from '../dashboard/report/i18n.js';
+import { lang, t } from '../dashboard/report/i18n.js';
+import LangSwitch from '../dashboard/report/lang-switch.vue';
 
 const indexUrl = staticInfo?.indexUrl || '';
+const elLocale = computed(() => (lang.value === 'zh' ? zhCnLocale : enLocale));
 </script>
 
 <style lang="less" scoped>
 .static-app {
   min-height: 100vh;
-  background: var(--el-bg-color);
   color: var(--el-text-color-primary);
 }
 
@@ -34,14 +41,29 @@ const indexUrl = staticInfo?.indexUrl || '';
   gap: 16px;
   height: 48px;
   padding: 0 24px;
-  border-bottom: 1px solid var(--el-border-color);
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  background: rgba(7, 11, 20, 0.78);
   font-size: 13px;
 }
 
 .brand {
-  font-weight: 600;
-  color: var(--el-text-color-primary);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
   text-decoration: none;
+  transition: opacity 0.15s var(--rm-ease);
+}
+
+.brand:hover {
+  opacity: 0.85;
+}
+
+.brand :deep(.mark) {
+  border-radius: 5px;
+}
+
+.brand :deep(.text) {
+  font-size: 13.5px;
 }
 
 .note {

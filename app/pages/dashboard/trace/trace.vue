@@ -1,9 +1,8 @@
 <template>
   <div class="trace-page" v-loading="loading">
     <header class="page-header">
-      <div class="top-row">
-        <el-button v-if="route.query.analysis" text @click="goBack">{{ t('trace.back') }}</el-button>
-        <lang-switch class="switch" />
+      <div v-if="isStatic && route.query.analysis" class="top-row">
+        <el-button text @click="goBack">{{ t('trace.back') }}</el-button>
       </div>
       <h1>{{ t('trace.title') }}</h1>
       <p v-if="run" class="meta-line">
@@ -85,9 +84,8 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { fetchRun } from '../report/data-source.js';
+import { fetchRun, isStatic } from '../report/data-source.js';
 import { formatNumber, t } from '../report/i18n.js';
-import LangSwitch from '../report/lang-switch.vue';
 
 /**
  * Replays one agent run from the copy kept with its analysis; runs recorded
@@ -265,6 +263,7 @@ watch(() => [route.query.runId, route.query.claim], load, { immediate: true });
   padding: 20px 24px 60px;
   box-sizing: border-box;
   max-width: 1100px;
+  margin: 0 auto;
 }
 
 .top-row {
@@ -308,10 +307,12 @@ h1 {
 
 .task {
   margin: 14px 0;
-  padding: 10px 14px;
-  border: 1px solid var(--el-border-color);
-  border-radius: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 12px;
+  background: var(--el-bg-color);
   font-size: 13px;
+  line-height: 1.6;
 }
 
 .task p {
@@ -328,13 +329,14 @@ h1 {
 }
 
 .round {
-  border: 1px solid var(--el-border-color);
-  border-radius: 8px;
-  padding: 10px 14px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 12px;
+  background: var(--el-bg-color);
+  padding: 12px 16px;
 }
 
 .round.hit {
-  border-color: #b45309;
+  border-color: color-mix(in srgb, var(--el-color-warning) 55%, transparent);
 }
 
 .round-head {
@@ -356,11 +358,11 @@ h1 {
 }
 
 .call.hit {
-  background: rgba(180, 120, 0, 0.12);
+  background: rgba(251, 191, 36, 0.1);
 }
 
 .call.related {
-  background: rgba(180, 120, 0, 0.05);
+  background: rgba(251, 191, 36, 0.045);
 }
 
 .call-head {
@@ -389,14 +391,14 @@ h1 {
 }
 
 .hit-badge {
-  color: #8a5b00;
-  background: rgba(180, 120, 0, 0.2);
+  color: var(--el-color-warning);
+  background: rgba(251, 191, 36, 0.16);
   font-weight: 600;
 }
 
 .error-badge {
-  color: #b91c1c;
-  background: rgba(185, 28, 28, 0.1);
+  color: var(--el-color-danger);
+  background: color-mix(in srgb, var(--el-color-danger) 12%, transparent);
 }
 
 .block {
@@ -408,7 +410,8 @@ h1 {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
   line-height: 1.45;
-  background: #0f1115;
+  border: 1px solid var(--el-border-color-lighter);
+  background: var(--rm-page, #0f1115);
   color: #d7dde5;
   white-space: pre-wrap;
   word-break: break-word;

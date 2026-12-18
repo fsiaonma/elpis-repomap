@@ -21,7 +21,7 @@ cd elpis-repomap && npm install
 npm start
 ```
 
-Open <http://127.0.0.1:8080>, click **New analysis**, and enter a **GitHub URL** or **local path** (one field).
+Open <http://127.0.0.1:8083>, click **New analysis**, and enter a **GitHub URL** or **local path** (one field).
 
 ### Model API key
 
@@ -135,7 +135,7 @@ Ask the agent to run **`repomap_config_status`**.
 | `repomap_setup` | Setup guide |
 | `repomap_find_claims` | Search claims |
 
-Open **`reportUrl`** in a browser for the full report. MCP auto-starts `node server.js` on port 8080 when needed.
+Open **`reportUrl`** in a browser for the full report. MCP auto-starts `node server.js` on port 8083 when needed.
 
 ### Blank report page
 

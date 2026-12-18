@@ -100,9 +100,9 @@ Fix:
 |----------|---------|
 | `REPOMAP_HOME` | Monorepo root when developing; else bootstrap cache |
 | `REPOMAP_WORKSPACE` | `process.cwd()` |
-| `REPOMAP_URL` | `http://127.0.0.1:8080` |
+| `REPOMAP_URL` | `http://127.0.0.1:8083` |
 
-If nothing listens on 8080, MCP starts `node server.js` automatically.
+If nothing listens on 8083, MCP starts `node server.js` automatically.
 
 ## Test (monorepo)
 

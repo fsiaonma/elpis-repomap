@@ -9,8 +9,12 @@ import ElementPlus from 'element-plus';
 import 'element-plus/theme-chalk/index.css';
 import 'element-plus/theme-chalk/dark/css-vars.css';
 import '$elpisPages/asserts/custom.css';
+import '../common/theme.css';
 import { createRouter, createWebHashHistory } from 'vue-router';
+import { applyFavicon } from '../common/brand.js';
 import StaticApp from './static-app.vue';
+
+applyFavicon();
 
 const REPORT = '/view/dashboard/report';
 const exported = window.__REPOMAP_STATIC__ || {};

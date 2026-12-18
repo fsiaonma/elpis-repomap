@@ -1,17 +1,15 @@
 <template>
   <div class="report-page" v-loading="loading">
     <header class="page-header" v-if="meta">
-      <div>
-        <el-button v-if="!isStatic" text @click="goBack">{{ t('report.back') }}</el-button>
-        <h1>{{ meta.repoName }}</h1>
+      <div class="header-main">
+        <div class="title-row">
+          <h1>{{ meta.repoName }}</h1>
+          <span class="status-pill status-tag" :data-status="meta.status">{{ statusText }}</span>
+        </div>
         <p class="meta-line">
-          <span>{{ tOr(`report.source.${meta.source}`, meta.source) }}</span>
-          <span v-if="meta.commit">· {{ shortCommit }}</span>
+          <span class="chip">{{ tOr(`report.source.${meta.source}`, meta.source) }}</span>
+          <span v-if="meta.commit" class="chip mono" :title="meta.commit">{{ shortCommit }}</span>
         </p>
-      </div>
-      <div class="header-side">
-        <lang-switch />
-        <el-tag :type="statusType" class="status-tag" :data-status="meta.status">{{ statusText }}</el-tag>
       </div>
     </header>
 
@@ -45,15 +43,19 @@
 
     <template v-if="report">
       <p class="legend">
-        <span class="source-tag" data-source="static">{{ t('source.static') }}</span>
-        {{ t('report.legend.static', { count: report.stats.claims.static }) }}
-        <span class="source-tag" data-source="inferred">{{ t('source.inferred') }}</span>
-        {{ t('report.legend.inferred', { count: report.stats.claims.inferred }) }}
-        <template v-if="report.stats.claims.verified > 0">
+        <span class="legend-item">
+          <span class="source-tag" data-source="static">{{ t('source.static') }}</span>
+          {{ t('report.legend.static', { count: report.stats.claims.static }) }}
+        </span>
+        <span class="legend-item">
+          <span class="source-tag" data-source="inferred">{{ t('source.inferred') }}</span>
+          {{ t('report.legend.inferred', { count: report.stats.claims.inferred }) }}
+        </span>
+        <span v-if="report.stats.claims.verified > 0" class="legend-item">
           <span class="source-tag" data-source="verified">{{ t('source.verified') }}</span>
           {{ t('report.legend.verified', { count: report.stats.claims.verified }) }}
-        </template>
-        <span v-if="report.stats.rejected > 0" class="legend-rejected">
+        </span>
+        <span v-if="report.stats.rejected > 0" class="legend-item legend-rejected">
           {{ t('report.legend.rejected', { count: report.stats.rejected }) }}
         </span>
       </p>
@@ -63,9 +65,20 @@
       <p v-else-if="textState.untranslated > 0" class="language-note" data-language-note="untranslated">
         {{ t('report.untranslated', { count: textState.untranslated }) }}
       </p>
+      <nav class="section-nav" :aria-label="t('report.nav')">
+        <a
+          v-for="item in navItems"
+          :key="item.id"
+          :href="`#section-${item.id}`"
+          class="nav-item"
+          :class="{ active: activeSection === item.id }"
+          :aria-current="activeSection === item.id ? 'true' : undefined"
+          @click.prevent="goToSection(item.id)"
+        >{{ item.label }}</a>
+      </nav>
       <div class="body">
-        <main class="sections">
-          <section class="section">
+        <main ref="sectionsRef" class="sections">
+          <section id="section-stack" class="section" data-section="stack">
             <h2>{{ t('section.stack') }}</h2>
             <p v-if="report.sections.stack.status !== 'ready'" class="unavailable">
               {{ report.sections.stack.reason || t(`section.status.${report.sections.stack.status}`) }}
@@ -73,7 +86,7 @@
             <stack-section v-else :data="report.sections.stack.data" :claims="claimsById" />
           </section>
 
-          <section class="section">
+          <section id="section-structure" class="section" data-section="structure">
             <h2>{{ t('section.structure') }}</h2>
             <p v-if="report.sections.structure.status !== 'ready'" class="unavailable">
               {{ report.sections.structure.reason || t(`section.status.${report.sections.structure.status}`) }}
@@ -81,7 +94,7 @@
             <structure-section v-else :data="report.sections.structure.data" />
           </section>
 
-          <section class="section">
+          <section id="section-architecture" class="section" data-section="architecture">
             <h2>
               {{ t('section.architecture') }}
               <span v-if="report.sections.architecture.status === 'ready'" class="source-tag" data-source="inferred">{{ t('source.inferred') }}</span>
@@ -89,7 +102,7 @@
             <architecture-section ref="architectureRef" :report="report" @select="onSelect" />
           </section>
 
-          <section class="section">
+          <section id="section-dependencies" class="section" data-section="dependencies">
             <h2>{{ t('section.dependencies') }}</h2>
             <p v-if="report.sections.dependencies.status !== 'ready'" class="unavailable">
               {{ report.sections.dependencies.reason || t(`section.status.${report.sections.dependencies.status}`) }}
@@ -110,7 +123,7 @@
             </template>
           </section>
 
-          <section v-if="hasDependencyMap" class="section" data-section="galaxy">
+          <section v-if="hasDependencyMap" id="section-galaxy" class="section" data-section="galaxy">
             <h2>
               {{ t('section.galaxy') }}
               <span class="source-tag" data-source="static">{{ t('source.static') }}</span>
@@ -118,7 +131,7 @@
             <dep-galaxy ref="galaxyRef" :graph="dependencyGraph" @select="onSelect" />
           </section>
 
-          <section class="section">
+          <section id="section-flows" class="section" data-section="flows">
             <h2>
               {{ t('section.flows') }}
               <span v-if="report.sections.flows.status === 'ready'" class="source-tag" data-source="inferred">{{ t('source.inferred') }}</span>
@@ -126,7 +139,7 @@
             <flows-section ref="flowsRef" :report="report" @select="onSelect" />
           </section>
 
-          <section class="section">
+          <section id="section-setup" class="section" data-section="setup">
             <h2>
               {{ t('section.setup') }}
               <span v-if="report.sections.setup.status === 'ready'" class="source-tag" data-source="static">{{ t('source.static') }}</span>
@@ -176,7 +189,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import $curl from '$elpisCommon/curl.js';
 import { fetchAnalysis, isStatic } from './data-source.js';
 import ArchitectureSection from './architecture-section.vue';
@@ -185,7 +198,6 @@ import DepGraph from './dep-graph.vue';
 import EvidencePanel from './evidence-panel.vue';
 import FlowsSection from './flows-section.vue';
 import { errorText, formatDuration, formatNumber, lang, localize, t, tOr, translationState } from './i18n.js';
-import LangSwitch from './lang-switch.vue';
 import ProgressPanel from './progress-panel.vue';
 import { watchProgress } from './progress-stream.js';
 import SetupSection from './setup-section.vue';
@@ -193,7 +205,6 @@ import StackSection from './stack-section.vue';
 import StructureSection from './structure-section.vue';
 
 const route = useRoute();
-const router = useRouter();
 
 const loading = ref(false);
 const meta = ref(null);
@@ -218,12 +229,6 @@ const galaxyRef = ref(null);
 defineExpose({ architectureRef, flowsRef, galaxyRef });
 
 const shortCommit = computed(() => (meta.value?.commit ? meta.value.commit.slice(0, 7) : ''));
-const statusType = computed(() => {
-  if (meta.value?.status === 'done') return 'success';
-  if (meta.value?.status === 'failed') return 'danger';
-  if (meta.value?.status === 'cancelled') return 'warning';
-  return 'info';
-});
 const statusText = computed(() => (meta.value?.status ? t(`report.status.${meta.value.status}`) : ''));
 
 // What is selected carries words of the language it was picked in.
@@ -262,21 +267,78 @@ const translationRuns = computed(() =>
     .map(([language, translation]) => ({ language, run: translation.run })),
 );
 
+// The parts of the report, as links that stay at the top of the page: a report is many screens long.
+const navItems = computed(() => {
+  const ids = ['stack', 'structure', 'architecture', 'dependencies'];
+  if (hasDependencyMap.value) ids.push('galaxy');
+  ids.push('flows', 'setup');
+  return ids.map((id) => ({ id, label: t(`section.${id}`) }));
+});
+const sectionsRef = ref(null);
+const activeSection = ref('stack');
+/** Set by a click on a link, so that the parts passed on the way do not each light up in turn. */
+let jumpTimer = null;
+let scrollFrame = 0;
+
+function goToSection(id) {
+  const target = document.getElementById(`section-${id}`);
+  if (!target) return;
+  activeSection.value = id;
+  clearTimeout(jumpTimer);
+  jumpTimer = setTimeout(() => {
+    jumpTimer = null;
+    markSection();
+  }, 900);
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  target.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+}
+
+/** What scrolls the report: the dashboard's content area, or the page itself in an exported report. */
+function scrollerOf(element) {
+  for (let node = element?.parentElement; node && node !== document.body; node = node.parentElement) {
+    const overflow = getComputedStyle(node).overflowY;
+    if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight) {
+      return node;
+    }
+  }
+  return document.scrollingElement || document.documentElement;
+}
+
+/** Marks the link of the part being read: the last one whose top has passed under the links. */
+function markSection() {
+  scrollFrame = 0;
+  const root = sectionsRef.value;
+  if (!root || jumpTimer !== null) return;
+  const sections = [...root.querySelectorAll(':scope > .section')];
+  if (sections.length === 0) return;
+  const scroller = scrollerOf(root);
+  // At the end of the page the last part may be too short to ever reach the top.
+  if (scroller.scrollTop > 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) {
+    activeSection.value = sections[sections.length - 1].dataset.section;
+    return;
+  }
+  const line = (root.closest('.report-page')?.querySelector('.section-nav')?.getBoundingClientRect().bottom ?? 0) + 48;
+  let current = sections[0];
+  for (const section of sections) {
+    if (section.getBoundingClientRect().top <= line) current = section;
+  }
+  activeSection.value = current.dataset.section;
+}
+
+function onScroll() {
+  if (!scrollFrame) {
+    scrollFrame = requestAnimationFrame(markSection);
+  }
+}
+
+// Scrolling does not bubble; listening on the way down hears it whichever element scrolls.
+window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+
 function traceLink(runId) {
   return {
     path: '/view/dashboard/trace',
     query: { proj_key: route.query.proj_key, runId, analysis: rawReport.value?.id },
   };
-}
-
-function goBack() {
-  router.push({
-    path: '/view/dashboard/schema',
-    query: {
-      proj_key: route.query.proj_key || 'workspace',
-      key: 'analyses',
-    },
-  });
 }
 
 function onSelect(next) {
@@ -379,6 +441,7 @@ watch(
     meta.value = null;
     rawReport.value = null;
     selection.value = null;
+    activeSection.value = 'stack';
     liveStages.value = [];
     activity.value = null;
     stopping.value = false;
@@ -390,16 +453,19 @@ watch(
 
 onBeforeUnmount(() => {
   unwatch();
+  window.removeEventListener('scroll', onScroll, { capture: true });
+  if (scrollFrame) cancelAnimationFrame(scrollFrame);
+  clearTimeout(jumpTimer);
 });
 </script>
 
 <style lang="less" scoped>
 .report-page {
   min-height: calc(100vh - 64px);
-  padding: 20px 24px 40px;
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 22px 28px 48px;
   box-sizing: border-box;
-  /* Set here rather than left to the browser's canvas, so that the text colours always have their background. */
-  background: var(--el-bg-color);
   color: var(--el-text-color-primary);
 }
 
@@ -408,57 +474,207 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
-h1 {
-  margin: 4px 0 6px;
-  font-size: 24px;
-  font-weight: 650;
+.header-main {
+  min-width: 0;
 }
 
-.meta-line {
-  margin: 0;
-  color: var(--el-text-color-secondary);
-  font-size: 13px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.banner {
-  margin-bottom: 16px;
-}
-
-.legend {
-  margin: 0 0 12px;
-  font-size: 13px;
-  color: var(--el-text-color-secondary);
+.title-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px 14px;
 }
 
-.legend .source-tag:not(:first-child) {
-  margin-left: 12px;
+h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
-.legend-rejected {
-  color: #b91c1c;
+.meta-line {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  padding: 2px 9px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 6px;
+  background: var(--el-fill-color-lighter);
+  color: var(--el-text-color-regular);
+  line-height: 18px;
+}
+
+.chip.mono {
+  font-family: var(--rm-mono, monospace);
+  font-size: 12px;
 }
 
 .header-side {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+.banner {
+  margin-bottom: 16px;
+}
+
+/* What the report rests on, said once at the top: how many statements, and where each kind comes from. */
+.legend {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--el-text-color-regular);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 9px;
+  background: var(--el-bg-color);
+}
+
+.legend-rejected {
+  padding-left: 12px;
+  color: var(--el-color-danger);
+  border-color: color-mix(in srgb, var(--el-color-danger) 28%, transparent);
+  background: color-mix(in srgb, var(--el-color-danger) 7%, transparent);
+}
+
+.language-note {
+  margin: 0 0 14px;
+  padding: 9px 14px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 10px;
+  background: var(--el-bg-color);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--el-text-color-secondary);
+}
+
+/* The links to the parts of the report. They stay at the top while the report scrolls under them. */
+.section-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  gap: 2px;
+  margin: 0 -28px 16px;
+  padding: 8px 28px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: color-mix(in srgb, var(--el-bg-color-page) 94%, transparent);
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.nav-item {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.18s, background-color 0.18s;
+
+  &:hover {
+    color: var(--el-text-color-primary);
+    background: var(--el-fill-color-light);
+  }
+
+  &.active {
+    color: var(--el-color-primary-dark-2);
+    background: color-mix(in srgb, var(--el-color-primary) 14%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: -2px;
+  }
+}
+
+.body {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.sections {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* One card for each part. Kept plain: a diagram inside fills the window with `position: fixed`. */
+.section {
+  padding: 20px 22px 22px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: var(--rm-radius, 14px);
+  background: var(--el-bg-color);
+  /* A link to a part stops with its heading below the links, not under them. */
+  scroll-margin-top: 62px;
+}
+
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+  line-height: 1.3;
+
+  &::before {
+    content: '';
+    width: 3px;
+    height: 16px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, var(--rm-accent, #68a5fc), var(--rm-violet, #8b7bff));
+  }
+}
+
+.summary {
+  margin: 0 0 12px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+
+.unavailable {
+  margin: 0;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
 }
 
 .translation-run {
-  margin-top: 8px;
-  padding-top: 14px;
-  border-top: 1px solid var(--el-border-color-lighter);
+  padding: 4px 4px 0;
   color: var(--el-text-color-secondary);
   font-size: 13px;
   line-height: 1.6;
@@ -478,80 +694,18 @@ h1 {
   }
 }
 
-.language-note {
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--el-border-color);
-  border-radius: 8px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--el-text-color-secondary);
-}
+@media (max-width: 900px) {
+  .report-page {
+    padding: 16px 16px 40px;
+  }
 
-.source-tag {
-  display: inline-block;
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  vertical-align: middle;
-}
+  .section-nav {
+    margin: 0 -16px 14px;
+    padding: 8px 16px;
+  }
 
-.source-tag[data-source='static'] {
-  color: #067a46;
-  background: rgba(6, 122, 70, 0.12);
-}
-
-.source-tag[data-source='inferred'] {
-  color: #8a5b00;
-  background: rgba(180, 120, 0, 0.14);
-}
-
-.source-tag[data-source='verified'] {
-  color: #1d4ed8;
-  background: rgba(29, 78, 216, 0.12);
-}
-
-.body {
-  display: flex;
-  align-items: stretch;
-  gap: 0;
-  min-height: 60vh;
-  border: 1px solid var(--el-border-color);
-  border-radius: 12px;
-  /* Not clipped: the evidence panel stays in view while the sections scroll. */
-  background: var(--el-bg-color);
-}
-
-.sections {
-  flex: 1;
-  min-width: 0;
-  padding: 20px 22px 32px;
-}
-
-.section {
-  margin-bottom: 28px;
-}
-
-.section.muted {
-  opacity: 0.85;
-}
-
-h2 {
-  margin: 0 0 10px;
-  font-size: 18px;
-}
-
-.summary {
-  margin: 0 0 10px;
-  color: var(--el-text-color-secondary);
-  font-size: 13px;
-}
-
-.unavailable {
-  margin: 0;
-  color: var(--el-text-color-secondary);
-  font-size: 13px;
+  .section {
+    padding: 16px;
+  }
 }
 </style>
