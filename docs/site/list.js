@@ -1,15 +1,8 @@
 (function () {
-  // Share the same localStorage key as app/pages/dashboard/report/i18n.js
-  // so language switches stay in sync between the list and opened reports.
-  const STORAGE_KEY = 'repomap.language';
-  const LEGACY_SITE_KEY = 'repomap.site.lang';
   const DATA_URL = 'gallery/gallery.json';
 
   const MESSAGES = {
     en: {
-      home: 'Back to analyses list',
-      title: 'Analyses',
-      subtitle: 'Onboarding reports you can verify: every arrow cites a line of code, every setup step shows where it was read.',
       'col.repo': 'Repository',
       'col.source': 'Source',
       'col.commit': 'Commit',
@@ -27,9 +20,6 @@
       total: (n) => `Total ${n}`,
     },
     zh: {
-      home: '返回分析列表',
-      title: '分析列表',
-      subtitle: '可核对的代码上手报告：每条连线都标明代码行，每步启动命令都说明出处。',
       'col.repo': '仓库',
       'col.source': '来源',
       'col.commit': '提交',
@@ -67,22 +57,15 @@
     }),
   };
 
-  let currentLang = readInitialLang();
-  let rows = null; // null while loading, array when loaded
+  let rows = null;
   let loadFailed = false;
 
-  function readInitialLang() {
-    try {
-      const stored = window.localStorage.getItem(STORAGE_KEY) || window.localStorage.getItem(LEGACY_SITE_KEY);
-      if (stored === 'zh' || stored === 'en') return stored;
-    } catch (_) {
-      /* ignore */
-    }
-    return 'en';
+  function getLang() {
+    return document.documentElement.lang && document.documentElement.lang.toLowerCase().startsWith('zh') ? 'zh' : 'en';
   }
 
   function t(key) {
-    const dict = MESSAGES[currentLang] || MESSAGES.en;
+    const dict = MESSAGES[getLang()] || MESSAGES.en;
     return dict[key] !== undefined ? dict[key] : key;
   }
 
@@ -90,7 +73,7 @@
     if (!iso) return '-';
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return iso;
-    return (TIME_FORMATS[currentLang] || TIME_FORMATS.en).format(date);
+    return (TIME_FORMATS[getLang()] || TIME_FORMATS.en).format(date);
   }
 
   function escapeHtml(text) {
@@ -101,23 +84,9 @@
       .replaceAll('"', '&quot;');
   }
 
-  function applyStaticText() {
-    document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
-    document.querySelectorAll('[data-i18n]').forEach((el) => {
-      el.textContent = t(el.getAttribute('data-i18n'));
-    });
-    const brandLink = document.getElementById('brand-link');
-    if (brandLink) {
-      brandLink.setAttribute('aria-label', t('home'));
-    }
-    const crumbHere = document.getElementById('crumb-here');
-    if (crumbHere) {
-      crumbHere.setAttribute('title', t('title'));
-    }
-    document.querySelectorAll('.lang-switch .option').forEach((btn) => {
-      const active = btn.dataset.lang === currentLang;
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  function renderHeaders() {
+    document.querySelectorAll('[data-list-i18n]').forEach((el) => {
+      el.textContent = t(el.getAttribute('data-list-i18n'));
     });
   }
 
@@ -170,22 +139,10 @@
     footer.textContent = t('total')(rows.length);
   }
 
-  function setLang(next) {
-    if (next !== 'en' && next !== 'zh') return;
-    currentLang = next;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, next);
-      window.localStorage.setItem(LEGACY_SITE_KEY, next);
-    } catch (_) {
-      /* ignore */
-    }
-    applyStaticText();
+  function refresh() {
+    renderHeaders();
     renderTable();
   }
-
-  document.querySelectorAll('.lang-switch .option').forEach((btn) => {
-    btn.addEventListener('click', () => setLang(btn.dataset.lang || 'en'));
-  });
 
   const tbody = document.getElementById('analysis-tbody');
   if (tbody) {
@@ -201,8 +158,11 @@
     });
   }
 
-  applyStaticText();
-  renderTable();
+  // Follow language changes triggered by site.js (which updates <html lang="...">).
+  const langObserver = new MutationObserver(refresh);
+  langObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+
+  refresh();
 
   fetch(DATA_URL, { cache: 'no-cache' })
     .then((res) => {
@@ -211,7 +171,6 @@
     })
     .then((data) => {
       const list = Array.isArray(data && data.reports) ? data.reports.slice() : [];
-      // Newest first, matching app/modules/analysis/analysis.store.ts
       list.sort((a, b) => String(b.analysedAt || '').localeCompare(String(a.analysedAt || '')));
       rows = list;
       renderTable();

@@ -16,6 +16,7 @@
     });
     try {
       localStorage.setItem(KEY, lang);
+      localStorage.setItem('repomap.language', lang);
     } catch (_) {
       /* ignore */
     }
@@ -148,7 +149,7 @@
 
   let initial = 'en';
   try {
-    initial = localStorage.getItem(KEY) || 'en';
+    initial = localStorage.getItem(KEY) || localStorage.getItem('repomap.language') || 'en';
   } catch (_) {
     /* ignore */
   }
