@@ -1,125 +1,285 @@
+<div align="center">
+
 # elpis-repomap
 
-**可以自己核对的项目上手报告。** 给它一个本地项目或 GitHub 仓库，得到一份报告：图上的每一条箭头都引用到具体的代码行，启动指南的每一步都写明是从哪里读到的。
+**可以自己核对的代码仓库上手报告。**
 
-[English](./README.md) | 简体中文
+输入一个本地目录或 GitHub 仓库，生成一份交互式报告：架构图上的每一条箭头都引用到具体的代码行，启动指南的每一步都能点开查看它出自哪个文件。
 
-![一份报告：架构图和点开的证据、依赖星图、一条业务流程、启动指南](./docs/assets/demo.gif)
+[![CI](https://github.com/fsiaonma/elpis-repomap/actions/workflows/ci.yml/badge.svg)](https://github.com/fsiaonma/elpis-repomap/actions/workflows/ci.yml)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D22.12-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![MCP](https://img.shields.io/npm/v/@fsiaonma/elpis-repomap-mcp?label=MCP&color=4d8ff5)](https://www.npmjs.com/package/@fsiaonma/elpis-repomap-mcp)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+[![Built on elpis](https://img.shields.io/badge/built%20on-elpis-8b7bff)](https://github.com/fsiaonma/elpis)
 
-**不安装也能看成品：**[官网](https://fsiaonma.github.io/elpis-repomap/)（[使用指南](https://fsiaonma.github.io/elpis-repomap/#usage)）、[案例画廊](https://fsiaonma.github.io/elpis-repomap/gallery/)里有 vuejs/core、nestjs/nest、fastapi/fastapi、facebook/react、LangChain（Python 版和 JS 版两个仓库）、gin-gonic/gin（Go）、spring-projects/spring-boot（Java）以及 elpis 的报告，都是产品原样写出来的。
+[English](./README.md) · **简体中文**
 
-## 为什么再做一个
+[在线官网](https://fsiaonma.github.io/elpis-repomap/) · [案例画廊](https://fsiaonma.github.io/elpis-repomap/#analyses) · [使用指南](./docs/guide/usage.zh-CN.md) · [MCP 服务](./mcp/README.md)
 
-把仓库变成图和文档的工具已经有了。它们给你的是模型对代码的一番说法，你只能选择相信。这个项目只承诺两件事：
+<br />
 
-1. **每条结论都能核对。** 每条结论标明来源：`static`（程序从代码里读到的）或 `inferred`（模型推断的），两类都带文件和行号。模型提交结论时必须引用它依据的代码原文，由程序检查文件存在、行号存在、原文确实在那几行里。没通过检查的结论不会当作事实展示；报告会写明被拒了多少条，可以展开看。
-2. **启动指南有出处。** 安装、构建、启动、测试的命令由程序从仓库自己声明的内容里读出（lock 文件、`packageManager`、`package.json` 里的脚本、`pyproject.toml`、环境变量模板）。不经过模型，每一步点开都能看到它出自哪一行。
+<img src="./docs/assets/demo.gif" alt="elpis-repomap 报告预览：带代码证据的架构图、依赖星图、业务流程与启动指南" width="100%" />
 
-它不运行被分析仓库里的任何东西。它在本机启动的外部程序只有 `git`。
+</div>
 
-## 报告里有什么
+---
 
-| | 内容 | 来源 | 不配置模型时 |
-|---|---|---|---|
-| 1 | 技术栈 | 读到的：依赖清单、构建配置、文件统计 | 可用 |
-| 2 | 目录结构 | 读到的：目录树 | 可用 |
-| 3 | 系统架构图 | 推断的：组件与关系 | 不可用，页面写明原因 |
-| 4 | 模块依赖图 | 读到的：`import` 语句 | 可用 |
-| 5 | 核心业务流程 | 推断的：从入口沿调用链追踪 | 不可用，页面写明原因 |
-| 6 | 启动指南 | 读到的：仓库声明的内容 | 可用 |
+## 为什么做 elpis-repomap？
 
-模块依赖图按目录逐层查看；它旁边还有一张依赖星图，把整张图一次画全：每个文件是一个点，每处 import 是一条线，按目录着色。鼠标移到文件上会点亮与它相连的文件；点击文件会列出它的全部引用，每一处都有对应的代码行。
+把仓库变成图和文档的工具已经很多，但它们大多只给出模型对代码的一番说法，你只能选择相信。**elpis-repomap** 只围绕两条严格承诺构建：
 
-点任意一个方框、箭头或步骤，侧边会显示被引用的代码行，并附上指向 GitHub 上那一次提交的链接。推断的结论还可以回放得出它的那次模型运行，一步一步看。
+1. **每条结论都能核对。** 每一条结论都会标明来源：`static`（程序从代码里确定性读取）或 `inferred`（模型推断得出），两类都附带文件路径和行号。模型提交结论时必须逐字引用依据的代码原文，由程序核验文件存在、行号有效、原文确实出现在对应行内。未通过校验的结论绝不会作为事实展示——报告会写明被拒了多少条，并支持展开查看。
+2. **启动指南有据可查。** 安装、构建、启动、测试命令均由程序直接从仓库声明中解析（lock 文件、`packageManager`、`package.json` 脚本、`pyproject.toml`、`go.mod`、`pom.xml`、`build.gradle` 及环境变量模板）。不经过模型改写，每一步点开都能直接定位到出处行。
 
-## MCP（Cursor / Codex）
+> **零代码执行。** `elpis-repomap` 永远不会安装、构建或运行被分析仓库里的任何代码。它在本机启动的唯一外部程序只有 `git`。
 
-在 IDE 里用自然语言触发与 Web 相同的完整分析，并在报告完成后查询依赖与启动指南。可用 **`npx -y @fsiaonma/elpis-repomap-mcp`**（免写路径），或本地克隆 + `REPOMAP_HOME` — 见 [mcp/README.md](./mcp/README.md)。
+---
+
+## 在线案例画廊
+
+无需安装，直接在[在线官网](https://fsiaonma.github.io/elpis-repomap/#analyses)浏览 **11 份真实、未经修改的成品报告**。每份 `report.json` 均按字节导出，并在 [`docs/gallery/gallery.json`](./docs/gallery/gallery.json) 中记录了 SHA-256 校验值。
+
+| 仓库 | 主要语言 | 静态结论 | 推断结论 | 被拒条目 | 报告链接 |
+| :--- | :--- | ---: | ---: | ---: | :--- |
+| `vuejs/core` | TypeScript | 1,869 | 59 | 0 | [查看报告 →](https://fsiaonma.github.io/elpis-repomap/gallery/vuejs-core/) |
+| `facebook/react` | JavaScript | 8,443 | 47 | 0 | [查看报告 →](https://fsiaonma.github.io/elpis-repomap/gallery/facebook-react/) |
+| `nestjs/nest` | TypeScript | 6,939 | 47 | 0 | [查看报告 →](https://fsiaonma.github.io/elpis-repomap/gallery/nestjs-nest/) |
+| `fastapi/fastapi` | Python | 1,838 | 55 | 1 | [查看报告 →](https://fsiaonma.github.io/elpis-repomap/gallery/fastapi-fastapi/) |
+| `langchain-ai/langchain` | Python | 5,981 | 47 | 0 | [查看报告 →](https://fsiaonma.github.io/elpis-repomap/gallery/langchain-ai-langchain/) |
+| `langchain-ai/langchainjs` | TypeScript | 7,847 | 33 | 3 | [查看报告 →](https://fsiaonma.github.io/elpis-repomap/gallery/langchain-ai-langchainjs/) |
+| `gin-gonic/gin` | Go | 308 | 43 | 0 | [查看报告 →](https://fsiaonma.github.io/elpis-repomap/gallery/gin-gonic-gin/) |
+| `spring-projects/spring-boot` | Java | 27,066 | 46 | 0 | [查看报告 →](https://fsiaonma.github.io/elpis-repomap/gallery/spring-projects-spring-boot/) |
+| `zju3dv/INTACT-JEPA` | Python | 40 | 47 | 1 | [查看报告 →](https://fsiaonma.github.io/elpis-repomap/gallery/zju3dv-intact-jepa/) |
+| `fsiaonma/elpis` | TypeScript | 254 | 47 | 0 | [查看报告 →](https://fsiaonma.github.io/elpis-repomap/gallery/fsiaonma-elpis/) |
+| `fsiaonma/ai-radar` | JavaScript | 54 | 49 | 1 | [查看报告 →](https://fsiaonma.github.io/elpis-repomap/gallery/fsiaonma-ai-radar/) |
+
+---
+
+## 报告包含什么
+
+每份报告包含六个部分。其中四项无需 API Key 即可完全离线运行；另外两项在配置模型后由 Agent 生成。
+
+| # | 模块 | 来源 | 生成方式 | 无 API Key 可用 |
+| :---: | :--- | :--- | :--- | :---: |
+| 1 | **技术栈** | `static` | 依赖清单、构建配置与文件统计 | 是 |
+| 2 | **目录结构** | `static` | 过滤后的仓库目录树 | 是 |
+| 3 | **系统架构图** | `inferred` | 组件与关系，经代码原文引用校验 | 否（页面说明原因） |
+| 4 | **模块依赖图** | `static` | 解析 `import` 与包级引用关系 | 是 |
+| 5 | **核心业务流程** | `inferred` | 从入口沿调用链追踪，带原文引用 | 否（页面说明原因） |
+| 6 | **启动指南** | `static` | 仓库声明的安装、构建、启动与测试命令 | 是 |
+
+### 报告交互能力
+
+- **模块依赖图 & 依赖星图：** 既可以按目录逐层浏览依赖，也可以切换到全仓库力导向依赖星图——每个文件是一个节点，每条 import 是一条连线，按目录着色。悬停高亮关联文件，点击列出全部引用及对应代码行。
+- **证据面板 & Commit 永久链接：** 点击任意方框、箭头或启动步骤，侧边栏即展示被引用的代码行，并附上指向 GitHub 该次精确提交的链接。
+- **Agent 运行回放：** 对于任何模型推断的架构组件或业务流程，都可以逐步回放得出该结论的模型运行轨迹，看清它读了哪些文件、如何推导。
+- **中英文双语阅读（EN / 中文）：** 在报告页右上角一键切换英文或简体中文。标题和说明文字随之切换；代码、路径、命令和技术名词保持原样。
+- **图表导出：** 支持直接从报告页将图表导出为 SVG，或复制为 Mermaid 文本。
+
+---
 
 ## 快速开始
 
-需要 Node.js 22.12 或更高版本，以及 `git`。不需要数据库，不需要 Docker。
+### 环境要求
+
+- **Node.js** `>= 22.12`
+- **`git`**（用于克隆 GitHub 仓库）
+- 无需数据库，无需 Docker。
+
+### 方式一：Web 界面
 
 ```bash
 git clone https://github.com/fsiaonma/elpis-repomap.git
-cd elpis-repomap && npm install
+cd elpis-repomap
+npm install
 npm start
 ```
 
-然后打开 <http://127.0.0.1:8083>，点 **New analysis**，填一个 GitHub 地址或本机路径，只需要填这一项。每份报告都可以用英文或中文阅读：在报告页右上角切换，整页随之改变，包括标题和说明文字；代码、路径、命令和技术名词保持原样。
+打开 **<http://127.0.0.1:8083>**，点击 **New analysis**，填入一个 GitHub 仓库地址或本机目录路径即可开始。
 
-到这一步，第 1、2、4、6 项已经可用，并且不向任何地方发送内容。模型写的两张图需要配一个 key：
+默认情况下，第 **1、2、4、6** 项完全在本地运行，不会向任何外部服务发送数据。
+
+### 方式二：MCP 服务（Cursor / Codex）
+
+通过 [`@fsiaonma/elpis-repomap-mcp`](https://www.npmjs.com/package/@fsiaonma/elpis-repomap-mcp)，直接在 IDE 中用自然语言发起完整分析，并查询依赖、启动指南和结论。
+
+在 `.cursor/mcp.json` 中添加：
+
+```json
+{
+  "mcpServers": {
+    "elpis-repomap": {
+      "command": "npx",
+      "args": ["-y", "@fsiaonma/elpis-repomap-mcp"],
+      "env": {
+        "REPOMAP_WORKSPACE": "${workspaceFolder}"
+      }
+    }
+  }
+}
+```
+
+可用工具：`repomap_config_status`、`repomap_configure`、`repomap_analyze`、`repomap_status`、`repomap_cancel`、`repomap_deps`、`repomap_setup`、`repomap_find_claims`。
+
+本地克隆接入、对话内配置 API Key 与常见问题排查请参阅 [`mcp/README.md`](./mcp/README.md)。
+
+### 配置模型以启用推断模块（可选）
+
+如需生成**系统架构图**与**核心业务流程**，复制示例配置并填入 API Key：
 
 ```bash
 cp config/config.local.example.js config/config.local.js
-# 把 key 填进 config/config.local.js，然后重新启动：npm start
 ```
 
-默认配置指向[阿里云百炼](https://bailian.console.aliyun.com/)（`qwen4-max`）。任何兼容 OpenAI 接口的服务都可以用：在 `config/config.local.js` 里给模型条目设置 `baseURL`、`model`、`apiKey`。`config.local.js` 不会进 git。
+`config/config.local.js` 已被 git 忽略。默认配置指向[阿里云百炼](https://bailian.console.aliyun.com/)（`qwen4-max`），也支持任何兼容 OpenAI 接口的服务（设置 `baseURL`、`model`、`apiKey` 即可）：
 
-**用哪个模型。** 模型要连续几十步读代码，并且逐字引用。画廊里的报告都是用默认的 `qwen4-max` 生成的。用更小的 `qwen-plus` 在一个小样例上试过一次：架构图的组件偏少，业务流程一条也没有产出。如果报告的某一部分写着模型什么都没提交，先换一个更强的模型。
+```js
+module.exports = {
+  ai: {
+    llm: {
+      models: {
+        qwen: {
+          apiKey: 'sk-your-key-here',
+          // 可选：切换其他模型或 OpenAI 兼容服务
+          // baseURL: 'https://api.openai.com/v1',
+          // model: 'qwen4-max',
+        },
+      },
+    },
+  },
+  // 可选：分析私有 GitHub 仓库
+  // repomap: {
+  //   github: { token: 'ghp_your-token-here' },
+  // },
+};
+```
 
-**要花多少。** 用 `qwen4-max` 实测：
+修改 `config/config.local.js` 后重新执行 `npm start`。
 
-| 仓库 | 源码文件 | 模型 token | 耗时 |
-|---|---|---|---|
-| 一个小样例（`fixtures/js-app`） | 16 | 9 万 | 1.6 分钟 |
-| fsiaonma/elpis | 141 | 62 万 | 5.4 分钟 |
-| fastapi/fastapi | 1,237 | 73 万 | 4.5 分钟 |
-| nestjs/nest | 2,389 | 101 万 | 6.6 分钟 |
-| facebook/react | 4,481 | 162 万 | 6.1 分钟 |
-| vuejs/core | 540 | 195 万 | 8.5 分钟 |
-| gin-gonic/gin | 98 | 56 万 | 4.3 分钟 |
-| spring-projects/spring-boot | 8,744 | 208 万 | 11.2 分钟 |
+> **关于模型选择。** Agent 需要连续几十步阅读代码并逐字引用。画廊中的所有报告均使用 `qwen4-max` 生成。在一次使用较小模型 `qwen-plus` 的小样例测试中，架构图组件偏少，且没有业务流程通过校验。如果报告中某推断模块提示未提交内容，请优先更换更强的模型。
 
-「源码文件」指依赖图覆盖的文件数（gin 是 Go 文件，spring-boot 是 Java 文件，其余是 JavaScript、TypeScript、Vue、Python 文件）。每个数字只跑了一次，同一个仓库再跑一次会不一样。报告里会写明它自己那次运行的用量。
+---
 
-## 哪些内容会离开你的机器
+## 工作原理
 
-- **没有配置模型 key：** 没有。GitHub 仓库用 `git` 克隆，这是唯一的联网操作。
-- **配置了 key：** 模型要求读取的代码片段会发往你配置的那个服务，不发往别处。报告里写明了是哪个服务。为了生成第二种语言，模型就代码写下的那些句子（不是仓库里的文件）会再发给同一个服务一次；程序写的内容由程序直接生成另一种语言。
-- **敏感文件不会被读取：** `.env`、私钥、凭据文件等不进快照，所以既到不了模型，也进不了报告。
-- **服务只监听 `127.0.0.1`。** 要给其他机器访问，设置环境变量 `IP`；这时本地路径的分析会被拒绝，除非在 `repomap.localRoots` 里列出允许的目录。
-- **私有仓库：** 把 token 写在 `config/config.local.js`（`repomap.github.token`）。它只交给 `git`，不写进报告和日志。
+```mermaid
+flowchart LR
+  A[GitHub 地址 / 本地路径] --> B[固定提交快照<br/>自动排除敏感文件]
+  B --> C[静态分析器<br/>技术栈 · 目录 · 依赖 · 启动]
+  B --> D[LLM Agent<br/>architect · flow-tracer]
+  D --> E[证据核验器<br/>文件 · 行号 · 原文匹配]
+  C --> F[报告组装<br/>report.json + Trace]
+  E -->|通过| F
+  E -->|拒绝| F
+  F --> G[可选翻译<br/>EN ↔ 中文]
+  G --> H[交互式 Web 报告 /<br/>静态导出 / MCP]
+```
 
-## 分享报告
+`elpis-repomap` 基于 [elpis](https://github.com/fsiaonma/elpis) 构建，直接复用了其 Agent、Skill、Trace、Eval 以及 Schema 驱动的 Dashboard 页面能力。
+
+```text
+elpis-repomap/
+├── app/
+│   ├── agents/       # architect、flow-tracer、translator Agent
+│   ├── analyzers/    # 确定性技术栈、目录、依赖与启动指南解析器
+│   ├── eval/         # 端到端核验与承诺检查
+│   ├── evidence/     # 文件 / 行号 / 原文引用校验引擎
+│   ├── export/       # 静态报告与画廊导出工具
+│   ├── inference/    # Agent 分析流水线编排
+│   ├── modules/      # 后端 API 控制器与服务
+│   ├── pages/        # Vue 控制台与交互式报告页面
+│   ├── prompts/      # Agent 提示词模板
+│   ├── repo/         # git 克隆与安全快照构建
+│   └── skills/       # 沙箱化的读取 / 搜索 / 提交 Skill
+├── config/           # 默认配置与本地覆盖配置
+├── docs/             # GitHub Pages 站点、使用指南与案例画廊
+├── fixtures/         # 示例仓库与预期静态分析输出
+├── mcp/              # @fsiaonma/elpis-repomap-mcp 服务包
+├── scripts/          # 导出、翻译、评测与画廊校验脚本
+└── sdd/part1-mvp/    # 规格说明、含实测数据的计划与任务表
+```
+
+---
+
+## 实测开销与耗时
+
+以下数据基于默认模型（`qwen4-max`）实测。**源码文件数**指依赖图覆盖的文件数（`gin` 为 Go，`spring-boot` 为 Java，其余为 JS/TS/Vue/Python）。每行为单次运行结果，同一仓库再次运行的 token 与耗时会有波动，具体用量均记录在每份报告内部。
+
+| 仓库 | 源码文件数 | 模型 Token | 耗时 |
+| :--- | ---: | ---: | ---: |
+| `fixtures/js-app`（小样例） | 16 | 9 万 | 1.6 分钟 |
+| `gin-gonic/gin` | 98 | 56 万 | 4.3 分钟 |
+| `fsiaonma/elpis` | 141 | 62 万 | 5.4 分钟 |
+| `vuejs/core` | 540 | 195 万 | 8.5 分钟 |
+| `fastapi/fastapi` | 1,237 | 73 万 | 4.5 分钟 |
+| `nestjs/nest` | 2,389 | 101 万 | 6.6 分钟 |
+| `facebook/react` | 4,481 | 162 万 | 6.1 分钟 |
+| `spring-projects/spring-boot` | 8,744 | 208 万 | 11.2 分钟 |
+
+---
+
+## 安全与隐私
+
+| 维度 | 行为说明 |
+| :--- | :--- |
+| **未配置 API Key** | 不向外界发送任何数据。通过 `git` 克隆 GitHub 仓库是唯一的联网操作。 |
+| **已配置 API Key** | 仅将 Agent 请求读取的代码片段发送至你配置的接口，不发往别处；报告中会明确标注使用的服务。翻译阶段仅发送模型生成的说明文字，不会发送仓库源码。 |
+| **敏感文件隔离** | `.env`、私钥、凭据等敏感文件会被排除在快照之外，既不会进入模型，也不会出现在报告中。 |
+| **网络监听** | 默认仅监听 `127.0.0.1:8083`。若通过环境变量 `IP` 对外暴露，则会拒绝本地路径分析，除非在 `repomap.localRoots` 中显式列出允许访问的目录。 |
+| **私有仓库** | 在 `config/config.local.js` 中配置 `repomap.github.token`。该 token 仅通过环境变量传递给 `git`，不会写入报告或日志。 |
+| **代码执行** | 绝不执行被分析仓库中的任何代码、构建脚本或钩子。 |
+
+---
+
+## 导出与分享报告
+
+可将任意分析结果导出为完全自包含的静态目录（页面资源、`report.json` 与模型运行记录），直接托管至 GitHub Pages 或任意静态文件服务器：
 
 ```bash
-npm run export -- <分析 id>                # 一个自包含的目录：./export/<owner>-<repo>/
-npm run export -- --gallery <id> <id> …    # 把报告加进 docs/gallery/，带一个索引页
+# 导出单份报告至 ./export/<owner>-<repo>/
+npm run export -- <分析 id>
+
+# 导出一份或多份报告至 docs/gallery/ 并更新索引页
+npm run export -- --gallery <id> <id> ...
+
+# 为已有报告补充第二种语言，无需重新分析（需保持服务运行）
+npm run translate -- <分析 id>
 ```
 
-导出的目录只有静态文件（页面、`report.json`、模型运行的记录），可以放到任何静态托管上，包括 GitHub Pages；在本机查看需要一个静态文件服务，比如 `npx serve`。`report.json` 按字节拷贝，画廊索引页列出它的 SHA-256。
+在本地预览导出目录时，请使用静态文件服务器（如 `npx serve ./export/<owner>-<repo>`）。`report.json` 按字节原样拷贝，画廊索引会记录其 SHA-256 摘要。
 
-报告页上的图可以导出 SVG，也可以复制成 Mermaid 文本。
+---
 
-## 限制
+## 语言支持与限制
 
-- **依赖图：** 支持 JavaScript、TypeScript、Vue、Python、Go、Java。Go 的 import 指向包，所以线连到包里定义了被用到名字的文件；Go 和 Java 里不写 import、直接使用同包名字的地方也会连线，证据是使用的那一行。其他语言的仓库，这一部分会写明原因；技术栈、目录树和模型写的两张图照常可用。
-- **启动指南：** 支持 Node.js 项目（顶层有 `package.json`）、Python 项目（`pyproject.toml`、`requirements.txt`、`setup.py` 或 `Pipfile`）、Go 项目（`go.mod`）和 Java 项目（`pom.xml` 或 `build.gradle`，仓库带 `mvnw` / `gradlew` 时用它们）。
-- **大小：** 超过 20,000 个文件或 100 MB 的仓库会被拒绝并说明原因（两个上限都在 `config/config.default.js` 里）。
-- **检查能证明什么：** 被引用的行存在，并且包含所引的原文。它不能证明模型对这几行代码的说法是对的，也不能证明流程的步骤顺序是对的。所以代码行就放在一次点击之外。
-- **推断的部分会变：** 同一次提交跑两遍，静态部分完全相同，两张图可能不同。
-- **第二种语言是译文：** 模型写的内容以英文为底稿，再译成中文。程序检查的是句子里引用的每一段代码仍然原样保留，不检查译得好不好；没有通过检查的译文不会被采用，页面会写明有几条按原文显示。这项功能之前生成的报告内容只有一种语言；在服务运行时执行 `npm run translate -- <分析 id>` 可以补上另一种，不需要重新分析。画廊里几份报告的中文就是这样补的：只增加了文字，每条结论和引用都与最初生成时一致。
-- 大仓库的报告也大（react 约 10 MB），打开时整份下载。
+- **模块依赖图：** 支持 **JavaScript、TypeScript、Vue、Python、Go、Java**。Go 的 import 会解析到目标包中定义了被引用符号的具体文件；Go 和 Java 中未显式 import 的同包引用同样会被连线。其他语言会在该模块说明原因，技术栈、目录树与推断图表仍正常可用。
+- **启动指南：** 支持 **Node.js**（顶层 `package.json`）、**Python**（`pyproject.toml`、`requirements.txt`、`setup.py`、`Pipfile`）、**Go**（`go.mod`）和 **Java**（`pom.xml`、`build.gradle`，存在 `mvnw`/`gradlew` 时优先使用）。
+- **仓库规模限制：** 排除 `.gitignore`、依赖目录、二进制文件与敏感文件后，超过 **20,000 个文件**或 **100 MB** 文本的仓库会被拒绝并给出原因；单个超过 **1 MB** 的文件仅列出路径而不读取内容。所有阈值均可在 `config/config.default.js` 中调整。
+- **核验能证明什么：** 核验能证明被引用的文件和行号确实存在且包含所引原文，但不能保证模型对代码语义的解释或流程顺序一定正确——因此原文始终保持一键可达。
+- **推断的非确定性：** 对同一次提交运行两次，静态部分完全一致，但推断生成的两张图可能有所差异。
+- **译文校验：** 第二种语言由英文底稿翻译而来。程序会检查句子中每一段内联代码引用是否原样保留；未通过检查的译文会被跳过并保留原文，页面同时显示未替换条数。
+- **报告体积：** 大型仓库的报告体积也较大（例如 `facebook/react` 约 10 MB），打开时会整份下载。
 
-## 怎么搭的
+---
 
-elpis-repomap 跑在 [elpis](https://github.com/fsiaonma/elpis) 上：Agent、Skill、Trace、Eval，以及 schema 驱动的 dashboard 页面，用的都是框架自带的能力。分析是一条流水线：在某一次提交上给仓库做快照，读出静态事实，让两个 Agent（`architect`、`flow-tracer`）通过出不了快照的 Skill 读代码，检查它们提交的每一条结论，最后拼成 `report.json`。
-
-规格、计划（含一路实测的数据）和任务表在 [`sdd/part1-mvp/`](./sdd/part1-mvp/)。
-
-## 开发
+## 开发与贡献
 
 ```bash
-npm run dev        # 服务，改动后自动重启
-npm run dev:web    # 页面热更新，和上一条一起开
-npm test           # 单元测试
-npm run eval       # 对上面几条承诺的端到端检查；配置了 key 时会调用模型
+npm run dev        # 编译 TypeScript 并启动服务端（改动自动重启）
+npm run dev:web    # 启动前端热更新开发服务（与上一条配合使用）
+npm test           # 运行单元测试与 fixture 静态分析校验
+npm run mcp:test   # 运行 MCP 服务辅助函数与配置测试
+npm run eval       # 运行端到端承诺检查（配置了 key 时会调用模型）
 ```
 
-欢迎提 Pull Request。每个 PR 会在 GitHub Actions 上跑 `npm test`、页面构建和画廊检查（[`ci.yml`](./.github/workflows/ci.yml)），Linux 和 Windows 各一遍，不需要 key。请不要在 PR 里改 `docs/gallery/`：那里的报告由工具根据真实分析写出。
+欢迎提交 Pull Request！每个 PR 都会在 [GitHub Actions](./.github/workflows/ci.yml) 的 **Linux** 和 **Windows** 环境中自动执行 `npm test`、`npm run build:web`、`node ./scripts/check-gallery.js` 和 `npm run mcp:test`，无需配置 API Key。
+
+> 请不要在 PR 中修改 `docs/gallery/`。画廊中的报告均由工具根据真实分析生成。
+
+更多说明请参阅[使用指南](./docs/guide/usage.zh-CN.md)，或查看原始设计文档 [`sdd/part1-mvp/`](./sdd/part1-mvp/)。
+
+---
 
 ## 许可证
 
-[MIT](./LICENSE)
+[MIT](./LICENSE) © 2026 [fsiaonma](https://github.com/fsiaonma)

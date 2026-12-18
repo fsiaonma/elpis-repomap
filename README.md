@@ -1,125 +1,285 @@
+<div align="center">
+
 # elpis-repomap
 
-**Onboarding reports you can verify.** Point it at a local project or a GitHub repository and get a report in which every arrow of a diagram cites lines of code, and every setup step shows where it was read.
+**Codebase onboarding reports you can verify.**
 
-English | [简体中文](./README.zh-CN.md)
+Point it at a local folder or a GitHub repository. Get an interactive report where every diagram arrow cites exact lines of code and every setup step links to the file it was read from.
 
-![A report: the architecture diagram with an arrow opened to the code it cites, the dependency map, a business flow, the setup guide](./docs/assets/demo.gif)
+[![CI](https://github.com/fsiaonma/elpis-repomap/actions/workflows/ci.yml/badge.svg)](https://github.com/fsiaonma/elpis-repomap/actions/workflows/ci.yml)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D22.12-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![MCP](https://img.shields.io/npm/v/@fsiaonma/elpis-repomap-mcp?label=MCP&color=4d8ff5)](https://www.npmjs.com/package/@fsiaonma/elpis-repomap-mcp)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+[![Built on elpis](https://img.shields.io/badge/built%20on-elpis-8b7bff)](https://github.com/fsiaonma/elpis)
 
-**See finished reports without installing anything:** the [site](https://fsiaonma.github.io/elpis-repomap/) ([usage guide](https://fsiaonma.github.io/elpis-repomap/#usage)) and [gallery](https://fsiaonma.github.io/elpis-repomap/gallery/) have reports of vuejs/core, nestjs/nest, fastapi/fastapi, facebook/react, LangChain (the Python and the JavaScript repositories), gin-gonic/gin (Go), spring-projects/spring-boot (Java) and elpis, exactly as the product wrote them.
+**English** · [简体中文](./README.zh-CN.md)
 
-## Why another one
+[Live Site](https://fsiaonma.github.io/elpis-repomap/) · [Sample Reports](https://fsiaonma.github.io/elpis-repomap/#analyses) · [Usage Guide](./docs/guide/usage.en.md) · [MCP Server](./mcp/README.md)
 
-Tools that turn a repository into diagrams and documentation already exist. What they give you is a model's account of the code, and you have to take it on trust. This one is built around two promises:
+<br />
 
-1. **Every conclusion can be checked.** Each one is marked with where it came from: `static` (a program read it from the code) or `inferred` (a model concluded it). Both carry file and line. When a model submits a conclusion it must quote the code it relies on, and a program checks that the file exists, the lines exist, and the quote is really there. A conclusion that fails the check is not shown as fact; the report says how many were rejected and lets you look at them.
-2. **The setup guide has a source.** Install, build, start and test commands are read by a program from what the repository declares (lock files, `packageManager`, the scripts in `package.json`, `pyproject.toml`, the environment template). No model writes them, and each step opens to the line it came from.
+<img src="./docs/assets/demo.gif" alt="elpis-repomap report preview: architecture diagram with cited code evidence, dependency map, business flow, and setup guide" width="100%" />
 
-It never runs anything from the repository it analyses. The only external program it starts is `git`.
+</div>
 
-## What is in a report
+---
 
-| | Content | Where it comes from | Without a model |
-|---|---|---|---|
-| 1 | Technology stack | read: manifests, build configuration, file statistics | yes |
-| 2 | Directory structure | read: the tree | yes |
-| 3 | System architecture diagram | inferred: components and relations | no, and the page says why |
-| 4 | Module dependency graph | read: `import` statements | yes |
-| 5 | Core business flows | inferred: traced from an entry point | no, and the page says why |
-| 6 | Setup guide | read: what the repository declares | yes |
+## Why elpis-repomap?
 
-Next to the dependency graph, which is read one directory at a time, a dependency map draws all of it at once: every file a dot, every import a line, coloured by directory. Point at a file to light up what it is linked to; click it to list its imports, each with its line of code.
+Most repository documentation tools hand you an LLM's narrative of a codebase and ask you to take it on trust. **elpis-repomap** is built around two strict guarantees:
 
-Click any box, arrow or step and a panel shows the cited lines, with a link to that exact commit on GitHub. For an inferred conclusion you can also replay the model run that produced it, step by step.
+1. **Every claim is verifiable.** Every statement is labeled as either `static` (extracted deterministically from source code) or `inferred` (concluded by a model). Both carry file paths and line numbers. Whenever a model submits a claim, it must quote the exact supporting lines; a deterministic verifier checks that the file exists, the line range is valid, and the quote matches verbatim. Unverified claims are never presented as facts—the report records how many were rejected and lets you inspect them.
+2. **Setup instructions have a source.** Install, build, start, and test commands are parsed directly from repository declarations (lockfiles, `packageManager`, `package.json` scripts, `pyproject.toml`, `go.mod`, `pom.xml`, `build.gradle`, and `.env` templates). No model writes them, and every step opens directly to the line it came from.
 
-## MCP (Cursor / Codex)
+> **Zero code execution.** `elpis-repomap` never installs, builds, or runs anything from the repository it analyses. The only external executable it invokes is `git`.
 
-Use repomap from the IDE: start a full report with natural language, then query dependencies and setup from the finished analysis. Configure with **`npx -y @fsiaonma/elpis-repomap-mcp`** (no paths) or a local checkout — see [mcp/README.md](./mcp/README.md).
+---
 
-## Quick start
+## Live Gallery
 
-Needs Node.js 22.12 or later and `git`. No database, no Docker.
+Explore **11 real, unmodified reports** in your browser—no installation required—on the [Live Site](https://fsiaonma.github.io/elpis-repomap/#analyses). Each `report.json` is exported byte-for-byte with a SHA-256 checksum recorded in [`docs/gallery/gallery.json`](./docs/gallery/gallery.json).
+
+| Repository | Language | Static Claims | Inferred Claims | Rejected | Report |
+| :--- | :--- | ---: | ---: | ---: | :--- |
+| `vuejs/core` | TypeScript | 1,869 | 59 | 0 | [Open report →](https://fsiaonma.github.io/elpis-repomap/gallery/vuejs-core/) |
+| `facebook/react` | JavaScript | 8,443 | 47 | 0 | [Open report →](https://fsiaonma.github.io/elpis-repomap/gallery/facebook-react/) |
+| `nestjs/nest` | TypeScript | 6,939 | 47 | 0 | [Open report →](https://fsiaonma.github.io/elpis-repomap/gallery/nestjs-nest/) |
+| `fastapi/fastapi` | Python | 1,838 | 55 | 1 | [Open report →](https://fsiaonma.github.io/elpis-repomap/gallery/fastapi-fastapi/) |
+| `langchain-ai/langchain` | Python | 5,981 | 47 | 0 | [Open report →](https://fsiaonma.github.io/elpis-repomap/gallery/langchain-ai-langchain/) |
+| `langchain-ai/langchainjs` | TypeScript | 7,847 | 33 | 3 | [Open report →](https://fsiaonma.github.io/elpis-repomap/gallery/langchain-ai-langchainjs/) |
+| `gin-gonic/gin` | Go | 308 | 43 | 0 | [Open report →](https://fsiaonma.github.io/elpis-repomap/gallery/gin-gonic-gin/) |
+| `spring-projects/spring-boot` | Java | 27,066 | 46 | 0 | [Open report →](https://fsiaonma.github.io/elpis-repomap/gallery/spring-projects-spring-boot/) |
+| `zju3dv/INTACT-JEPA` | Python | 40 | 47 | 1 | [Open report →](https://fsiaonma.github.io/elpis-repomap/gallery/zju3dv-intact-jepa/) |
+| `fsiaonma/elpis` | TypeScript | 254 | 47 | 0 | [Open report →](https://fsiaonma.github.io/elpis-repomap/gallery/fsiaonma-elpis/) |
+| `fsiaonma/ai-radar` | JavaScript | 54 | 49 | 1 | [Open report →](https://fsiaonma.github.io/elpis-repomap/gallery/fsiaonma-ai-radar/) |
+
+---
+
+## What's in a Report
+
+Each report is organized into six sections. Four work completely offline without an API key; two use an LLM agent when a key is configured.
+
+| # | Section | Origin | How It Is Built | Works Without API Key |
+| :---: | :--- | :--- | :--- | :---: |
+| 1 | **Technology Stack** | `static` | Manifests, build configs, and file statistics | Yes |
+| 2 | **Directory Structure** | `static` | Filtered repository tree | Yes |
+| 3 | **System Architecture** | `inferred` | Components and relationships verified against code quotes | No (explains why) |
+| 4 | **Module Dependency Graph** | `static` | Parsed `import` / package-level references | Yes |
+| 5 | **Core Business Flows** | `inferred` | Call paths traced from entry points with cited quotes | No (explains why) |
+| 6 | **Setup Guide** | `static` | Declared install, build, start, and test commands | Yes |
+
+### Interactive Report Features
+
+- **Dependency Graph & Dependency Map:** Browse dependencies one directory at a time, or switch to the full-repo force-directed map—every file is a node, every import is an edge, colored by directory. Hover to highlight neighbors; click to inspect every cited import line.
+- **Evidence Panel & Commit Permalinks:** Click any node, arrow, or setup step to inspect the cited code lines, with a direct link to that exact commit on GitHub.
+- **Agent Trace Replay:** For any inferred architecture component or business flow, replay the model run step by step to see what it read and how it arrived at the conclusion.
+- **Bilingual Reading (EN / 中文):** Toggle between English and Simplified Chinese at the top right of any report. Headings and explanations switch; code, file paths, commands, and technology names remain untouched.
+- **Diagram Export:** Export diagrams as SVG or copy them as Mermaid markup straight from the report page.
+
+---
+
+## Quick Start
+
+### Prerequisites
+
+- **Node.js** `>= 22.12`
+- **`git`** (for cloning GitHub repositories)
+- No database and no Docker required.
+
+### Option 1: Web UI
 
 ```bash
 git clone https://github.com/fsiaonma/elpis-repomap.git
-cd elpis-repomap && npm install
+cd elpis-repomap
+npm install
 npm start
 ```
 
-Then open <http://127.0.0.1:8083>, choose **New analysis**, and give it a GitHub address or a path on your machine. That is the only thing it asks for. Every report can be read in English or Chinese: switch at the top right of the report, and the whole page follows, headings and explanations included; code, paths, commands and names of technologies stay as they are.
+Open **<http://127.0.0.1:8083>**, click **New analysis**, and paste a GitHub URL or a local directory path.
 
-At this point items 1, 2, 4 and 6 work, and nothing is sent anywhere. For the two diagrams a model writes, add a key:
+Out of the box, sections **1, 2, 4, and 6** run locally and nothing is sent off your machine.
+
+### Option 2: MCP Server (Cursor / Codex)
+
+Trigger full analyses and query dependencies, setup steps, and claims directly from your IDE using [`@fsiaonma/elpis-repomap-mcp`](https://www.npmjs.com/package/@fsiaonma/elpis-repomap-mcp).
+
+Add to `.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "elpis-repomap": {
+      "command": "npx",
+      "args": ["-y", "@fsiaonma/elpis-repomap-mcp"],
+      "env": {
+        "REPOMAP_WORKSPACE": "${workspaceFolder}"
+      }
+    }
+  }
+}
+```
+
+Available tools: `repomap_config_status`, `repomap_configure`, `repomap_analyze`, `repomap_status`, `repomap_cancel`, `repomap_deps`, `repomap_setup`, and `repomap_find_claims`.
+
+See [`mcp/README.md`](./mcp/README.md) for local-clone setup, in-chat API key configuration, and troubleshooting.
+
+### Enabling Model-Inferred Sections (Optional)
+
+To generate **System Architecture** and **Core Business Flows**, copy the example config and add an API key:
 
 ```bash
 cp config/config.local.example.js config/config.local.js
-# put your key in config/config.local.js, then restart: npm start
 ```
 
-The default configuration points at [DashScope](https://bailian.console.aliyun.com/) (`qwen4-max`). Any OpenAI-compatible service works: set `baseURL`, `model` and `apiKey` for the model entry in `config/config.local.js`. `config.local.js` is ignored by git.
+`config/config.local.js` is git-ignored. The default entry points to [Alibaba DashScope](https://bailian.console.aliyun.com/) (`qwen4-max`), and any OpenAI-compatible endpoint works by overriding `baseURL`, `model`, and `apiKey`:
 
-**Which model.** The model has to read code over dozens of steps and quote it exactly. Everything in the gallery was produced with the default, `qwen4-max`. In one trial with the smaller `qwen-plus` on a small sample project, the architecture diagram came out with fewer components and no business flow was produced. If a part of your report says the model submitted nothing, try a stronger model before anything else.
+```js
+module.exports = {
+  ai: {
+    llm: {
+      models: {
+        qwen: {
+          apiKey: 'sk-your-key-here',
+          // Optional: use another model or OpenAI-compatible endpoint
+          // baseURL: 'https://api.openai.com/v1',
+          // model: 'qwen4-max',
+        },
+      },
+    },
+  },
+  // Optional: access private GitHub repositories
+  // repomap: {
+  //   github: { token: 'ghp_your-token-here' },
+  // },
+};
+```
 
-**What it costs.** Measured with `qwen4-max`:
+Restart `npm start` after editing `config/config.local.js`.
 
-| Repository | Source files | Model tokens | Time |
-|---|---|---|---|
-| a small sample app (`fixtures/js-app`) | 16 | 0.09 million | 1.6 min |
-| fsiaonma/elpis | 141 | 0.62 million | 5.4 min |
-| fastapi/fastapi | 1,237 | 0.73 million | 4.5 min |
-| nestjs/nest | 2,389 | 1.01 million | 6.6 min |
-| facebook/react | 4,481 | 1.62 million | 6.1 min |
-| vuejs/core | 540 | 1.95 million | 8.5 min |
-| gin-gonic/gin | 98 | 0.56 million | 4.3 min |
-| spring-projects/spring-boot | 8,744 | 2.08 million | 11.2 min |
+> **Model choice matters.** Agents read code across dozens of steps and must quote lines verbatim. All gallery reports were generated with `qwen4-max`. In testing with the smaller `qwen-plus` on a small sample app, the architecture diagram had fewer components and no business flows passed verification. If an inferred section reports no submitted items, switch to a stronger model first.
 
-"Source files" counts the files the dependency graph covers (Go for gin, Java for spring-boot, JavaScript, TypeScript, Vue and Python for the others). Each number is one run; a second run of the same repository will differ. The report shows what its own run used.
+---
 
-## What leaves your machine
+## How It Works
 
-- **Without a model key:** nothing. A GitHub repository is cloned with `git`; that is the only network use.
-- **With a key:** the pieces of code the model asks to read are sent to the service you configured, and nowhere else. The report names that service. For the second language, the sentences the model wrote about the code (not the files) are sent to the same service once more; everything a program wrote is put into the other language by the program.
-- **Secret files are never read:** `.env`, private keys, credential files and the like are left out of the snapshot, so they reach neither the model nor the report.
-- **The server listens on `127.0.0.1` only.** To serve other machines set the `IP` environment variable; local-path analyses are then refused until you list the allowed directories in `repomap.localRoots`.
-- **Private repositories:** put a token in `config/config.local.js` (`repomap.github.token`). It is passed to `git` and never written to a report or a log.
+```mermaid
+flowchart LR
+  A[GitHub URL / Local Path] --> B[Snapshot at Commit<br/>secrets excluded]
+  B --> C[Static Analyzers<br/>stack · tree · deps · setup]
+  B --> D[LLM Agents<br/>architect · flow-tracer]
+  D --> E[Evidence Verifier<br/>file · lines · exact quote]
+  C --> F[Report Assembler<br/>report.json + traces]
+  E -->|verified| F
+  E -->|rejected| F
+  F --> G[Optional Translator<br/>EN ↔ 中文]
+  G --> H[Interactive Web UI /<br/>Static Export / MCP]
+```
 
-## Share a report
+`elpis-repomap` is built on [elpis](https://github.com/fsiaonma/elpis), using its native agents, skills, traces, evals, and schema-driven dashboard pages.
+
+```text
+elpis-repomap/
+├── app/
+│   ├── agents/       # architect, flow-tracer, translator agents
+│   ├── analyzers/    # deterministic stack, tree, deps, and setup parsers
+│   ├── eval/         # end-to-end verification & promise checks
+│   ├── evidence/     # file/line/quote verification engine
+│   ├── export/       # static report & gallery export helpers
+│   ├── inference/    # agent pipeline orchestration
+│   ├── modules/      # backend API controllers & services
+│   ├── pages/        # Vue dashboard & interactive report UI
+│   ├── prompts/      # agent prompt templates
+│   ├── repo/         # git clone & safe snapshot creation
+│   └── skills/       # sandboxed read/search/submit skills
+├── config/           # default & local-override configuration
+├── docs/             # GitHub Pages site, usage guides & sample gallery
+├── fixtures/         # sample repositories & expected static outputs
+├── mcp/              # @fsiaonma/elpis-repomap-mcp server package
+├── scripts/          # export, translate, eval & gallery check scripts
+└── sdd/part1-mvp/    # spec, plan with measurements & task list (zh-CN)
+```
+
+---
+
+## Benchmarks & Cost
+
+Measured using the default model (`qwen4-max`). *"Source files"* counts files covered by the dependency graph (Go for `gin`, Java for `spring-boot`, and JS/TS/Vue/Python for the others). Each row is a single run; actual token usage and duration vary across runs and are recorded inside every generated report.
+
+| Repository | Source Files | Model Tokens | Duration |
+| :--- | ---: | ---: | ---: |
+| `fixtures/js-app` (sample) | 16 | 0.09M | 1.6 min |
+| `gin-gonic/gin` | 98 | 0.56M | 4.3 min |
+| `fsiaonma/elpis` | 141 | 0.62M | 5.4 min |
+| `vuejs/core` | 540 | 1.95M | 8.5 min |
+| `fastapi/fastapi` | 1,237 | 0.73M | 4.5 min |
+| `nestjs/nest` | 2,389 | 1.01M | 6.6 min |
+| `facebook/react` | 4,481 | 1.62M | 6.1 min |
+| `spring-projects/spring-boot` | 8,744 | 2.08M | 11.2 min |
+
+---
+
+## Security & Privacy
+
+| Area | Behavior |
+| :--- | :--- |
+| **No API key** | Nothing leaves your machine. Cloning a GitHub URL via `git` is the only network call. |
+| **With API key** | Only the code snippets requested by the agents are sent to your configured endpoint, and nowhere else. The report displays which service was used. Translation sends only the model's prose—never repository files. |
+| **Secret files** | `.env`, private keys, credential files, and similar sensitive files are excluded from the snapshot and never reach the model or the report. |
+| **Network binding** | Listens on `127.0.0.1:8083` by default. If you expose it via the `IP` environment variable, local-path analyses are refused unless allowed directories are explicitly listed in `repomap.localRoots`. |
+| **Private repos** | Configure `repomap.github.token` in `config/config.local.js`. It is passed to `git` via environment variables and never written to reports or logs. |
+| **Execution** | Never executes code, build scripts, or hooks from the analysed repository. |
+
+---
+
+## Exporting & Sharing Reports
+
+Export any analysis into a self-contained static bundle (HTML/JS/CSS, `report.json`, and recorded model traces) that can be hosted on GitHub Pages or any static server:
 
 ```bash
-npm run export -- <analysis id>            # one self-contained directory, ./export/<owner>-<repo>/
-npm run export -- --gallery <id> <id> …    # add reports to docs/gallery/ with an index page
+# Export a single report to ./export/<owner>-<repo>/
+npm run export -- <analysis-id>
+
+# Export one or more reports into docs/gallery/ with an updated index
+npm run export -- --gallery <id> <id> ...
+
+# Add the second language to an existing report without re-analysing (server running)
+npm run translate -- <analysis-id>
 ```
 
-The exported directory is plain files (the page, `report.json`, the recorded model runs). Put it on any static host, GitHub Pages included; to look at it locally use a static server such as `npx serve`. `report.json` is copied byte for byte, and the gallery index lists its SHA-256.
+To preview an exported directory locally, serve it over HTTP (e.g. `npx serve ./export/<owner>-<repo>`). `report.json` is copied byte-for-byte, and the gallery index stores its SHA-256 digest.
 
-Diagrams can be exported as SVG or copied as Mermaid text from the report page.
+---
 
-## Limits
+## Language Support & Limitations
 
-- **Dependency graph:** JavaScript, TypeScript, Vue, Python, Go and Java. A Go import names a package, so it is drawn to the files of that package that define the names in use; Go and Java files that use their own package's names without an import are linked too, each line citing the use. For other languages that part says so; the stack, the tree and the two model-written diagrams still work.
-- **Setup guide:** Node.js projects (a top-level `package.json`), Python projects (`pyproject.toml`, `requirements.txt`, `setup.py` or `Pipfile`), Go projects (`go.mod`) and Java projects (`pom.xml` or `build.gradle`, through `mvnw` / `gradlew` when the repository has them).
-- **Size:** repositories over 20,000 files or 100 MB are refused with the reason (both limits are in `config/config.default.js`).
-- **What the check proves:** that a cited line exists and contains the quoted text. It does not prove that the model's sentence about that line is right, or that the steps of a flow are in the right order. That is why the lines are one click away.
-- **Inferred parts vary:** two runs on the same commit give the same static parts and can give different diagrams.
-- **The second language is a translation** of what the model wrote in English. A program checks that every piece of code quoted in a sentence is still there, not that the sentence is translated well; a translation that fails the check is not used and the page says how many texts are shown as written. A report made before this existed has its content in one language; `npm run translate -- <analysis id>` (with the server running) adds the other without analysing again. The gallery reports got their Chinese that way: only texts were added, every claim and citation is as first written.
-- The report of a large repository is large (10 MB for react) and is downloaded whole when opened.
+- **Dependency graph:** Supports **JavaScript, TypeScript, Vue, Python, Go, and Java**. Go imports resolve to the files in that package defining the referenced symbols; same-package references without explicit imports are linked in both Go and Java. For other languages, this section explains the gap while stack, tree, and inferred diagrams continue to work.
+- **Setup guide:** Supports **Node.js** (top-level `package.json`), **Python** (`pyproject.toml`, `requirements.txt`, `setup.py`, `Pipfile`), **Go** (`go.mod`), and **Java** (`pom.xml`, `build.gradle`, using `mvnw`/`gradlew` when present).
+- **Repository size limits:** Repositories exceeding **20,000 files** or **100 MB** of text (after excluding `.gitignore`, dependencies, binaries, and secrets) are rejected with a clear reason; individual files over **1 MB** are listed but not read. All limits are configurable in `config/config.default.js`.
+- **What verification proves:** Verification proves that a cited file and line range exist and contain the quoted text. It does not guarantee that the model's interpretation or flow ordering is semantically right—which is why the exact lines stay one click away.
+- **Non-determinism:** Running twice on the same commit yields identical static sections, while inferred diagrams may differ.
+- **Translation verification:** The second language is translated from English. A checker ensures every inline code quote is preserved verbatim; translations that fail are skipped and shown in the original language, with a count displayed on the page.
+- **Report payload size:** Large repositories produce large reports (e.g. ~10 MB for `facebook/react`), which are downloaded in full when opened.
 
-## How it is built
+---
 
-elpis-repomap runs on [elpis](https://github.com/fsiaonma/elpis), a framework for model-driven applications: its agents, skills, traces and evals, and its schema-driven dashboard pages. The analysis is a pipeline: snapshot the repository at one commit, read the static facts, let two agents (`architect`, `flow-tracer`) read code through skills that cannot leave the snapshot, check every claim they submit, assemble `report.json`.
-
-The specification, the plan with what was measured along the way, and the task list are in [`sdd/part1-mvp/`](./sdd/part1-mvp/) (in Chinese).
-
-## Development
+## Development & Contributing
 
 ```bash
-npm run dev        # server, restarts on change
-npm run dev:web    # pages with hot reload, alongside the above
-npm test           # unit tests
-npm run eval       # end-to-end checks of the promises above; uses the model when a key is set
+npm run dev        # Compile TypeScript & run server with auto-restart
+npm run dev:web    # Run frontend dev server with hot reload (alongside dev)
+npm test           # Run unit tests & fixture static-analysis checks
+npm run mcp:test   # Run MCP server helper & config tests
+npm run eval       # End-to-end guarantee checks (calls model when key is set)
 ```
 
-Pull requests are welcome. Each one runs `npm test`, the page build and a check of the gallery on GitHub Actions ([`ci.yml`](./.github/workflows/ci.yml)), on Linux and Windows; no key is needed. Please leave `docs/gallery/` out of a pull request: the reports there are written by the tool from a real analysis.
+Pull requests are welcome! Every PR runs `npm test`, `npm run build:web`, `node ./scripts/check-gallery.js`, and `npm run mcp:test` via [GitHub Actions](./.github/workflows/ci.yml) on both **Linux** and **Windows**—no API key required.
+
+> Please leave `docs/gallery/` out of pull requests. Reports in the gallery are generated by the tool from real analyses.
+
+For full documentation, see the [Usage Guide](./docs/guide/usage.en.md) or the original design docs in [`sdd/part1-mvp/`](./sdd/part1-mvp/) (in Chinese).
+
+---
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](./LICENSE) © 2026 [fsiaonma](https://github.com/fsiaonma)
