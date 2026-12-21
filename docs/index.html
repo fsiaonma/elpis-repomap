@@ -9,9 +9,12 @@
 	<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 	<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 	<link rel="stylesheet" href="site/site.css">
-	<link rel="stylesheet" href="site/list.css">
 	<script>
 		(function () {
+			// The list of reports used to be on this page.
+			if (location.hash === '#analyses') {
+				location.replace('gallery/');
+			}
 			if (location.hash === '#usage') {
 				document.documentElement.classList.add('defer-hero-demo');
 			}
@@ -33,8 +36,8 @@
 			<a href="./" class="active" data-lang="zh" hidden>首页</a>
 			<a href="#usage" data-lang="en">Guide</a>
 			<a href="#usage" data-lang="zh" hidden>使用指南</a>
-			<a href="#analyses" data-lang="en">Analyses</a>
-			<a href="#analyses" data-lang="zh" hidden>分析列表</a>
+			<a href="gallery/" data-lang="en">Live Demo</a>
+			<a href="gallery/" data-lang="zh" hidden>在线体验</a>
 			<a href="https://github.com/fsiaonma/elpis-repomap" class="nav-github" rel="noopener noreferrer">GitHub</a>
 			<a href="https://github.com/fsiaonma/elpis" rel="noopener noreferrer" data-lang="en">Elpis</a>
 			<a href="https://github.com/fsiaonma/elpis" rel="noopener noreferrer" data-lang="zh" hidden>Elpis 框架</a>
@@ -59,8 +62,8 @@
 					给它 GitHub 地址或本地目录，得到技术栈、目录、依赖图、架构、业务流程和启动指南。每条结论都能点到具体文件和行号。
 				</p>
 				<div class="hero-actions">
-					<a class="btn btn-primary" href="#analyses" data-lang="en">View analyses</a>
-					<a class="btn btn-primary" href="#analyses" data-lang="zh" hidden>查看分析列表</a>
+					<a class="btn btn-primary" href="gallery/" data-lang="en">Open live demo</a>
+					<a class="btn btn-primary" href="gallery/" data-lang="zh" hidden>打开在线体验</a>
 					<a class="btn btn-outline" href="#usage" data-lang="en">Usage guide</a>
 					<a class="btn btn-outline" href="#usage" data-lang="zh" hidden>使用指南</a>
 					<a class="btn btn-orange" href="https://github.com/fsiaonma/elpis-repomap" rel="noopener noreferrer" data-lang="en">Clone &amp; run</a>
@@ -249,38 +252,41 @@
 		</table>
 	</section>
 
-	<section class="section section-wide" id="analyses">
+	<section class="section section-wide">
 		<div class="section-head">
-			<span class="eyebrow" data-lang="en">ANALYSES</span>
-			<span class="eyebrow" data-lang="zh" hidden>分析列表</span>
-			<h2 data-lang="en">Real reports, byte-for-byte</h2>
-			<h2 data-lang="zh" hidden>真实输出，未经手改</h2>
-			<p data-lang="en">Eleven open-source repositories analysed with the same tool you can run locally. <code>report.json</code> is exactly what the program wrote.</p>
-			<p data-lang="zh" hidden>十一个开源仓库，用你本地同一套工具生成。每份 <code>report.json</code> 与工具写出时逐字节一致。</p>
+			<span class="eyebrow" data-lang="en">DEMO</span>
+			<span class="eyebrow" data-lang="zh" hidden>在线体验</span>
+			<h2 data-lang="en">Try it in your browser</h2>
+			<h2 data-lang="zh" hidden>在浏览器里直接体验</h2>
+			<p data-lang="en">Eleven open-source repositories, analysed with the same tool you can run locally. The live demo is the real report page running as static files: nothing to install, no model is called, and every <code>report.json</code> is exactly what the program wrote.</p>
+			<p data-lang="zh" hidden>十一个开源仓库，用你本地同一套工具生成。在线体验是真实报告页面的纯静态版本：无需安装，也不调用模型；每份 <code>report.json</code> 与工具写出时逐字节一致。</p>
 		</div>
-		<div class="table-panel">
-			<div class="table-panel-body">
-				<div class="table-scroll">
-					<table class="analysis-table">
-						<thead>
-							<tr>
-								<th class="col-repo" data-list-i18n="col.repo">Repository</th>
-								<th class="col-source" data-list-i18n="col.source">Source</th>
-								<th class="col-commit" data-list-i18n="col.commit">Commit</th>
-								<th class="col-status" data-list-i18n="col.status">Status</th>
-								<th class="col-detail" data-list-i18n="col.detail">Detail</th>
-								<th class="col-created" data-list-i18n="col.created">Created</th>
-								<th class="col-actions" data-list-i18n="col.actions">Actions</th>
-							</tr>
-						</thead>
-						<tbody id="analysis-tbody">
-							<tr class="table-empty"><td colspan="7">Loading analyses…</td></tr>
-						</tbody>
-					</table>
-				</div>
-				<div id="table-footer" class="table-footer" hidden></div>
-			</div>
+		<div class="feature-grid feature-grid-4">
+			<article class="feature-card">
+				<h3><a href="gallery/vuejs-core/">vuejs/core</a></h3>
+				<p data-lang="en">Frontend framework · TypeScript · 1,869 static claims, 59 inferred</p>
+				<p data-lang="zh" hidden>前端框架 · TypeScript · 1,869 条 static、59 条 inferred</p>
+			</article>
+			<article class="feature-card">
+				<h3><a href="gallery/spring-projects-spring-boot/">spring-projects/spring-boot</a></h3>
+				<p data-lang="en">Java · 8,744 source files · the largest report here</p>
+				<p data-lang="zh" hidden>Java · 8,744 个源码文件 · 这里最大的一份报告</p>
+			</article>
+			<article class="feature-card">
+				<h3><a href="gallery/gin-gonic-gin/">gin-gonic/gin</a></h3>
+				<p data-lang="en">Go HTTP framework · 98 source files · small enough to check by hand</p>
+				<p data-lang="zh" hidden>Go HTTP 框架 · 98 个源码文件 · 小到可以逐条人工核对</p>
+			</article>
+			<article class="feature-card">
+				<h3><a href="gallery/fsiaonma-elpis/">fsiaonma/elpis</a></h3>
+				<p data-lang="en">TypeScript · the framework this product is built on</p>
+				<p data-lang="zh" hidden>TypeScript · 本产品所基于的框架</p>
+			</article>
 		</div>
+		<p style="text-align:center;margin-top:28px">
+			<a class="btn btn-outline btn-sm" href="gallery/" data-lang="en">Open full demo →</a>
+			<a class="btn btn-outline btn-sm" href="gallery/" data-lang="zh" hidden>进入完整演示 →</a>
+		</p>
 	</section>
 
 	<section class="section section-wide">
@@ -300,19 +306,18 @@
 		<div class="site-footer-inner">
 			<p data-lang="en">
 				<a href="https://github.com/fsiaonma/elpis-repomap">elpis-repomap</a> · MIT ·
-				<a href="#analyses">Analyses</a> ·
+				<a href="gallery/">Live Demo</a> ·
 				<a href="#usage">Guide</a> ·
 				Site deployed with GitHub Pages from <code>docs/</code>
 			</p>
 			<p data-lang="zh" hidden>
 				<a href="https://github.com/fsiaonma/elpis-repomap">elpis-repomap</a> · MIT ·
-				<a href="#analyses">分析列表</a> ·
+				<a href="gallery/">在线体验</a> ·
 				<a href="#usage">使用指南</a> ·
 				本站由 GitHub Pages 从 <code>docs/</code> 目录发布
 			</p>
 		</div>
 	</footer>
 	<script src="site/site.js" defer></script>
-	<script src="site/list.js" defer></script>
 </body>
 </html>

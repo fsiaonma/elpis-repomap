@@ -14,7 +14,7 @@
 
 [English](./README.md) · **简体中文**
 
-[在线官网](https://fsiaonma.github.io/elpis-repomap/) · [案例画廊](https://fsiaonma.github.io/elpis-repomap/#analyses) · [使用指南](./docs/guide/usage.zh-CN.md) · [MCP 服务](./mcp/README.md)
+[在线官网](https://fsiaonma.github.io/elpis-repomap/) · [在线体验](https://fsiaonma.github.io/elpis-repomap/gallery/) · [使用指南](./docs/guide/usage.zh-CN.md) · [MCP 服务](./mcp/README.md)
 
 <br />
 
@@ -35,9 +35,9 @@
 
 ---
 
-## 在线案例画廊
+## 在线体验
 
-无需安装，直接在[在线官网](https://fsiaonma.github.io/elpis-repomap/#analyses)浏览 **11 份真实、未经修改的成品报告**。每份 `report.json` 均按字节导出，并在 [`docs/gallery/gallery.json`](./docs/gallery/gallery.json) 中记录了 SHA-256 校验值。
+无需安装，直接在[在线体验](https://fsiaonma.github.io/elpis-repomap/gallery/)里浏览 **11 份真实、未经修改的成品报告**。每份 `report.json` 均按字节导出，并在 [`docs/gallery/gallery.json`](./docs/gallery/gallery.json) 中记录了 SHA-256 校验值。
 
 | 仓库 | 主要语言 | 静态结论 | 推断结论 | 被拒条目 | 报告链接 |
 | :--- | :--- | ---: | ---: | ---: | :--- |

@@ -14,7 +14,7 @@ Point it at a local folder or a GitHub repository. Get an interactive report whe
 
 **English** · [简体中文](./README.zh-CN.md)
 
-[Live Site](https://fsiaonma.github.io/elpis-repomap/) · [Sample Reports](https://fsiaonma.github.io/elpis-repomap/#analyses) · [Usage Guide](./docs/guide/usage.en.md) · [MCP Server](./mcp/README.md)
+[Live Site](https://fsiaonma.github.io/elpis-repomap/) · [Live Demo](https://fsiaonma.github.io/elpis-repomap/gallery/) · [Usage Guide](./docs/guide/usage.en.md) · [MCP Server](./mcp/README.md)
 
 <br />
 
@@ -35,9 +35,9 @@ Most repository documentation tools hand you an LLM's narrative of a codebase an
 
 ---
 
-## Live Gallery
+## Live Demo
 
-Explore **11 real, unmodified reports** in your browser—no installation required—on the [Live Site](https://fsiaonma.github.io/elpis-repomap/#analyses). Each `report.json` is exported byte-for-byte with a SHA-256 checksum recorded in [`docs/gallery/gallery.json`](./docs/gallery/gallery.json).
+Explore **11 real, unmodified reports** in your browser—no installation required—in the [Live Demo](https://fsiaonma.github.io/elpis-repomap/gallery/). Each `report.json` is exported byte-for-byte with a SHA-256 checksum recorded in [`docs/gallery/gallery.json`](./docs/gallery/gallery.json).
 
 | Repository | Language | Static Claims | Inferred Claims | Rejected | Report |
 | :--- | :--- | ---: | ---: | ---: | :--- |

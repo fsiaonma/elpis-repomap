@@ -325,57 +325,61 @@ function galleryTotals(entries: readonly GalleryEntry[]): { reports: number; sta
   return { reports: entries.length, staticClaims, tokens };
 }
 
-/** The list of reports of a gallery: plain HTML; header script handles language only. */
+/** `2026-12-08 10:00 UTC` from an ISO time; the text as it is when it is not one. */
+function formatMoment(iso: string): string {
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(iso) ? `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC` : iso;
+}
+
+/** Text in both languages of the site; site.js shows the one in use. */
+function bilingual(en: string, zh: string): string {
+  return `<span data-lang="en">${en}</span><span data-lang="zh" hidden>${zh}</span>`;
+}
+
+/**
+ * The list of reports of a gallery, newest first: the page the site's
+ * "Live Demo" menu item opens. Plain HTML; site.js handles language only.
+ */
 export function renderIndex(entries: readonly GalleryEntry[]): string {
   const totals = galleryTotals(entries);
-  const cards = entries.map((entry) => {
-    const commit = entry.commit ? entry.commit.slice(0, 7) : '';
-    const repository =
-      entry.url !== undefined
-        ? `<a href="${escapeHtml(entry.url)}${entry.commit ? `/tree/${escapeHtml(entry.commit)}` : ''}" rel="noopener noreferrer">${escapeHtml(entry.url.replace(/^https?:\/\//, ''))}${commit ? ` @ ${commit}` : ''}</a>`
-        : `local directory${commit ? ` @ ${commit}` : ''}`;
-    const langBadge =
-      entry.codeLanguage !== undefined
-        ? `<span class="lang ${langClass(entry.codeLanguage)}">${escapeHtml(entry.codeLanguage)}</span>`
-        : '';
-    const metricLines = [
-      `\t\t\t\t\t<div class="metric"><b>${formatNumber(entry.claims.static)}</b><span>static</span></div>`,
-      `\t\t\t\t\t<div class="metric"><b>${formatNumber(entry.claims.inferred)}</b><span>inferred</span></div>`,
-      `\t\t\t\t\t<div class="metric"><b>${formatNumber(entry.rejected)}</b><span>rejected</span></div>`,
-      ...(entry.tokens !== undefined
-        ? [`\t\t\t\t\t<div class="metric"><b>${formatNumber(entry.tokens)}</b><span>tokens</span></div>`]
-        : []),
-    ];
-    return [
-      '\t\t<li class="gallery-card">',
-      '\t\t\t<div class="gallery-card-top">',
-      `\t\t\t\t<a class="name" href="${escapeHtml(entry.slug)}/">${escapeHtml(entry.name)}</a>`,
-      langBadge,
-      '\t\t\t</div>',
-      '\t\t\t<div class="gallery-card-body">',
-      `\t\t\t\t<p class="repo">${repository}</p>`,
-      '\t\t\t\t<div class="metrics">',
-      metricLines.join('\n'),
-      '\t\t\t\t</div>',
-      '\t\t\t</div>',
-      '\t\t\t<div class="gallery-card-foot">',
-      `\t\t\t\t<p class="made" data-lang="en">Analysed ${escapeHtml(entry.analysedAt.slice(0, 10))} · <a href="${escapeHtml(entry.slug)}/report.json">report.json</a> <code title="SHA-256 of report.json">${entry.reportSha256.slice(0, 12)}</code></p>`,
-      `\t\t\t\t<p class="made" data-lang="zh" hidden>分析于 ${escapeHtml(entry.analysedAt.slice(0, 10))} · <a href="${escapeHtml(entry.slug)}/report.json">report.json</a> <code title="SHA-256 of report.json">${entry.reportSha256.slice(0, 12)}</code></p>`,
-      `\t\t\t\t<a class="btn btn-outline btn-sm" href="${escapeHtml(entry.slug)}/" data-lang="en">Open report</a>`,
-      `\t\t\t\t<a class="btn btn-outline btn-sm" href="${escapeHtml(entry.slug)}/" data-lang="zh" hidden>打开报告</a>`,
-      '\t\t\t</div>',
-      '\t\t</li>',
-    ].join('\n');
-  });
+  const rows = [...entries]
+    .sort((a, b) => b.analysedAt.localeCompare(a.analysedAt) || a.name.localeCompare(b.name))
+    .map((entry) => {
+      const slug = escapeHtml(entry.slug);
+      const commit = entry.commit ? entry.commit.slice(0, 7) : '';
+      const commitCell =
+        entry.url !== undefined && entry.commit
+          ? `<a href="${escapeHtml(entry.url)}/tree/${escapeHtml(entry.commit)}" rel="noopener noreferrer" title="${escapeHtml(entry.commit)}">${commit}</a>`
+          : commit || '-';
+      const langBadge =
+        entry.codeLanguage !== undefined
+          ? ` <span class="lang ${langClass(entry.codeLanguage)}">${escapeHtml(entry.codeLanguage)}</span>`
+          : '';
+      return [
+        '\t\t\t\t\t\t<tr class="analysis-row">',
+        `\t\t\t\t\t\t\t<td class="col-repo"><a class="name" href="${slug}/">${escapeHtml(entry.name)}</a>${langBadge}</td>`,
+        `\t\t\t\t\t\t\t<td class="col-commit">${commitCell}</td>`,
+        `\t\t\t\t\t\t\t<td class="col-status"><span class="status-pill" data-status="done">${bilingual('done', '已完成')}</span></td>`,
+        `\t\t\t\t\t\t\t<td class="col-claims"><b>${formatNumber(entry.claims.static)}</b> static · <b>${formatNumber(entry.claims.inferred)}</b> inferred</td>`,
+        `\t\t\t\t\t\t\t<td class="col-hash"><a href="${slug}/report.json" title="SHA-256 of report.json: ${escapeHtml(entry.reportSha256)}"><code>${escapeHtml(entry.reportSha256.slice(0, 12))}</code></a></td>`,
+        `\t\t\t\t\t\t\t<td class="col-created"><time datetime="${escapeHtml(entry.analysedAt)}">${escapeHtml(formatMoment(entry.analysedAt))}</time></td>`,
+        `\t\t\t\t\t\t\t<td class="col-actions"><a class="btn-open" href="${slug}/">${bilingual('Open', '打开')}</a></td>`,
+        '\t\t\t\t\t\t</tr>',
+      ].join('\n');
+    });
+  const body =
+    rows.length > 0
+      ? rows.join('\n')
+      : `\t\t\t\t\t\t<tr class="table-empty"><td colspan="7">${bilingual('No reports yet.', '暂无报告。')}</td></tr>`;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Gallery · elpis-repomap</title>
-	<meta name="description" content="Onboarding reports of open-source repositories, generated by elpis-repomap and published byte-for-byte.">
+	<title>Live Demo · elpis-repomap</title>
+	<meta name="description" content="Onboarding reports of open-source repositories, generated by elpis-repomap and published byte-for-byte. Open one in your browser: no install, no model calls.">
 	<link rel="icon" type="image/svg+xml" href="${FAVICON_HREF}">
 	<link rel="stylesheet" href="../site/site.css">
+	<link rel="stylesheet" href="../site/list.css">
 </head>
 <body>
 	<header class="site-header">
@@ -390,9 +394,13 @@ export function renderIndex(entries: readonly GalleryEntry[]): string {
 		<nav class="site-nav">
 			<a href="../" data-lang="en">Home</a>
 			<a href="../" data-lang="zh" hidden>首页</a>
-			<a href="./" class="active" data-lang="en">Gallery</a>
-			<a href="./" class="active" data-lang="zh" hidden>案例画廊</a>
+			<a href="../#usage" data-lang="en">Guide</a>
+			<a href="../#usage" data-lang="zh" hidden>使用指南</a>
+			<a href="./" class="active" data-lang="en">Live Demo</a>
+			<a href="./" class="active" data-lang="zh" hidden>在线体验</a>
 			<a href="https://github.com/fsiaonma/elpis-repomap" class="nav-github" rel="noopener noreferrer">GitHub</a>
+			<a href="https://github.com/fsiaonma/elpis" rel="noopener noreferrer" data-lang="en">Elpis</a>
+			<a href="https://github.com/fsiaonma/elpis" rel="noopener noreferrer" data-lang="zh" hidden>Elpis 框架</a>
 			<div class="lang-switch" aria-label="Language">
 				<button type="button" data-lang="en" class="active">EN</button>
 				<button type="button" data-lang="zh">中文</button>
@@ -400,19 +408,41 @@ export function renderIndex(entries: readonly GalleryEntry[]): string {
 		</nav>
 	</header>
 	<div class="page-hero">
-		<h1 data-lang="en">Gallery</h1>
-		<h1 data-lang="zh" hidden>案例画廊</h1>
-		<p class="lead" data-lang="en">Onboarding reports of open-source repositories. Click a diagram arrow or flow step to see cited lines. <strong>static</strong> claims were read by a program; <strong>inferred</strong> claims were written by a model and checked against the snapshot.</p>
-		<p class="lead" data-lang="zh" hidden>知名开源仓库的上手报告。点图上的箭头或流程步骤可看引用代码。<strong>static</strong> 为程序读出；<strong>inferred</strong> 为模型写出并经程序校验。</p>
+		<h1 data-lang="en">Live Demo</h1>
+		<h1 data-lang="zh" hidden>在线体验</h1>
+		<p class="lead" data-lang="en">Finished reports of open-source repositories, exactly as the tool wrote them. Open one and click a diagram arrow or a flow step to see the lines it cites. This is the real report page running as static files: nothing to install, no model is called. <strong>static</strong> claims were read by a program; <strong>inferred</strong> claims were written by a model and checked against the code.</p>
+		<p class="lead" data-lang="zh" hidden>开源仓库的成品报告，与工具写出时完全一致。打开任意一份，点图上的箭头或流程步骤，就能看到它引用的代码行。这里运行的是真实报告页面的纯静态版本：无需安装，也不调用模型。<strong>static</strong> 为程序读出；<strong>inferred</strong> 为模型写出并经程序校验。</p>
 		<div class="gallery-stats">
 			<span class="gallery-stat"><b>${formatNumber(totals.reports)}</b><span data-lang="en">reports</span><span data-lang="zh" hidden>份报告</span></span>
 			<span class="gallery-stat"><b>${formatNumber(totals.staticClaims)}</b><span data-lang="en">static claims</span><span data-lang="zh" hidden>条 static</span></span>
 			${totals.tokens > 0 ? `<span class="gallery-stat"><b>${formatNumber(totals.tokens)}</b><span data-lang="en">tokens total</span><span data-lang="zh" hidden>token 合计</span></span>` : ''}
 		</div>
 	</div>
-	<ul class="gallery-grid">
-${cards.join('\n')}
-	</ul>
+	<div class="demo-list">
+		<div class="table-panel">
+			<div class="table-panel-body">
+				<div class="table-scroll">
+					<table class="analysis-table">
+						<thead>
+							<tr>
+								<th class="col-repo">${bilingual('Repository', '仓库')}</th>
+								<th class="col-commit">${bilingual('Commit', '提交')}</th>
+								<th class="col-status">${bilingual('Status', '状态')}</th>
+								<th class="col-claims">${bilingual('Claims', '结论')}</th>
+								<th class="col-hash">report.json</th>
+								<th class="col-created">${bilingual('Analysed', '分析时间')}</th>
+								<th class="col-actions">${bilingual('Actions', '操作')}</th>
+							</tr>
+						</thead>
+						<tbody>
+${body}
+						</tbody>
+					</table>
+				</div>
+				<div class="table-footer">${bilingual(`Total ${formatNumber(totals.reports)}`, `共 ${formatNumber(totals.reports)} 条`)}</div>
+			</div>
+		</div>
+	</div>
 	<footer class="site-footer">
 		<div class="site-footer-inner">
 			<p data-lang="en">These reports were produced by <a href="https://github.com/fsiaonma/elpis-repomap">elpis-repomap</a> and published as written: <code>report.json</code> in each directory is byte-for-byte what the tool wrote; the short hash is the start of its SHA-256.</p>

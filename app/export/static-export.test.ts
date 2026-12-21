@@ -175,7 +175,7 @@ const entry = (name: string, extra: Partial<GalleryEntry> = {}): GalleryEntry =>
   ...extra,
 });
 
-test('the list of a gallery: one card per report, a newer report of a repository replaces the older', () => {
+test('the list of a gallery: one row per report, a newer report of a repository replaces the older', () => {
   assert.equal(slugOf('expressjs/express'), 'expressjs-express');
   assert.equal(slugOf('Some Org/../Repo.js'), 'some-org-..-repo.js');
   assert.equal(slugOf('///'), 'report');
@@ -185,10 +185,16 @@ test('the list of a gallery: one card per report, a newer report of a repository
 
   const page = renderIndex(merged);
   assert.match(page, /<a class="name" href="expressjs-express\/">expressjs\/express<\/a>/);
-  assert.match(page, /href="https:\/\/github\.com\/expressjs\/express\/tree\/c0ffee1234567"[^>]*>github\.com\/expressjs\/express @ c0ffee1</);
-  assert.match(page, /<b>1,200<\/b><span>static<\/span>/);
-  assert.match(page, /<b>326,439<\/b><span>tokens<\/span>/);
-  assert.match(page, /href="expressjs-express\/report\.json"/);
+  assert.match(page, /href="https:\/\/github\.com\/expressjs\/express\/tree\/c0ffee1234567"[^>]*>c0ffee1</);
+  assert.match(page, /<b>1,200<\/b> static · <b>40<\/b> inferred/);
+  assert.match(page, /<time datetime="2026-12-08T10:00:00\.000Z">2026-12-08 10:00 UTC<\/time>/);
+  // The hash of report.json is on the page, next to the file it is the hash of.
+  assert.match(page, /href="expressjs-express\/report\.json" title="SHA-256 of report\.json: (ab){32}"><code>abababababab<\/code>/);
+  // The menu item that opens this page is the one marked as current.
+  assert.match(page, /<a href="\.\/" class="active" data-lang="zh" hidden>在线体验<\/a>/);
+  // Newest first.
+  const ordered = renderIndex([entry('a/old', { analysedAt: '2026-12-01T00:00:00.000Z' }), entry('b/new', { analysedAt: '2026-12-09T00:00:00.000Z' })]);
+  assert.ok(ordered.indexOf('b/new') < ordered.indexOf('a/old'));
   // The main programming language is written next to the name, when the report has one.
   assert.doesNotMatch(page, /<span class="lang">/);
   const labelled = renderIndex([entry('langchain-ai/langchain', { codeLanguage: 'Python' }), entry('langchain-ai/langchainjs', { codeLanguage: 'TypeScript' })]);
@@ -205,6 +211,7 @@ test('the list of a gallery: one card per report, a newer report of a repository
   assert.match(page, /&lt;b&gt;\/x/);
   assert.doesNotMatch(page, /<script>/);
   assert.match(page, /site\/site\.css/);
+  assert.match(page, /site\/list\.css/);
 });
 
 test('a key from the local configuration in an export is found', async () => {
