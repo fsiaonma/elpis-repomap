@@ -124,7 +124,7 @@ test('the Node.js version is given as the repository writes it', async () => {
   assert.equal(await requirement({ 'package.json': '{ "engines": { "node": "18.x" } }' }), '18.x');
 });
 
-test('nothing in this project starts a program except the git wrapper', async () => {
+test('only the git wrapper and the explicit PDF renderer can start programs', async () => {
   const appDir = path.resolve(__dirname, '..', '..', 'app');
   const found: string[] = [];
   const walk = async (dir: string): Promise<void> => {
@@ -133,14 +133,14 @@ test('nothing in this project starts a program except the git wrapper', async ()
       if (entry.isDirectory()) {
         await walk(full);
       } else if (/\.ts$/.test(entry.name) && !/\.test\.ts$/.test(entry.name)) {
-        if (/(from|require\()\s*['"](node:)?child_process['"]/.test(await fs.readFile(full, 'utf8'))) {
+        if (/(from|(?:require|import)\()\s*['"](node:)?child_process['"]/.test(await fs.readFile(full, 'utf8'))) {
           found.push(path.relative(appDir, full).split(path.sep).join('/'));
         }
       }
     }
   };
   await walk(appDir);
-  assert.deepEqual(found.sort(), ['repo/git.ts']);
+  assert.deepEqual(found.sort(), ['export/pdf-export.ts', 'repo/git.ts']);
 });
 
 const brief = (draft: Awaited<ReturnType<typeof draftSetup>>): string[] =>

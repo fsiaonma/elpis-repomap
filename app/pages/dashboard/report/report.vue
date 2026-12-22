@@ -11,6 +11,14 @@
           <span v-if="meta.commit" class="chip mono" :title="meta.commit">{{ shortCommit }}</span>
         </p>
       </div>
+      <div class="header-actions" v-if="report">
+        <el-button
+          size="default"
+          :loading="exportingPdf"
+          :title="t('report.exportPdfHint')"
+          @click="onExportPdf"
+        >{{ exportingPdf ? t('report.exportingPdf') : t('report.exportPdf') }}</el-button>
+      </div>
     </header>
 
     <el-alert
@@ -190,8 +198,10 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { ElMessage } from 'element-plus';
 import $curl from '$elpisCommon/curl.js';
 import { fetchAnalysis, isStatic } from './data-source.js';
+import { exportReportPdf } from './pdf-export.js';
 import ArchitectureSection from './architecture-section.vue';
 import DepGalaxy from './dep-galaxy.vue';
 import DepGraph from './dep-graph.vue';
@@ -213,6 +223,7 @@ const rawReport = ref(null);
 const report = computed(() => localize(rawReport.value, lang.value));
 const textState = computed(() => translationState(rawReport.value, lang.value));
 const selection = ref(null);
+const exportingPdf = ref(false);
 let timer = null;
 
 // Progress while the analysis runs: the stages, what the model is doing, and the way to stop.
@@ -343,6 +354,31 @@ function traceLink(runId) {
 
 function onSelect(next) {
   selection.value = next;
+}
+
+async function onExportPdf() {
+  if (!rawReport.value || exportingPdf.value) return;
+  const id = typeof route.query.id === 'string' ? route.query.id : meta.value?.id || rawReport.value?.id;
+  exportingPdf.value = true;
+  try {
+    const result = await exportReportPdf({
+      id,
+      meta: meta.value,
+      rawReport: rawReport.value,
+      language: lang.value,
+    });
+    if (result.mode === 'download') {
+      ElMessage.success(t('report.exportPdfDownloaded'));
+    } else if (result.fallbackFromNoChrome) {
+      ElMessage.info({ message: t('report.exportPdfFallback'), duration: 6000 });
+    } else {
+      ElMessage.info({ message: t('report.exportPdfPrintHint'), duration: 6000 });
+    }
+  } catch (error) {
+    ElMessage.error(t('report.exportPdfFailed', { message: error?.message || String(error) }));
+  } finally {
+    exportingPdf.value = false;
+  }
 }
 
 async function load() {
@@ -479,6 +515,14 @@ onBeforeUnmount(() => {
 
 .header-main {
   min-width: 0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding-top: 2px;
 }
 
 .title-row {

@@ -80,10 +80,6 @@ export interface PageOptions {
 const FAVICON_HREF =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='32' y2='32' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%234d8ff5'/%3E%3Cstop offset='100%25' stop-color='%238b7bff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M16 11v5M10.5 20.5V18a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v2.5' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='12.5' y='7' width='7' height='5' rx='1.6' fill='%23fff'/%3E%3Ccircle cx='10.5' cy='22' r='2.75' fill='%23fff'/%3E%3Ccircle cx='21.5' cy='22' r='2.75' fill='%23fff'/%3E%3C/svg%3E";
 
-/** The white repo-map glyph drawn inside `.brand-mark` on the gallery index. */
-const BRAND_GLYPH_SVG =
-  '<svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 11v5M10.5 20.5V18a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v2.5" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="12.5" y="7" width="7" height="5" rx="1.6" fill="#fff"/><circle cx="10.5" cy="22" r="2.75" fill="#fff"/><circle cx="21.5" cy="22" r="2.75" fill="#fff"/></svg>';
-
 /** The page of one exported report. */
 export function renderPage(options: PageOptions): string {
   const { appBase } = options;
@@ -303,156 +299,270 @@ export async function copyApp(buildDir: string, normalizeCss: string, appDir: st
   await fs.copyFile(normalizeCss, path.join(appDir, 'normalize.css'));
 }
 
-function formatNumber(value: number): string {
-  return value.toLocaleString('en-US');
-}
-
-function langClass(codeLanguage: string | undefined): string {
-  if (codeLanguage === undefined) {
-    return 'lang-default';
-  }
-  const known = new Set(['JavaScript', 'TypeScript', 'Python', 'Go', 'Java']);
-  return known.has(codeLanguage) ? `lang-${codeLanguage}` : 'lang-default';
-}
-
-function galleryTotals(entries: readonly GalleryEntry[]): { reports: number; staticClaims: number; tokens: number } {
-  let staticClaims = 0;
-  let tokens = 0;
-  for (const entry of entries) {
-    staticClaims += entry.claims.static;
-    tokens += entry.tokens ?? 0;
-  }
-  return { reports: entries.length, staticClaims, tokens };
-}
-
-/** `2026-12-08 10:00 UTC` from an ISO time; the text as it is when it is not one. */
-function formatMoment(iso: string): string {
-  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(iso) ? `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC` : iso;
-}
-
-/** Text in both languages of the site; site.js shows the one in use. */
-function bilingual(en: string, zh: string): string {
-  return `<span data-lang="en">${en}</span><span data-lang="zh" hidden>${zh}</span>`;
-}
-
 /**
- * The list of reports of a gallery, newest first: the page the site's
- * "Live Demo" menu item opens. Plain HTML; site.js handles language only.
+ * The page the site's "Live Demo" menu item opens: the list of reports of a
+ * gallery, newest first, with a filter. It is the same for every gallery: the
+ * script on the page reads `gallery.json`, which lies next to it, so the
+ * entries are not written into the page. Same look as the list of
+ * elpis-context.
  */
-export function renderIndex(entries: readonly GalleryEntry[]): string {
-  const totals = galleryTotals(entries);
-  const rows = [...entries]
-    .sort((a, b) => b.analysedAt.localeCompare(a.analysedAt) || a.name.localeCompare(b.name))
-    .map((entry) => {
-      const slug = escapeHtml(entry.slug);
-      const commit = entry.commit ? entry.commit.slice(0, 7) : '';
-      const commitCell =
-        entry.url !== undefined && entry.commit
-          ? `<a href="${escapeHtml(entry.url)}/tree/${escapeHtml(entry.commit)}" rel="noopener noreferrer" title="${escapeHtml(entry.commit)}">${commit}</a>`
-          : commit || '-';
-      const langBadge =
-        entry.codeLanguage !== undefined
-          ? ` <span class="lang ${langClass(entry.codeLanguage)}">${escapeHtml(entry.codeLanguage)}</span>`
-          : '';
-      return [
-        '\t\t\t\t\t\t<tr class="analysis-row">',
-        `\t\t\t\t\t\t\t<td class="col-repo"><a class="name" href="${slug}/">${escapeHtml(entry.name)}</a>${langBadge}</td>`,
-        `\t\t\t\t\t\t\t<td class="col-commit">${commitCell}</td>`,
-        `\t\t\t\t\t\t\t<td class="col-status"><span class="status-pill" data-status="done">${bilingual('done', '已完成')}</span></td>`,
-        `\t\t\t\t\t\t\t<td class="col-claims"><b>${formatNumber(entry.claims.static)}</b> static · <b>${formatNumber(entry.claims.inferred)}</b> inferred</td>`,
-        `\t\t\t\t\t\t\t<td class="col-hash"><a href="${slug}/report.json" title="SHA-256 of report.json: ${escapeHtml(entry.reportSha256)}"><code>${escapeHtml(entry.reportSha256.slice(0, 12))}</code></a></td>`,
-        `\t\t\t\t\t\t\t<td class="col-created"><time datetime="${escapeHtml(entry.analysedAt)}">${escapeHtml(formatMoment(entry.analysedAt))}</time></td>`,
-        `\t\t\t\t\t\t\t<td class="col-actions"><a class="btn-open" href="${slug}/">${bilingual('Open', '打开')}</a></td>`,
-        '\t\t\t\t\t\t</tr>',
-      ].join('\n');
-    });
-  const body =
-    rows.length > 0
-      ? rows.join('\n')
-      : `\t\t\t\t\t\t<tr class="table-empty"><td colspan="7">${bilingual('No reports yet.', '暂无报告。')}</td></tr>`;
-  return `<!DOCTYPE html>
-<html lang="en">
+const INDEX_PAGE = `<!DOCTYPE html>
+<html lang="en" data-lang="en">
 <head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Live Demo · elpis-repomap</title>
-	<meta name="description" content="Onboarding reports of open-source repositories, generated by elpis-repomap and published byte-for-byte. Open one in your browser: no install, no model calls.">
-	<link rel="icon" type="image/svg+xml" href="${FAVICON_HREF}">
-	<link rel="stylesheet" href="../site/site.css">
-	<link rel="stylesheet" href="../site/list.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>代码仓库地图 — 在线体验</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='32' y2='32' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%234d8ff5'/%3E%3Cstop offset='100%25' stop-color='%238b7bff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M16 11v5M10.5 20.5V18a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v2.5' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='12.5' y='7' width='7' height='5' rx='1.6' fill='%23fff'/%3E%3Ccircle cx='10.5' cy='22' r='2.75' fill='%23fff'/%3E%3Ccircle cx='21.5' cy='22' r='2.75' fill='%23fff'/%3E%3C/svg%3E">
+<meta name="description" content="Onboarding reports of open-source repositories, with every diagram arrow and setup step citing real file lines. Generated by elpis-repomap.">
+<script>(function(){var l;try{l=localStorage.getItem('repomap.language')||localStorage.getItem('repomap.site.lang')}catch(_){}if(l!=='en'&&l!=='zh')l='en';document.documentElement.dataset.lang=l;document.documentElement.lang=l==='zh'?'zh-CN':'en';})();</script>
+<style>
+:root{color-scheme:dark;--rm-bg:#070b14;--rm-surface:#0d1422;--rm-surface-2:#121a2b;--rm-line:rgba(160,186,232,.14);--rm-line-2:rgba(160,186,232,.3);--rm-ink:#e8eefc;--rm-ink-2:#c3cee3;--rm-ink-3:#8b9bb8;--rm-ink-4:#5f6f8c;--rm-accent:#68a5fc;--rm-accent-strong:#3574e2;--rm-ok:#4ade80;--rm-mono:'SF Mono',ui-monospace,Menlo,Consolas,monospace;--rm-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}
+html{background:var(--rm-bg)}
+body{margin:0;background:var(--rm-bg);color:var(--rm-ink);font-family:var(--rm-sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+html[data-lang=en] [data-l=zh],html[data-lang=zh] [data-l=en],[hidden]{display:none!important}
+::selection{background:rgba(104,165,252,.38);color:#fff}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+p{margin:0}
+.home{position:relative;min-height:100vh;overflow-x:clip;text-align:left}
+.home::before{content:'';position:absolute;top:-220px;left:50%;width:1100px;height:620px;transform:translateX(-50%);background:radial-gradient(600px 420px at 66% 30%,rgba(139,123,255,.13),transparent 70%),radial-gradient(closest-side,rgba(104,165,252,.14),transparent);pointer-events:none}
+.bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;height:56px;padding:0 32px;background:rgba(7,11,20,.82);backdrop-filter:saturate(160%) blur(14px);-webkit-backdrop-filter:saturate(160%) blur(14px);border-bottom:1px solid var(--rm-line);font-size:13px}
+.brand{display:inline-flex;align-items:center;gap:8px;font-weight:650;font-size:14px;letter-spacing:-.01em;white-space:nowrap}
+.brand svg{width:22px;height:22px;flex:none;display:block;border-radius:6px}
+.bar .sp{flex:1}
+.nav{display:flex;gap:2px}
+.nav a{padding:6px 12px;border-radius:7px;color:var(--rm-ink-3);transition:color .2s,background .2s;white-space:nowrap}
+.nav a:hover{color:var(--rm-ink);background:rgba(160,186,232,.08)}
+.nav a.on{color:var(--rm-ink)}
+.seg{display:inline-flex;height:30px;border:1px solid var(--rm-line);border-radius:8px;overflow:hidden;flex-shrink:0}
+.seg button{padding:0 11px;font-size:12px;color:var(--rm-ink-3);transition:color .15s,background .15s}
+.seg button+button{border-left:1px solid var(--rm-line)}
+.seg button:hover{color:var(--rm-ink)}
+html[data-lang=en] .seg [data-set=en],html[data-lang=zh] .seg [data-set=zh]{background:var(--rm-ink);color:var(--rm-bg)}
+.hero{position:relative;width:100%;max-width:1080px;margin:0 auto;padding:72px 32px 44px;animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+.eyebrow{font-family:var(--rm-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--rm-accent)}
+h1{margin:16px 0 0;max-width:18em;font-family:var(--rm-sans);font-size:clamp(32px,4.4vw,48px);font-weight:800;line-height:1.12;letter-spacing:-.025em;text-wrap:balance}
+html[data-lang=zh] h1{line-height:1.25;letter-spacing:0;font-size:clamp(30px,4.2vw,44px)}
+.lede{max-width:44em;margin-top:18px;font-size:16px;line-height:1.75;color:var(--rm-ink-2);text-wrap:pretty}
+.list{position:relative;width:100%;max-width:1080px;margin:0 auto;padding:0 32px 96px;animation:rise .7s .08s cubic-bezier(.2,.7,.2,1) both}
+.list-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;min-height:30px;padding-bottom:16px;border-bottom:1px solid var(--rm-line-2)}
+.list-head h2{margin:0;font-family:var(--rm-mono);font-size:11px;font-weight:400;letter-spacing:.14em;text-transform:uppercase;color:var(--rm-ink-3)}
+.count{font-family:var(--rm-mono);font-size:11px;color:var(--rm-ink-4)}
+.list-head .spacer{flex:1}
+.search{display:flex;align-items:center;gap:8px;width:220px;height:30px;padding:0 10px;border:1px solid var(--rm-line);border-radius:8px;color:var(--rm-ink-3);transition:border-color .15s}
+.search:focus-within{border-color:var(--rm-line-2)}
+.search svg{flex:none;width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+.search input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:13px;color:var(--rm-ink)}
+.search input::placeholder{color:var(--rm-ink-4)}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{border-bottom:1px solid var(--rm-line)}
+.row{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 96px 104px 18px;align-items:center;column-gap:24px;margin:0 -16px;padding:20px 16px;border-radius:10px;transition:background .18s}
+.row:hover,.row:focus-visible{background:rgba(104,165,252,.06);outline:0}
+.row:hover .go,.row:focus-visible .go{color:var(--rm-accent);transform:translateX(3px)}
+.row:hover .repo,.row:focus-visible .repo{color:#fff}
+.row:focus-visible{box-shadow:inset 0 0 0 1px var(--rm-line-2)}
+.who{min-width:0}
+.name{display:flex;align-items:baseline;gap:8px;min-width:0;font-size:20px;font-weight:650;line-height:1.25;letter-spacing:-.015em;white-space:nowrap}
+.name .owner{flex:none;font-family:var(--rm-mono);font-size:13px;font-weight:400;letter-spacing:0;color:var(--rm-ink-3)}
+.name .repo{overflow:hidden;text-overflow:ellipsis;transition:color .18s}
+.meta{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:5px;font-family:var(--rm-mono);font-size:11.5px;color:var(--rm-ink-4)}
+.meta span+span::before{content:'·';margin-right:8px}
+.what{min-width:0;font-size:13.5px}
+.what .main{color:var(--rm-ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.what .sub{margin-top:4px;font-size:12px;color:var(--rm-ink-4)}
+.status-pill{--tone:var(--rm-ok);justify-self:start;display:inline-flex;align-items:center;gap:7px;height:24px;padding:0 10px 0 9px;border:1px solid color-mix(in srgb,var(--tone) 32%,transparent);border-radius:999px;background:color-mix(in srgb,var(--tone) 9%,transparent);font-size:12px;line-height:1;color:var(--tone);white-space:nowrap}
+.status-pill i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.when{font-size:12.5px;color:var(--rm-ink-3);text-align:right;white-space:nowrap}
+.go{color:var(--rm-ink-4);transition:color .18s,transform .18s}
+.blank{padding:72px 0 40px;text-align:center;font-size:13.5px;color:var(--rm-ink-3)}
+.blank.quiet{color:var(--rm-ink-4)}
+.ghost{height:32px;margin-top:16px;padding:0 16px;border:1px solid var(--rm-line-2);border-radius:8px;font-size:13px;color:var(--rm-ink-2);transition:color .15s,border-color .15s}
+.ghost:hover{color:var(--rm-ink);border-color:var(--rm-ink-3)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@media (max-width:820px){.hero{padding:52px 20px 36px}.list{padding:0 20px 72px}.row{grid-template-columns:minmax(0,1fr) auto;row-gap:10px;column-gap:16px}.what{grid-column:1;grid-row:2}.status-pill{grid-column:2;grid-row:1;justify-self:end}.when{grid-column:2;grid-row:2}.go{display:none}.search{width:100%}.list-head .spacer{display:none}}
+@media (max-width:720px){.bar{padding:0 18px;gap:10px}.nav a:not(.keep){display:none}}
+@media (prefers-reduced-motion:reduce){.hero,.list{animation:none}.row .go{transition:none}}
+</style>
 </head>
 <body>
-	<header class="site-header">
-		<a class="brand" href="../">
-			<span class="brand-mark">${BRAND_GLYPH_SVG}</span>
-			<span class="brand-text">
-				<strong>elpis-repomap</strong>
-				<span data-lang="en">Verify before you trust</span>
-				<span data-lang="zh" hidden>先核对，再相信</span>
-			</span>
-		</a>
-		<nav class="site-nav">
-			<a href="../" data-lang="en">Home</a>
-			<a href="../" data-lang="zh" hidden>首页</a>
-			<a href="../#usage" data-lang="en">Guide</a>
-			<a href="../#usage" data-lang="zh" hidden>使用指南</a>
-			<a href="./" class="active" data-lang="en">Live Demo</a>
-			<a href="./" class="active" data-lang="zh" hidden>在线体验</a>
-			<a href="https://github.com/fsiaonma/elpis-repomap" class="nav-github" rel="noopener noreferrer">GitHub</a>
-			<a href="https://github.com/fsiaonma/elpis" rel="noopener noreferrer" data-lang="en">Elpis</a>
-			<a href="https://github.com/fsiaonma/elpis" rel="noopener noreferrer" data-lang="zh" hidden>Elpis 框架</a>
-			<div class="lang-switch" aria-label="Language">
-				<button type="button" data-lang="en" class="active">EN</button>
-				<button type="button" data-lang="zh">中文</button>
-			</div>
-		</nav>
-	</header>
-	<div class="page-hero">
-		<h1 data-lang="en">Live Demo</h1>
-		<h1 data-lang="zh" hidden>在线体验</h1>
-		<p class="lead" data-lang="en">Finished reports of open-source repositories, exactly as the tool wrote them. Open one and click a diagram arrow or a flow step to see the lines it cites. This is the real report page running as static files: nothing to install, no model is called. <strong>static</strong> claims were read by a program; <strong>inferred</strong> claims were written by a model and checked against the code.</p>
-		<p class="lead" data-lang="zh" hidden>开源仓库的成品报告，与工具写出时完全一致。打开任意一份，点图上的箭头或流程步骤，就能看到它引用的代码行。这里运行的是真实报告页面的纯静态版本：无需安装，也不调用模型。<strong>static</strong> 为程序读出；<strong>inferred</strong> 为模型写出并经程序校验。</p>
-		<div class="gallery-stats">
-			<span class="gallery-stat"><b>${formatNumber(totals.reports)}</b><span data-lang="en">reports</span><span data-lang="zh" hidden>份报告</span></span>
-			<span class="gallery-stat"><b>${formatNumber(totals.staticClaims)}</b><span data-lang="en">static claims</span><span data-lang="zh" hidden>条 static</span></span>
-			${totals.tokens > 0 ? `<span class="gallery-stat"><b>${formatNumber(totals.tokens)}</b><span data-lang="en">tokens total</span><span data-lang="zh" hidden>token 合计</span></span>` : ''}
-		</div>
-	</div>
-	<div class="demo-list">
-		<div class="table-panel">
-			<div class="table-panel-body">
-				<div class="table-scroll">
-					<table class="analysis-table">
-						<thead>
-							<tr>
-								<th class="col-repo">${bilingual('Repository', '仓库')}</th>
-								<th class="col-commit">${bilingual('Commit', '提交')}</th>
-								<th class="col-status">${bilingual('Status', '状态')}</th>
-								<th class="col-claims">${bilingual('Claims', '结论')}</th>
-								<th class="col-hash">report.json</th>
-								<th class="col-created">${bilingual('Analysed', '分析时间')}</th>
-								<th class="col-actions">${bilingual('Actions', '操作')}</th>
-							</tr>
-						</thead>
-						<tbody>
-${body}
-						</tbody>
-					</table>
-				</div>
-				<div class="table-footer">${bilingual(`Total ${formatNumber(totals.reports)}`, `共 ${formatNumber(totals.reports)} 条`)}</div>
-			</div>
-		</div>
-	</div>
-	<footer class="site-footer">
-		<div class="site-footer-inner">
-			<p data-lang="en">These reports were produced by <a href="https://github.com/fsiaonma/elpis-repomap">elpis-repomap</a> and published as written: <code>report.json</code> in each directory is byte-for-byte what the tool wrote; the short hash is the start of its SHA-256.</p>
-			<p data-lang="zh" hidden>报告由 <a href="https://github.com/fsiaonma/elpis-repomap">elpis-repomap</a> 生成并原样发布：各目录下的 <code>report.json</code> 与工具写出时逐字节一致；短哈希为 SHA-256 开头。</p>
-		</div>
-	</footer>
-	<script src="../site/site.js"></script>
+<div class="home">
+<header class="bar">
+  <a class="brand" href="../"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="rm-g" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#4d8ff5"/><stop offset="100%" stop-color="#8b7bff"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#rm-g)"/><path d="M16 11v5M10.5 20.5V18a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v2.5" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="12.5" y="7" width="7" height="5" rx="1.6" fill="#fff"/><circle cx="10.5" cy="22" r="2.75" fill="#fff"/><circle cx="21.5" cy="22" r="2.75" fill="#fff"/></svg>elpis-repomap</a>
+  <span class="sp"></span>
+  <nav class="nav"><a href="../"><span data-l="en">Home</span><span data-l="zh">首页</span></a><a href="../#usage"><span data-l="en">Guide</span><span data-l="zh">使用指南</span></a><a class="on keep" href="./"><span data-l="en">Live Demo</span><span data-l="zh">在线体验</span></a><a class="keep" href="https://github.com/fsiaonma/elpis-repomap" rel="noopener noreferrer">GitHub</a><a href="https://github.com/fsiaonma/elpis" rel="noopener noreferrer">Elpis</a></nav>
+  <div class="seg" role="group" aria-label="Language / 语言"><button type="button" data-set="en">EN</button><button type="button" data-set="zh">中文</button></div>
+</header>
+<main>
+  <section class="hero">
+    <p class="eyebrow"><span data-l="en">Onboarding reports, with evidence</span><span data-l="zh">带证据的上手报告</span></p>
+    <h1><span data-l="en">Live Demo</span><span data-l="zh">在线体验</span></h1>
+    <p class="lede"><span data-l="en">Each report is what elpis-repomap produced from one repository — stack, structure, dependencies, architecture, core flows, and setup — with every claim citing the lines it rests on.</span><span data-l="zh">每一份报告都是 elpis-repomap 分析一个仓库后生成的上手文档：技术栈、目录、依赖、架构、核心流程与启动指南，每条结论都标明所依据的代码。</span></p>
+  </section>
+  <section class="list" id="list-section" aria-busy="true">
+    <header class="list-head">
+      <h2><span data-l="en">Samples</span><span data-l="zh">示例报告</span></h2>
+      <span class="count" id="list-count" hidden></span>
+      <span class="spacer"></span>
+      <label class="search" id="search-wrap" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg><input id="filter" type="search" autocomplete="off" spellcheck="false" placeholder="Filter by name…"></label>
+    </header>
+    <ul class="rows" id="rows" hidden></ul>
+    <p class="blank quiet" id="state-loading">…</p>
+    <div class="blank" id="state-error" hidden><p><span data-l="en">The list could not be loaded.</span><span data-l="zh">列表加载失败。</span></p><button type="button" class="ghost" id="retry-btn"><span data-l="en">Try again</span><span data-l="zh">重试</span></button></div>
+    <p class="blank" id="state-empty" hidden><span data-l="en">Nothing matches this filter.</span><span data-l="zh">没有符合筛选条件的记录。</span></p>
+  </section>
+</main>
+</div>
+<script>
+(function(){
+  var KEY='repomap.language',SITE_KEY='repomap.site.lang',root=document.documentElement;
+  var listSection=document.getElementById('list-section');
+  var listCount=document.getElementById('list-count');
+  var searchWrap=document.getElementById('search-wrap');
+  var filterInput=document.getElementById('filter');
+  var rowsEl=document.getElementById('rows');
+  var stateLoading=document.getElementById('state-loading');
+  var stateError=document.getElementById('state-error');
+  var stateEmpty=document.getElementById('state-empty');
+  var retryBtn=document.getElementById('retry-btn');
+  var lang=root.dataset.lang==='zh'?'zh':'en',entries=[],query='',now=Date.now(),loaded=false;
+  function setLang(v){
+    lang=v==='zh'?'zh':'en';
+    root.dataset.lang=lang;
+    root.lang=lang==='zh'?'zh-CN':'en';
+    try{localStorage.setItem(KEY,lang);localStorage.setItem(SITE_KEY,lang)}catch(_){}
+    if(filterInput)filterInput.placeholder=lang==='zh'?'按名称筛选…':'Filter by name…';
+    if(loaded)render();
+  }
+  setLang(lang);
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-set]');if(b)setLang(b.dataset.set)});
+  if(filterInput)filterInput.addEventListener('input',function(){query=filterInput.value.trim().toLowerCase();if(loaded)render()});
+  if(retryBtn)retryBtn.addEventListener('click',load);
+  function formatDuration(sec){
+    var total=Math.max(0,Math.round(sec));
+    if(total<60)return lang==='zh'?total+' 秒':total+' s';
+    var m=Math.floor(total/60),s=total%60;
+    return lang==='zh'?m+' 分 '+s+' 秒':m+' min '+s+' s';
+  }
+  function formatAgo(iso){
+    var then=Date.parse(iso);
+    if(Number.isNaN(then))return '';
+    if(typeof Intl==='undefined'||!Intl.RelativeTimeFormat)return iso.slice(0,10);
+    var fmt=new Intl.RelativeTimeFormat(lang==='zh'?'zh-CN':'en',{numeric:'auto'});
+    var sec=Math.round((then-now)/1000);
+    var steps=[['year',31536000],['month',2592000],['day',86400],['hour',3600],['minute',60]];
+    for(var i=0;i<steps.length;i+=1){
+      if(Math.abs(sec)>=steps[i][1])return fmt.format(Math.round(sec/steps[i][1]),steps[i][0]);
+    }
+    return fmt.format(0,'minute');
+  }
+  function formatFull(iso){
+    var d=new Date(iso);
+    return Number.isNaN(d.getTime())?'':d.toLocaleString(lang==='zh'?'zh-CN':'en');
+  }
+  function formatNum(n){
+    return Number(n||0).toLocaleString('en-US');
+  }
+  function el(tag,cls,text){
+    var n=document.createElement(tag);
+    if(cls)n.className=cls;
+    if(text!==undefined)n.textContent=text;
+    return n;
+  }
+  function render(){
+    var shown=entries.filter(function(item){return !query||item.search.indexOf(query)!==-1});
+    listCount.textContent=String(entries.length);
+    listCount.hidden=entries.length===0;
+    searchWrap.hidden=entries.length===0;
+    stateLoading.hidden=true;
+    stateError.hidden=true;
+    if(shown.length===0){rowsEl.hidden=true;rowsEl.textContent='';stateEmpty.hidden=false;return}
+    stateEmpty.hidden=true;
+    rowsEl.textContent='';
+    shown.forEach(function(item){
+      var li=document.createElement('li');
+      var link=el('a','row');
+      link.href='./'+encodeURIComponent(item.slug)+'/';
+      var who=el('div','who');
+      var nameP=el('p','name');
+      if(item.owner)nameP.appendChild(el('span','owner',item.owner+' /'));
+      nameP.appendChild(el('span','repo',item.repo));
+      who.appendChild(nameP);
+      var metaP=el('p','meta');
+      metaP.appendChild(el('span','','GitHub'));
+      if(item.commit)metaP.appendChild(el('span','','@'+item.commit));
+      if(item.codeLanguage)metaP.appendChild(el('span','',item.codeLanguage));
+      who.appendChild(metaP);
+      link.appendChild(who);
+      var what=el('div','what');
+      var mainText=lang==='zh'
+        ?formatNum(item.staticClaims)+' 条 static · '+formatNum(item.inferredClaims)+' 条 inferred'
+        :formatNum(item.staticClaims)+' static · '+formatNum(item.inferredClaims)+' inferred';
+      what.appendChild(el('p','main',mainText));
+      if(item.seconds>0){var dur=formatDuration(item.seconds);what.appendChild(el('p','sub',lang==='zh'?'耗时 '+dur:'took '+dur))}
+      link.appendChild(what);
+      var pill=el('span','status-pill');
+      var dot=document.createElement('i');dot.setAttribute('aria-hidden','true');
+      pill.appendChild(dot);
+      pill.appendChild(document.createTextNode(lang==='zh'?'已完成':'done'));
+      link.appendChild(pill);
+      var when=el('time','when',formatAgo(item.createdAt));
+      if(item.createdAt){when.dateTime=item.createdAt;when.title=formatFull(item.createdAt)}
+      link.appendChild(when);
+      var go=el('span','go','→');go.setAttribute('aria-hidden','true');
+      link.appendChild(go);
+      li.appendChild(link);
+      rowsEl.appendChild(li);
+    });
+    rowsEl.hidden=false;
+  }
+  function load(){
+    listSection.setAttribute('aria-busy','true');
+    stateLoading.hidden=false;stateError.hidden=true;stateEmpty.hidden=true;rowsEl.hidden=true;
+    fetch('./gallery.json',{cache:'no-cache'})
+      .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+      .then(function(data){
+        var reports=Array.isArray(data.reports)?data.reports:[];
+        var list=reports.map(function(entry){
+          var fullName=String(entry.name||'');
+          var slash=fullName.indexOf('/');
+          var createdAt=entry.analysedAt||'';
+          return {
+            slug:entry.slug,
+            owner:slash>0?fullName.slice(0,slash):'',
+            repo:slash>0?fullName.slice(slash+1):fullName,
+            search:(fullName+' '+(entry.codeLanguage||'')+' '+entry.slug).toLowerCase(),
+            commit:String(entry.commit||'').slice(0,7),
+            codeLanguage:entry.codeLanguage||'',
+            staticClaims:(entry.claims&&typeof entry.claims.static==='number')?entry.claims.static:0,
+            inferredClaims:(entry.claims&&typeof entry.claims.inferred==='number')?entry.claims.inferred:0,
+            seconds:typeof entry.seconds==='number'?entry.seconds:0,
+            createdAt:createdAt,
+            createdTs:Date.parse(createdAt)||0
+          };
+        });
+        list.sort(function(a,b){return b.createdTs-a.createdTs});
+        entries=list;loaded=true;now=Date.now();
+        listSection.setAttribute('aria-busy','false');
+        render();
+      })
+      .catch(function(){
+        loaded=false;listSection.setAttribute('aria-busy','false');
+        stateLoading.hidden=true;stateError.hidden=false;
+      });
+  }
+  load();
+  setInterval(function(){now=Date.now();if(loaded)render()},30000);
+})();
+</script>
 </body>
 </html>
 `;
+
+/** The list of reports of a gallery. What it lists is in `gallery.json`, written next to it. */
+export function renderIndex(_entries: readonly GalleryEntry[] = []): string {
+  return INDEX_PAGE;
 }
 
 /** Fold new entries into the ones a gallery already has; a report of the same repository replaces the old one. */

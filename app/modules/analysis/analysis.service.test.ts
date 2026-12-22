@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { ChildProcess } from 'node:child_process';
 import { existsSync, promises as fs } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -1274,4 +1275,25 @@ test('a report written in one language can be given the other: only texts are ad
   assert.equal(runner.requests.length, calls);
 
   await rejectsWith(service.addSecondLanguage('20260101-000000-abcdef'), 'INVALID_INPUT');
+});
+
+// Node exposes this hook at runtime, as used in scripts/eval-preload.js.
+const processPrototype = ChildProcess.prototype as ChildProcess & {
+  spawn(options: { file: string; args: string[] }): number;
+};
+
+test('analysing a repository only starts git, even with a declared startup command', async (t) => {
+  process.env.IP = '127.0.0.1';
+  const dir = await fs.mkdtemp(path.join(tmp, 'commands-'));
+  await fs.writeFile(path.join(dir, 'package.json'), JSON.stringify({
+    name: 'fixture', scripts: { start: 'node start.js', postinstall: 'node install.js' },
+  }));
+  const { store, service } = setup();
+  const spawn = t.mock.method(processPrototype, 'spawn');
+  const created = await service.create(dir);
+  assert.equal((await waitUntilSettled(store, created.id)).status, 'done');
+  assert.ok(spawn.mock.callCount() > 0);
+  for (const call of spawn.mock.calls) {
+    assert.equal(call.arguments[0].file, 'git');
+  }
 });

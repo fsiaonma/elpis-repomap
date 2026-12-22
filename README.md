@@ -31,7 +31,7 @@ Most repository documentation tools hand you an LLM's narrative of a codebase an
 1. **Every claim is verifiable.** Every statement is labeled as either `static` (extracted deterministically from source code) or `inferred` (concluded by a model). Both carry file paths and line numbers. Whenever a model submits a claim, it must quote the exact supporting lines; a deterministic verifier checks that the file exists, the line range is valid, and the quote matches verbatim. Unverified claims are never presented as facts—the report records how many were rejected and lets you inspect them.
 2. **Setup instructions have a source.** Install, build, start, and test commands are parsed directly from repository declarations (lockfiles, `packageManager`, `package.json` scripts, `pyproject.toml`, `go.mod`, `pom.xml`, `build.gradle`, and `.env` templates). No model writes them, and every step opens directly to the line it came from.
 
-> **Zero code execution.** `elpis-repomap` never installs, builds, or runs anything from the repository it analyses. The only external executable it invokes is `git`.
+> **Zero code execution.** `elpis-repomap` never installs, builds, or runs anything from the repository it analyses. Analysis invokes only `git`. A separate PDF download request uses a local Chrome or Chromium-based browser to render the report. Set `CHROME_PATH` to select a trusted browser executable.
 
 ---
 

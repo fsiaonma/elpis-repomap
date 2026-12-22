@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post, Query, Req, Res } from '@nestjs/common';
 import { BaseController } from '@fsiaonma/elpis/nest';
 import { ReportFormatError } from '../../evidence/report';
+import { generateAnalysisPdf, PdfExportError } from '../../export/pdf-export';
 import { RepoError } from '../../repo/errors';
 import { AnalysisService } from './analysis.service';
 import { AnalysisMeta, AnalysisStore } from './analysis.store';
@@ -16,8 +17,8 @@ interface StreamRequest {
 interface StreamResponse {
   setHeader(name: string, value: string): unknown;
   flushHeaders?(): void;
-  write(chunk: string): unknown;
-  end(): unknown;
+  write(chunk: string | Buffer): unknown;
+  end(chunk?: string | Buffer): unknown;
   json(body: unknown): unknown;
 }
 
@@ -101,6 +102,52 @@ export class AnalysisController extends BaseController {
     const run = await this.analysisStore.getRun(id, runId);
     // Null, not a failure: the page then looks for the elpis trace of an older run.
     return this.success(run);
+  }
+
+  /**
+   * Export a RAG-friendly, single-column PDF containing the report, all claims,
+   * rejected claims, cited code snippets, agent run summaries, and key docs/configs
+   * from the local snapshot.
+   */
+  @Get(':id/pdf')
+  async exportPdf(@Param('id') id: string, @Query('lang') langRaw: string | undefined, @Res() response: StreamResponse) {
+    const meta = await this.analysisStore.get(id);
+    if (!meta) {
+      response.json(this.fail('Analysis not found.', BUSINESS_ERROR));
+      return;
+    }
+    try {
+      const report = await this.analysisStore.getReport(id);
+      if (!report) {
+        response.json(this.fail('Report is not ready yet.', BUSINESS_ERROR));
+        return;
+      }
+      const { buffer, filename } = await generateAnalysisPdf(
+        this.analysisStore,
+        id,
+        meta,
+        report as unknown as Record<string, any>,
+        langRaw,
+      );
+      response.setHeader('Content-Type', 'application/pdf');
+      response.setHeader('Content-Length', String(buffer.byteLength));
+      response.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${filename.replaceAll('"', '')}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+      );
+      response.setHeader('Cache-Control', 'no-store');
+      response.end(buffer);
+    } catch (error) {
+      if (error instanceof PdfExportError) {
+        response.json({ ...this.fail(error.message, BUSINESS_ERROR), errorCode: error.code });
+        return;
+      }
+      if (error instanceof ReportFormatError) {
+        response.json(this.fail(error.message, BUSINESS_ERROR));
+        return;
+      }
+      throw error;
+    }
   }
 
   /**
