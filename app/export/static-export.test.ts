@@ -58,6 +58,19 @@ test('the dashboard entry is not published as a top-level script on exported pag
   assert.deepEqual(assets.js, ['js/vendor-c.js', 'js/entry.static-d.js']);
 });
 
+test('the exported shell retains shared chunks but never mounts the dashboard entry', () => {
+  const scripts = [
+    'js/entry.dashboard-AB12.js', 'chunks/js/entry.dashboard-CD34.js',
+    'js/dashboard-utils-x.js', 'js/entry.dashboardExtra-y.js',
+  ];
+  const template = TEMPLATE + scripts.map((src) => `<script type="module" src="/dist/prod/${src}"></script>`).join('');
+  const page = renderPage({ title: 'Report', appBase: './app/', ...templateAssets(template), id: 'sample' });
+  assert.doesNotMatch(page, /entry\.dashboard-/);
+  for (const script of ['js/vendor-c.js', 'js/entry.static-d.js', ...scripts.slice(2)]) {
+    assert.ok(page.includes(`src="./app/${script}"`));
+  }
+});
+
 test('the page loads what the built template loads, from a relative address, and names its report', () => {
   const assets = templateAssets(TEMPLATE);
   assert.deepEqual(assets, { css: ['css/vendor-a.css', 'css/entry-b.css'], js: ['js/vendor-c.js', 'js/entry.static-d.js'] });

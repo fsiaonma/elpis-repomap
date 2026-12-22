@@ -14,3 +14,7 @@
 ### 仅升级依赖的提交复验
 
 上述 237 项通过来自含本地业务改动的工作区。以 `2e2aa75cc1` 为基线，仅替换依赖与锁文件后，`npm ci`、`npm run build` 和 6 项 MCP 测试通过。原有 `npm test` 在新旧版本均执行 0 项。单独借用工作区的 `tsconfig.test.json` 编译并运行基线测试，两版均为 232 通过、1 失败、2 跳过，失败项均为 `the dashboard entry is not published as a top-level script on exported pages`。测试修复与业务改动另行处理，不属于本次依赖提交。
+
+### 后续回归修复 · 2026-12-22
+
+以 `2df2422` 为基线，排除 PDF 和画廊改动。独立编译测试到 `dist-test`，修正静态导出对 `js/` 开头及嵌套路径下 Dashboard 入口的过滤，验证共享脚本仍保留。在全新副本先执行 `npm test`，234 项通过、0 失败、2 项 Windows 专用测试跳过。随后页面构建、11 份画廊报告校验、6 项 MCP 测试均通过。

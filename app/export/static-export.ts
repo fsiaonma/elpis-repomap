@@ -45,7 +45,7 @@ export function rewriteStyleBase(source: string): string {
 }
 
 /** Dashboard entry must not be a top-level script on exported pages: it mounts the full app and breaks the static shell. */
-const DASHBOARD_ENTRY_SCRIPT = /\/js\/entry\.dashboard-/;
+const DASHBOARD_ENTRY_SCRIPT = /(?:^|\/)js\/entry\.dashboard-/;
 
 /** The style sheets and scripts a built page template loads, relative to the build directory. */
 export function templateAssets(template: string): { css: string[]; js: string[] } {
